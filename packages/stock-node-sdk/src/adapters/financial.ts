@@ -88,7 +88,7 @@ function pivotLongFinancialRows(
       };
       byPeriod.set(key, bucket);
     }
-    bucket.reportingCurrency ??= reportingCurrency(r.CURRENCY);
+    bucket.reportingCurrency ??= reportingCurrency(r.CURRENCY_ABBR) ?? reportingCurrency(r.CURRENCY);
     const itemName = str(r[itemNameKey]).trim();
     if (itemName) {
       bucket.items.set(itemName, toNumberSafe(r.AMOUNT));
@@ -251,7 +251,10 @@ async function fetchEmFinancialIndicators(
         netProfitYoy: toNumberSafe(r.PARENT_HOLDER_NETPROFIT_YOY),
         roe: toNumberSafe(r.ROE_AVG),
         grossMargin: toNumberSafe(r.GROSS_PROFIT_RATIO),
-        currency: 'USD',
+        ...reportingMetadata(
+          reportingCurrency(r.CURRENCY_ABBR) ?? reportingCurrency(r.CURRENCY),
+          'USD'
+        ),
         source: 'eastmoney',
       })
     );
@@ -398,7 +401,7 @@ async function fetchEmIncomeStatements(
         netProfit: pickItem(b.items, ['归属于母公司股东净利润', '归属于普通股股东净利润', '净利润']),
         netProfitYoy: null,
         deductedNetProfit: null,
-        currency: 'USD',
+        ...reportingMetadata(b.reportingCurrency, 'USD'),
         source: 'eastmoney',
       })
     );
@@ -508,7 +511,7 @@ async function fetchEmBalanceSheets(
           debtToAssetRatio:
             totalAssets && totalLiabilities !== null ? round2((totalLiabilities / totalAssets) * 100) : null,
           currentRatio: curAssets !== null && curLiab && curLiab !== 0 ? round2(curAssets / curLiab) : null,
-          currency: 'USD',
+          ...reportingMetadata(b.reportingCurrency, 'USD'),
           source: 'eastmoney',
         };
       }
@@ -594,7 +597,7 @@ async function fetchEmCashFlowStatements(
         investingCashFlow: pickItem(b.items, ['投资活动产生的现金流量净额']),
         financingCashFlow: pickItem(b.items, ['筹资活动产生的现金流量净额']),
         netCashIncrease: pickItem(b.items, ['现金及现金等价物增加(减少)额']),
-        currency: 'USD',
+        ...reportingMetadata(b.reportingCurrency, 'USD'),
         source: 'eastmoney',
       })
     );

@@ -644,4 +644,164 @@ describe('阶段 B：海外源默认开启（CNBC / Nasdaq / SEC EDGAR）与 ove
       ])
     );
   });
+
+  it('东财美股财务指标与三大表按实测币种识别 BABA(CNY)/TSM(TWD)/AAPL(USD)', async () => {
+    server.use(
+      http.get('https://datacenter-web.eastmoney.com/api/data/v1/get', ({ request }) => {
+        const sp = new URL(request.url).searchParams;
+        const report = sp.get('reportName');
+        const filter = sp.get('filter') ?? '';
+        if (report === 'RPT_USF10_FN_GMAININDICATOR') {
+          if (filter.includes('BABA')) {
+            return HttpResponse.json({
+              result: {
+                pages: 1,
+                data: [{ SECURITY_CODE: 'BABA', SECURITY_NAME_ABBR: '阿里巴巴', REPORT_DATE: '2026-09-30 00:00:00', REPORT_DATA_TYPE: '2027年 中报', CURRENCY: '人民币', BASIC_EPS: 3.97, OPERATE_INCOME: 540_472_000_000, PARENT_HOLDER_NETPROFIT: 75_191_000_000 }],
+              },
+            });
+          }
+          if (filter.includes('TSM')) {
+            return HttpResponse.json({
+              result: {
+                pages: 1,
+                data: [{ SECURITY_CODE: 'TSM', SECURITY_NAME_ABBR: '台积电', REPORT_DATE: '2026-09-30 00:00:00', REPORT_DATA_TYPE: '2026年 第三季报', CURRENCY: '新台币', BASIC_EPS: 18.2, OPERATE_INCOME: 1_494_243_284_000 }],
+              },
+            });
+          }
+          return HttpResponse.json({
+            result: {
+              pages: 1,
+              data: [{ SECURITY_CODE: 'AAPL', SECURITY_NAME_ABBR: '苹果', REPORT_DATE: '2026-09-26 00:00:00', REPORT_DATA_TYPE: '2026年 年报', CURRENCY: '美元', BASIC_EPS: 9.01 }],
+            },
+          });
+        }
+        if (report === 'RPT_USF10_FN_INCOME' && filter.includes('BABA')) {
+          return HttpResponse.json({
+            result: {
+              pages: 1,
+              data: [
+                { SECURITY_CODE: 'BABA', SECURITY_NAME_ABBR: '阿里巴巴', REPORT_DATE: '2026-09-30 00:00:00', DATE_TYPE_CODE: '002', REPORT_TYPE: '中报', CURRENCY: '人民币', CURRENCY_ABBR: 'CNY', ITEM_NAME: '营业收入', AMOUNT: 540_472_000_000 },
+                { SECURITY_CODE: 'BABA', SECURITY_NAME_ABBR: '阿里巴巴', REPORT_DATE: '2026-09-30 00:00:00', DATE_TYPE_CODE: '002', REPORT_TYPE: '中报', CURRENCY: '人民币', CURRENCY_ABBR: 'CNY', ITEM_NAME: '净利润', AMOUNT: 75_191_000_000 },
+              ],
+            },
+          });
+        }
+        if (report === 'RPT_USF10_FN_BALANCE' && filter.includes('TSM')) {
+          return HttpResponse.json({
+            result: {
+              pages: 1,
+              data: [
+                { SECURITY_CODE: 'TSM', SECURITY_NAME_ABBR: '台积电', REPORT_DATE: '2026-09-30 00:00:00', DATE_TYPE_CODE: '006', REPORT_TYPE: '单季报', CURRENCY: '新台币', ITEM_NAME: '总资产', AMOUNT: 6_500_000_000_000 },
+              ],
+            },
+          });
+        }
+        if (report === 'RPT_USSK_FN_CASHFLOW' && filter.includes('BABA')) {
+          return HttpResponse.json({
+            result: {
+              pages: 1,
+              data: [
+                { SECURITY_CODE: 'BABA', SECURITY_NAME_ABBR: '阿里巴巴', REPORT_DATE: '2026-09-30 00:00:00', DATE_TYPE_CODE: '002', REPORT_TYPE: '中报', CURRENCY: '人民币', CURRENCY_ABBR: 'CNY', ITEM_NAME: '经营活动产生的现金流量净额', AMOUNT: 82_000_000_000 },
+              ],
+            },
+          });
+        }
+        return HttpResponse.json({ result: { pages: 1, data: [] } });
+      })
+    );
+
+    const sdk = new StockNodeSDK({ retry: { maxRetries: 0 }, overseas: false });
+
+    const [babaInd] = await sdk.financial.indicators('BABA');
+    expect(babaInd).toMatchObject({ reportingCurrency: 'CNY', tradingCurrency: 'USD', currency: 'CNY' });
+
+    const [tsmInd] = await sdk.financial.indicators('TSM');
+    expect(tsmInd).toMatchObject({ reportingCurrency: 'TWD', tradingCurrency: 'USD' });
+    expect(tsmInd.currency).toBeUndefined();
+
+    const [aaplInd] = await sdk.financial.indicators('AAPL');
+    expect(aaplInd).toMatchObject({ reportingCurrency: 'USD', tradingCurrency: 'USD', currency: 'USD' });
+
+    const [babaInc] = await sdk.financial.income('BABA');
+    expect(babaInc).toMatchObject({ reportingCurrency: 'CNY', tradingCurrency: 'USD', currency: 'CNY', totalRevenue: 540_472_000_000 });
+
+    const [tsmBal] = await sdk.financial.balance('TSM');
+    expect(tsmBal).toMatchObject({ reportingCurrency: 'TWD', tradingCurrency: 'USD', totalAssets: 6_500_000_000_000 });
+    expect(tsmBal.currency).toBeUndefined();
+
+    const [babaCf] = await sdk.financial.cashflow('BABA');
+    expect(babaCf).toMatchObject({ reportingCurrency: 'CNY', tradingCurrency: 'USD', currency: 'CNY', operatingCashFlow: 82_000_000_000 });
+  });
+
+  it('Nasdaq K线与分红支持 ETF 回退（SPY / QQQ），且行情按 exchange 设 marketId 并不伪造 open', async () => {
+    server.use(
+      http.get('https://api.nasdaq.com/api/quote/SPY/historical', ({ request }) => {
+        const assetClass = new URL(request.url).searchParams.get('assetclass');
+        if (assetClass === 'stocks') {
+          return HttpResponse.json({ data: null, status: { rCode: 400 } });
+        }
+        return HttpResponse.json({
+          data: {
+            totalRecords: 2,
+            tradesTable: {
+              rows: [
+                { date: '12/01/2026', close: '739.05', volume: '42,127,630', open: '735.52', high: '740.24', low: '733.44' },
+                { date: '11/25/2026', close: '716.70', volume: '73,112,800', open: '703.20', high: '718.43', low: '703.00' },
+              ],
+            },
+          },
+        });
+      }),
+      http.get('https://api.nasdaq.com/api/quote/QQQ/dividends', ({ request }) => {
+        const assetClass = new URL(request.url).searchParams.get('assetclass');
+        if (assetClass === 'stocks') {
+          return HttpResponse.json({ data: null, status: { rCode: 400 } });
+        }
+        return HttpResponse.json({
+          data: {
+            dividends: {
+              rows: [
+                { exOrEffDate: '09/21/2026', type: 'Cash', amount: '$0.75', declarationDate: '09/18/2026', recordDate: '09/21/2026', paymentDate: '10/08/2026', currency: 'USD' },
+              ],
+            },
+          },
+        });
+      }),
+      http.get('https://api.nasdaq.com/api/quote/:code/info', ({ params }) => {
+        const code = String(params.code);
+        const exchange = code === 'BABA' ? 'NYSE' : code === 'BTG' ? 'NYSEAMERICAN' : 'NASDAQ-GS';
+        return HttpResponse.json({
+          data: {
+            symbol: code,
+            companyName: `${code} Corp`,
+            exchange,
+            primaryData: {
+              lastSalePrice: '$100.00',
+              netChange: '+2.00',
+              percentageChange: '+2.04%',
+              lastTradeTimestamp: 'Dec 4, 2026 4:00 PM ET',
+              volume: '1,000,000',
+            },
+          },
+        });
+      })
+    );
+
+    const sdk = new StockNodeSDK({ retry: { maxRetries: 0 } });
+
+    const spyBars = await sdk.kline.us('SPY', { startDate: '2026-11-30', endDate: '2026-12-01' }, { source: 'nasdaq' });
+    expect(spyBars).toHaveLength(1);
+    expect(spyBars[0]).toMatchObject({ code: 'SPY', date: '2026-12-01', close: 739.05, currency: 'USD' });
+
+    const qqqDivs = await sdk.reference.dividendDetail('QQQ', { source: 'nasdaq' });
+    expect(qqqDivs).toHaveLength(1);
+    expect(qqqDivs[0]).toMatchObject({ code: 'QQQ', dividendPretax: 0.75, exDividendDate: '2026-09-21' });
+
+    const nasdaqQuotes = await sdk.quotes.us(['AAPL', 'BABA', 'BTG'], { source: 'nasdaq' });
+    expect(nasdaqQuotes.map((q) => [q.code, q.marketId, q.open, q.prevClose])).toEqual([
+      ['AAPL', '105', 0, 98],
+      ['BABA', '106', 0, 98],
+      ['BTG', '107', 0, 98],
+    ]);
+  });
 });

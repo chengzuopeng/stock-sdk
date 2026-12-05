@@ -4,15 +4,23 @@
  * 无论命中哪一个数据源，统一归一化为标准 FullQuote / SimpleQuote / HKQuote / USQuote Schema。
  */
 import {
+  asyncPool,
   buildTimeMeta,
+  chunkArray,
   EM_PUSH_TOKEN,
   formatInTz,
+  getClientScopedCache,
   MARKET_TZ,
   toNumberSafe,
   UpstreamEmptyError,
 } from '@stock-sdk/core/core';
 import { tencent } from '@stock-sdk/core/providers';
-import { normalizeSymbol, toEastmoneySecid } from '@stock-sdk/core/symbols';
+import {
+  EXCHANGE_TO_SECID_PREFIX,
+  inferAShareExchange,
+  normalizeSymbol,
+  toEastmoneySecid,
+} from '@stock-sdk/core/symbols';
 import type { SourceAdapter } from '@stock-sdk/core/router';
 import type { FullQuote, HKQuote, SimpleQuote, USQuote } from '@stock-sdk/core/types';
 import type { NodeHttpClient } from '../transport/nodeHttpClient';
@@ -25,6 +33,15 @@ const SINA_HQ_URL = 'https://hq.sinajs.cn/list=';
 const EM_ULIST_URL = 'https://push2.eastmoney.com/api/qt/ulist.np/get';
 const EM_ULIST_FIELDS =
   'f2,f3,f4,f5,f6,f7,f8,f9,f10,f12,f13,f14,f15,f16,f17,f18,f20,f21,f23,f38,f39,f124';
+const SINA_QUOTE_CHUNK_SIZE = 100;
+const EM_ULIST_CHUNK_SIZE = 100;
+const QUOTE_CHUNK_CONCURRENCY = 4;
+const US_SECID_PREFIXES = [
+  EXCHANGE_TO_SECID_PREFIX.NASDAQ,
+  EXCHANGE_TO_SECID_PREFIX.NYSE,
+  EXCHANGE_TO_SECID_PREFIX.AMEX,
+];
+const US_SECID_TTL = 7 * 24 * 60 * 60 * 1000;
 
 const FULL_QUOTE_FIELDS: ReadonlySet<string> = new Set([
   'price',
@@ -149,13 +166,46 @@ function toSinaUsKey(code: string): string | null {
   }
 }
 
+function normalizeEastmoneyCnMarketId(f13: unknown, code: string): string {
+  const raw = String(f13 ?? '1');
+  if (raw === '1') return '1';
+  if (raw === '0') return inferAShareExchange(code) === 'BSE' ? '62' : '51';
+  return raw;
+}
+
+async function fetchSinaLinesChunked(
+  client: NodeHttpClient,
+  keys: string[]
+): Promise<Map<string, string[]>> {
+  if (keys.length === 0) return new Map();
+  const chunks = chunkArray(keys, SINA_QUOTE_CHUNK_SIZE);
+  if (chunks.length === 1) {
+    const text = await client.getGBK(`${SINA_HQ_URL}${chunks[0].join(',')}`, { provider: 'sina' });
+    return parseSinaLines(text);
+  }
+  const chunkMaps = await asyncPool(
+    chunks.map((chunk) => async () => {
+      const text = await client.getGBK(`${SINA_HQ_URL}${chunk.join(',')}`, { provider: 'sina' });
+      return parseSinaLines(text);
+    }),
+    QUOTE_CHUNK_CONCURRENCY,
+    true
+  );
+  const merged = new Map<string, string[]>();
+  for (const map of chunkMaps) {
+    for (const [k, v] of map.entries()) {
+      merged.set(k, v);
+    }
+  }
+  return merged;
+}
+
 async function fetchSinaCnQuotes(client: NodeHttpClient, codes: string[]): Promise<FullQuote[]> {
   if (codes.length === 0) return [];
   const keys = Array.from(new Set(codes.map(toSinaCnKey).filter((k): k is string => k !== null)));
   if (keys.length === 0) return [];
 
-  const text = await client.getGBK(`${SINA_HQ_URL}${keys.join(',')}`, { provider: 'sina' });
-  const rows = parseSinaLines(text);
+  const rows = await fetchSinaLinesChunked(client, keys);
   const result: FullQuote[] = [];
 
   for (const key of keys) {
@@ -239,11 +289,11 @@ async function fetchSinaCnQuotes(client: NodeHttpClient, codes: string[]): Promi
   return result;
 }
 
-async function fetchEmUlistRows(
+async function fetchEmUlistChunk(
   client: NodeHttpClient,
-  secids: string[]
+  secids: string[],
+  allowEmpty: boolean
 ): Promise<EmUlistRow[]> {
-  if (secids.length === 0) return [];
   const params = new URLSearchParams({
     ut: EM_PUSH_TOKEN,
     fltt: '2',
@@ -258,9 +308,31 @@ async function fetchEmUlistRows(
   });
   const diff = json?.data?.diff;
   if (!Array.isArray(diff) || diff.length === 0) {
+    if (allowEmpty) return [];
     throw new UpstreamEmptyError('Eastmoney ulist response has no data', 'eastmoney', url);
   }
   return diff;
+}
+
+async function fetchEmUlistRows(
+  client: NodeHttpClient,
+  secids: string[]
+): Promise<EmUlistRow[]> {
+  if (secids.length === 0) return [];
+  const chunks = chunkArray(secids, EM_ULIST_CHUNK_SIZE);
+  if (chunks.length === 1) {
+    return fetchEmUlistChunk(client, chunks[0], false);
+  }
+  const chunkRows = await asyncPool(
+    chunks.map((chunk) => () => fetchEmUlistChunk(client, chunk, true)),
+    QUOTE_CHUNK_CONCURRENCY,
+    true
+  );
+  const merged = chunkRows.flat();
+  if (merged.length === 0) {
+    throw new UpstreamEmptyError('Eastmoney ulist response has no data', 'eastmoney', EM_ULIST_URL);
+  }
+  return merged;
 }
 
 function emEpochToMeta(f124: unknown, tz: (typeof MARKET_TZ)[keyof typeof MARKET_TZ]) {
@@ -308,7 +380,7 @@ async function fetchEmCnQuotes(client: NodeHttpClient, codes: string[]): Promise
     const circCapYuan = safeNumberOrNull(r.f21);
 
     return {
-      marketId: String(r.f13 ?? '1'),
+      marketId: normalizeEastmoneyCnMarketId(r.f13, code),
       name: String(r.f14 ?? ''),
       code,
       price,
@@ -403,8 +475,7 @@ async function fetchSinaHkQuotes(client: NodeHttpClient, codes: string[]): Promi
   const keys = Array.from(new Set(codes.map(toSinaHkKey).filter((k): k is string => k !== null)));
   if (keys.length === 0) return [];
 
-  const text = await client.getGBK(`${SINA_HQ_URL}${keys.join(',')}`, { provider: 'sina' });
-  const rows = parseSinaLines(text);
+  const rows = await fetchSinaLinesChunked(client, keys);
   const result: HKQuote[] = [];
 
   for (const key of keys) {
@@ -450,8 +521,7 @@ async function fetchSinaUsQuotes(client: NodeHttpClient, codes: string[]): Promi
   const keys = Array.from(new Set(codes.map(toSinaUsKey).filter((k): k is string => k !== null)));
   if (keys.length === 0) return [];
 
-  const text = await client.getGBK(`${SINA_HQ_URL}${keys.join(',')}`, { provider: 'sina' });
-  const rows = parseSinaLines(text);
+  const rows = await fetchSinaLinesChunked(client, keys);
   const result: USQuote[] = [];
 
   for (const key of keys) {
@@ -503,28 +573,69 @@ async function fetchSinaUsQuotes(client: NodeHttpClient, codes: string[]): Promi
 
 async function fetchEmUsQuotes(client: NodeHttpClient, codes: string[]): Promise<USQuote[]> {
   if (codes.length === 0) return [];
-  const secids = Array.from(
-    new Set(
-      codes
-        .map((c) => {
-          try {
-            return toEastmoneySecid(normalizeSymbol(c, { market: 'US' }));
-          } catch {
-            return null;
-          }
-        })
-        .filter((s): s is string => s !== null)
-    )
-  );
+  const secidCache = getClientScopedCache<string>(client, 'eastmoney:us-secid', {
+    maxSize: 4096,
+  });
+  const secids: string[] = [];
+  const seen = new Set<string>();
+  const pushSecid = (secid: string) => {
+    if (!seen.has(secid)) {
+      seen.add(secid);
+      secids.push(secid);
+    }
+  };
+
+  for (const rawCode of codes) {
+    const trimmed = rawCode.trim();
+    let ns: ReturnType<typeof normalizeSymbol>;
+    try {
+      ns = normalizeSymbol(rawCode, { market: 'US' });
+    } catch {
+      continue;
+    }
+    if (
+      /^\d{2,3}\./.test(trimmed) ||
+      ns.assetType === 'index' ||
+      ns.exchange === 'NASDAQ' ||
+      ns.exchange === 'NYSE' ||
+      ns.exchange === 'AMEX'
+    ) {
+      pushSecid(toEastmoneySecid(ns));
+      continue;
+    }
+    const ticker = ns.code.toUpperCase();
+    const cached = secidCache.get(ticker);
+    if (cached && /^\d{2,3}\./.test(cached)) {
+      pushSecid(cached);
+    } else {
+      for (const prefix of US_SECID_PREFIXES) {
+        pushSecid(`${prefix}.${ticker}`);
+      }
+    }
+  }
+  if (secids.length === 0) return [];
+
   const rows = await fetchEmUlistRows(client, secids);
-  return rows.map((r): USQuote => {
+  const out: USQuote[] = [];
+  const seenCodes = new Set<string>();
+  for (const r of rows) {
+    const code = String(r.f12 ?? '').trim().toUpperCase();
+    const price = safeNumberOrNull(r.f2);
+    if (!code || price === null || price <= 0 || seenCodes.has(code)) {
+      continue;
+    }
+    seenCodes.add(code);
+    const marketId = String(r.f13 ?? '105');
+    if (marketId === '105' || marketId === '106' || marketId === '107') {
+      secidCache.set(code, `${marketId}.${code}`, US_SECID_TTL);
+    }
     const meta = emEpochToMeta(r.f124, MARKET_TZ.US);
     const totalCap = safeNumberOrNull(r.f20);
-    return {
-      marketId: String(r.f13 ?? '105'),
+    out.push({
+      marketId,
       name: String(r.f14 ?? ''),
-      code: String(r.f12 ?? ''),
-      price: safeNumber(r.f2),
+      code,
+      price,
       prevClose: safeNumber(r.f18),
       open: safeNumber(r.f17),
       volume: safeNumber(r.f5),
@@ -546,8 +657,17 @@ async function fetchEmUsQuotes(client: NodeHttpClient, codes: string[]): Promise
       market: 'US',
       assetType: 'stock',
       source: 'eastmoney',
-    };
-  });
+    });
+  }
+
+  if (out.length === 0) {
+    throw new UpstreamEmptyError(
+      'Eastmoney US quote response has no valid rows',
+      'eastmoney',
+      EM_ULIST_URL
+    );
+  }
+  return out;
 }
 
 function toSimpleQuote(q: FullQuote): SimpleQuote {

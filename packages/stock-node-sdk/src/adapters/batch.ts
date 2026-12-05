@@ -4,6 +4,7 @@
  * - `reference.dividendDetail`：东财数据中心（主源） ↔ 新浪个股分红页 HTML 表格（零依赖解析备源）
  */
 import {
+  asyncPool,
   EM_CLIST_URL,
   EM_PUSH_TOKEN,
   formatInTz,
@@ -12,7 +13,7 @@ import {
   UpstreamEmptyError,
 } from '@stock-sdk/core/core';
 import { eastmoney, tencent } from '@stock-sdk/core/providers';
-import { normalizeSymbol } from '@stock-sdk/core/symbols';
+import { inferAShareExchange, normalizeSymbol } from '@stock-sdk/core/symbols';
 import type { SourceAdapter } from '@stock-sdk/core/router';
 import type { DividendDetail, FullQuote, HKQuote, USQuote } from '@stock-sdk/core/types';
 import type {
@@ -90,6 +91,13 @@ function num(v: unknown): number {
   return toNumberSafe(v) ?? 0;
 }
 
+function normalizeEastmoneyCnMarketId(f13: unknown, code: string): string {
+  const raw = String(f13 ?? '1');
+  if (raw === '1') return '1';
+  if (raw === '0') return inferAShareExchange(code) === 'BSE' ? '62' : '51';
+  return raw;
+}
+
 function emEpochMeta(f124: unknown, tz: (typeof MARKET_TZ)[keyof typeof MARKET_TZ]) {
   const sec = toNumberSafe(f124);
   if (sec === null || sec <= 0) return { time: '', timestamp: null, tz };
@@ -114,11 +122,11 @@ async function fetchEmClistAllPages(
       ut: EM_PUSH_TOKEN,
       pn: String(pn),
       pz: String(pageSize),
-      po: '1',
+      po: '0',
       np: '1',
       fltt: '2',
       invt: '2',
-      fid: 'f3',
+      fid: 'f12',
       fs,
       fields: EM_CLIST_FIELDS,
     });
@@ -144,30 +152,49 @@ async function fetchEmClistAllPages(
   let completed = 1;
   options.onProgress?.(completed, totalPages);
 
-  for (let start = 2; start <= totalPages; start += concurrency) {
-    const waveEnd = Math.min(totalPages, start + concurrency - 1);
-    const pages = Array.from({ length: waveEnd - start + 1 }, (_, i) => start + i);
-    const waveResults = await Promise.all(pages.map((p) => fetchPage(p)));
-    for (const res of waveResults) {
-      allRows.push(...res.rows);
-      completed += 1;
-      options.onProgress?.(completed, totalPages);
+  if (totalPages > 1) {
+    const pageTasks = Array.from({ length: totalPages - 1 }, (_, i) => i + 2).map(
+      (pageNo) => async () => {
+        const res = await fetchPage(pageNo);
+        completed += 1;
+        options.onProgress?.(completed, totalPages);
+        return res.rows;
+      }
+    );
+    const pageResults = await asyncPool(pageTasks, concurrency, true);
+    for (const rows of pageResults) {
+      allRows.push(...rows);
     }
   }
 
-  return allRows;
+  const deduped: EmClistRow[] = [];
+  const seen = new Set<string>();
+  for (const row of allRows) {
+    const code = String(row.f12 ?? '').trim();
+    if (!code) {
+      deduped.push(row);
+      continue;
+    }
+    const key = `${String(row.f13 ?? '').trim()}:${code}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    deduped.push(row);
+  }
+
+  return deduped;
 }
 
 function mapEmRowToFullQuote(r: EmClistRow): FullQuote {
+  const code = String(r.f12 ?? '');
   const volume = num(r.f5);
   const amountYuan = num(r.f6);
   const totalCap = toNumberSafe(r.f20);
   const circCap = toNumberSafe(r.f21);
   const meta = emEpochMeta(r.f124, MARKET_TZ.CN);
   return {
-    marketId: String(r.f13 ?? '1'),
+    marketId: normalizeEastmoneyCnMarketId(r.f13, code),
     name: String(r.f14 ?? ''),
-    code: String(r.f12 ?? ''),
+    code,
     price: num(r.f2),
     prevClose: num(r.f18),
     open: num(r.f17),
