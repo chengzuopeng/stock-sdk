@@ -5,7 +5,7 @@
 > 命名空间方法、参数与返回数据结构。**请勿手改本文件**——改 spec / types 后重新生成。
 >
 > 版本：v2.5.0 · 文档站：https://stock-sdk.linkdiary.cn · npm: `npm i stock-sdk`
-> Node.js 多源高可用增强版 `stock-node-sdk`（v0.1.0-beta.1，严格超集 + 财报/快讯/公告/股东/可转债）请另见 https://stock-sdk.linkdiary.cn/llms-node.txt
+> Node.js 多源高可用增强版 `stock-node-sdk`（v0.1.0-beta.2，严格超集 + 财报/快讯/公告/股东/可转债）请另见 https://stock-sdk.linkdiary.cn/llms-node.txt
 
 ## 这是什么
 
@@ -489,7 +489,7 @@ MCP 的 K 线、信号及基金历史超限时保留最近记录（最多 200 �
     - `date` (位置参数, 可选): 基准日期 YYYY-MM-DD 或 YYYYMMDD；不传为今天
 - **`sdk.calendar.prevTradingDay(date?)`** — 返回给定日期之前最近的一个 A 股交易日（YYYY-MM-DD）。date 可选，支持 YYYY-MM-DD 或 YYYYMMDD；不传则以今天为基准。
     - `date` (位置参数, 可选): 基准日期 YYYY-MM-DD 或 YYYYMMDD；不传为今天
-- **`sdk.calendar.marketStatus(market?)`** — 获取市场当前实时状态：pre_market(盘前) / open(交易中) / lunch_break(午休) / after_hours(盘后) / closed(休市)。market 可选枚举 A/HK/US，默认 A。⚠️ 同步本地时钟判断、不发请求：A 股基于交易时段但不识别法定假日，港股/美股退化为'周一-周五 + 已知交易时段'近似。
+- **`sdk.calendar.marketStatus(market?)`** — 同步获取市场状态。market 默认 A，可选 HK 或 US。stock-sdk 按常规时段估算，stock-node-sdk 在内置年份结合交易所公布的休市和半日市。
     - `market` (位置参数, 可选 取值 A | HK | US): 市场：A=A股 / HK=港股 / US=美股，默认 A
 
 ### `sdk.reference`
@@ -3005,6 +3005,8 @@ export interface GetOptions {
   headers?: Record<string, string>;
   /** HTTP 方法，默认 'GET' */
   method?: 'GET' | 'POST';
+  /** Redirect policy for calls that carry credentials. */
+  redirect?: RequestRedirect;
   /** 请求体（仅 POST 等方法使用） */
   body?: string | URLSearchParams;
 }
@@ -3225,6 +3227,7 @@ export class RequestClient {
       signal?: AbortSignal;
       headers?: Record<string, string>;
       method?: 'GET' | 'POST';
+      redirect?: RequestRedirect;
       body?: string | URLSearchParams;
     } = {},
     attempt = 0
@@ -3303,6 +3306,7 @@ export class RequestClient {
       if (perCall.body !== undefined) {
         init.body = perCall.body;
       }
+      if (perCall.redirect !== undefined) init.redirect = perCall.redirect;
       const resp = await raceWithAbort(signal, doFetch(url, init));
 
       this.safe(() =>
@@ -3434,6 +3438,7 @@ export class RequestClient {
       signal: externalSignal,
       headers: options.headers,
       method: options.method,
+      redirect: options.redirect,
       body: options.body,
     };
     const retryOptions = options.retry

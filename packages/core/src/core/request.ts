@@ -165,6 +165,8 @@ export interface GetOptions {
   headers?: Record<string, string>;
   /** HTTP 方法，默认 'GET' */
   method?: 'GET' | 'POST';
+  /** Redirect policy for calls that carry credentials. */
+  redirect?: RequestRedirect;
   /** 请求体（仅 POST 等方法使用） */
   body?: string | URLSearchParams;
 }
@@ -385,6 +387,7 @@ export class RequestClient {
       signal?: AbortSignal;
       headers?: Record<string, string>;
       method?: 'GET' | 'POST';
+      redirect?: RequestRedirect;
       body?: string | URLSearchParams;
     } = {},
     attempt = 0
@@ -463,6 +466,7 @@ export class RequestClient {
       if (perCall.body !== undefined) {
         init.body = perCall.body;
       }
+      if (perCall.redirect !== undefined) init.redirect = perCall.redirect;
       const resp = await raceWithAbort(signal, doFetch(url, init));
 
       this.safe(() =>
@@ -594,6 +598,7 @@ export class RequestClient {
       signal: externalSignal,
       headers: options.headers,
       method: options.method,
+      redirect: options.redirect,
       body: options.body,
     };
     const retryOptions = options.retry

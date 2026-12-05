@@ -32,11 +32,16 @@ export type CapabilityId =
   | 'batch.cn'
   | 'batch.hk'
   | 'batch.us'
+  | 'batch.cnDaily'
+  | 'calendar.sessions'
   | 'reference.dividendDetail'
+  | 'reference.securities'
+  | 'reference.indexWeights'
   | 'kline.cn.history'
   | 'kline.cn.minute'
   | 'kline.hk.history'
   | 'kline.us.history'
+  | 'kline.usBars'
   | 'financial.income'
   | 'financial.balance'
   | 'financial.cashflow'
@@ -48,9 +53,17 @@ export type CapabilityId =
   | 'news.announcements'
   | 'corporate.topHolders'
   | 'corporate.holderCount'
+  | 'corporate.adjustmentFactors'
+  | 'corporate.actions.dividend'
+  | 'corporate.actions.repurchase'
+  | 'corporate.actions.rights'
+  | 'corporate.actions.shareChange'
+  | 'corporate.actions.split'
   | 'corporate.insiderTrading'
   | 'bond.convertibleSpot'
   | 'macro.cnIndicator'
+  | 'macro.fx'
+  | 'macro.series'
   | (string & {});
 
 /**
@@ -99,6 +112,14 @@ export interface RouteTrace {
   degraded: boolean;
   attempts: RouteAttempt[];
   totalDurationMs: number;
+  /** 按标的补齐的批量行情覆盖情况。 */
+  coverage?: QuoteCoverage;
+}
+
+/** 批量报价的逐标的来源和数据时刻，按请求顺序排列。 */
+export interface QuoteCoverage {
+  quotes: { symbol: string; provider: ProviderId; timestamp: number | null }[];
+  missingSymbols: string[];
 }
 
 /**

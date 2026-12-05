@@ -23,6 +23,9 @@ import type {
   USMarket,
 } from '@stock-sdk/core/providers/tencent/batch';
 import type { NodeHttpClient } from '../transport/nodeHttpClient';
+import type { RightsAction } from '../dataTypes';
+import { isoDate } from '../dateRange';
+import { createDividendActionAdapter, type ActionInput } from './corporateActions';
 
 const EM_CLIST_FIELDS =
   'f2,f3,f4,f5,f6,f7,f8,f9,f10,f12,f13,f14,f15,f16,f17,f18,f20,f21,f23,f38,f39,f124';
@@ -277,31 +280,26 @@ function nullableDateCell(val: string): string | null {
   return /^\d{4}-\d{2}-\d{2}$/.test(val) ? val : null;
 }
 
+function sinaShareTable(html: string, tableId: 'sharebonus_1' | 'sharebonus_2', code: string) {
+  const name = /<title>([^<(]+)\(/i.exec(html)?.[1].trim() ?? '';
+  const table = new RegExp(`<table[^>]*\\bid=["']${tableId}["'][^>]*>([\\s\\S]*?)<\\/table>`, 'i').exec(html)?.[1];
+  if (!table) {
+    throw new UpstreamEmptyError(`Sina table ${tableId} not found for ${code}`, 'sina', `${SINA_DIVIDEND_URL}${code}.phtml`);
+  }
+  const body = /<tbody[^>]*>([\s\S]*?)<\/tbody>/i.exec(table)?.[1] ?? table;
+  const rows = Array.from(body.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi), ([, row]) =>
+    Array.from(row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi), ([, cell]) => cleanCell(cell))
+  );
+  return { name, rows };
+}
+
 /**
  * 解析新浪个股分红页 HTML 的 `#sharebonus_1` 表格（纯文本提取，零外部依赖）。
  */
 export function parseSinaDividendHtml(html: string, code: string): DividendDetail[] {
-  const titleMatch = /<title>([^<(]+)\(/i.exec(html);
-  const name = titleMatch ? titleMatch[1].trim() : '';
-
-  const tableMatch = /<table[^>]*id=["']sharebonus_1["'][^>]*>([\s\S]*?)<\/table>/i.exec(html);
-  if (!tableMatch) {
-    throw new UpstreamEmptyError(
-      `Sina dividend table not found for ${code}`,
-      'sina',
-      `${SINA_DIVIDEND_URL}${code}.phtml`
-    );
-  }
-  const tbodyMatch = /<tbody[^>]*>([\s\S]*?)<\/tbody>/i.exec(tableMatch[1]);
-  const body = tbodyMatch ? tbodyMatch[1] : tableMatch[1];
-
+  const { name, rows: table } = sinaShareTable(html, 'sharebonus_1', code);
   const rows: DividendDetail[] = [];
-  const trRe = /<tr[^>]*>([\s\S]*?)<\/tr>/gi;
-  let tr: RegExpExecArray | null;
-  while ((tr = trRe.exec(body)) !== null) {
-    const tds = Array.from(tr[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi), (m) =>
-      cleanCell(m[1])
-    );
+  for (const tds of table) {
     if (tds.length < 8) continue;
     const noticeDate = nullableDateCell(tds[0]);
     if (!noticeDate) continue;
@@ -357,6 +355,24 @@ export function parseSinaDividendHtml(html: string, code: string): DividendDetai
   }
 
   return rows;
+}
+
+async function fetchSinaRights(client: NodeHttpClient, symbol: string): Promise<RightsAction[]> {
+  const { code } = normalizeSymbol(symbol, { market: 'CN' });
+  const html = await client.getGBK(`${SINA_DIVIDEND_URL}${code}.phtml`, { provider: 'sina', hostFallback: false });
+  const { name, rows } = sinaShareTable(html, 'sharebonus_2', code);
+  return rows.flatMap(([notice, ratio, price, , ex, record, start, end]): RightsAction[] => {
+    const announcementDate = isoDate(notice);
+    const shares = toNumberSafe(ratio);
+    if (!announcementDate) return [];
+    return [{
+      type: 'rights', code, symbol, name, source: 'sina', announcementDate,
+      effectiveDate: isoDate(ex), recordDate: isoDate(record),
+      subscriptionStartDate: isoDate(start?.slice(0, 10)), subscriptionEndDate: isoDate(end?.slice(0, 10)),
+      sharesPerShare: shares === null ? null : shares / 10,
+      subscriptionPrice: toNumberSafe(price), currency: 'CNY',
+    }];
+  });
 }
 
 function extractPerShareDividend(planExplain: string | null): number | null {
@@ -615,6 +631,13 @@ export function createNodeBatchAndReferenceAdapters(
     fetch: ({ symbol }) => fetchSinaDividendDetail(client, symbol),
   };
 
+  const rightsSina: SourceAdapter<ActionInput, RightsAction[]> = {
+    id: 'sina:corporate.actions.rights', capability: 'corporate.actions.rights', provider: 'sina', priority: 10,
+    providedFields: new Set(['effectiveDate', 'announcementDate', 'recordDate', 'sharesPerShare', 'subscriptionPrice']),
+    supports: ({ symbol }) => safeDetectMarket(symbol) === 'CN',
+    fetch: ({ symbol }) => fetchSinaRights(client, symbol),
+  };
+
   return [
     batchCnTencent,
     batchCnEastmoney,
@@ -624,5 +647,8 @@ export function createNodeBatchAndReferenceAdapters(
     batchUsEastmoney,
     dividendEastmoney,
     dividendSina,
+    createDividendActionAdapter(dividendEastmoney),
+    createDividendActionAdapter(dividendSina),
+    rightsSina,
   ] as SourceAdapter<unknown, unknown>[];
 }

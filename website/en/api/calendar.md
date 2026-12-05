@@ -2,7 +2,7 @@
 
 The `sdk.calendar` namespace provides high-level conveniences on top of the underlying trading calendar: check whether a date is a trading day, jump to the nearest trading day, and query the live market status.
 
-A-share trading-day methods are backed by the upstream trading calendar (Tencent, with a 12-hour cache). Hong Kong / US markets have no official calendar source, so `marketStatus('HK' | 'US')` degrades to a "Mon–Fri + known sessions" approximation and **does not recognize public holidays**.
+The synchronous `stock-sdk` `marketStatus` estimates local weekdays and regular hours. `stock-node-sdk` also uses bundled exchange closures and early closes for the published years. Use [`calendar.sessions`](/en/api/node-extensions#trading-sessions-and-quote-coverage) for specific dates.
 
 ## Methods at a Glance
 

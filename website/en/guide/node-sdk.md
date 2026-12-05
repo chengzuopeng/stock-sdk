@@ -14,7 +14,7 @@ Use `stock-sdk` when you want zero dependencies and direct browser execution; sw
 | HTTP Transport | Browser-safe GET / JSONP / `<script>` | Full `GET`/`POST`, per-host `Referer`/`Origin`, `CookieJar`, `SessionManager`, `ProxyPool` |
 | Persistent Cache | In-memory | In-memory + built-in **`FileCacheStore`** |
 | Exclusive Domains | — | **`financial`**, **`news`**, **`corporate`**, **`bond`** |
-| CLI / MCP | `stock-sdk` (94 commands / 93 tools) | `stock-node-sdk` (105 commands / 104 tools) |
+| CLI / MCP | `stock-sdk` (94 commands / 93 tools) | `stock-node-sdk` (114 commands / 113 tools) |
 
 ## Installation & Quick Start
 
@@ -92,9 +92,12 @@ Financial and corporate data are cached by the effective source policy, includin
 | `news.announcements` | **CN**: Eastmoney → CNINFO (`POST`)<br>**HK**: **HKEXnews**<br>**US**: **SEC EDGAR** *(overseas)* | Routes to official exchange disclosures by market |
 | `corporate.*` / `bond.*` | Eastmoney Datacenter | Extensible via `registerAdapter()` |
 
+
+The Node edition also supplies bundled trading calendars, per-symbol quote coverage, and SEC filing-date statements. Tushare Pro, FRED, and Alpaca data require their respective credentials. [Historical and reference data](/en/api/node-extensions#historical-prices-corporate-actions-and-reference-data)
+
 ## CLI & MCP
 
-`stock-node-sdk` CLI includes all `stock-sdk` commands plus 11 Node-exclusive commands and three extra global flags: `--source`, `--proxy`, and `--cache-dir`:
+`stock-node-sdk` CLI includes all `stock-sdk` commands plus 20 Node-exclusive commands and three extra global flags: `--source`, `--proxy`, and `--cache-dir`:
 
 ```bash
 # CLI (supports --source / --proxy / --cache-dir)
@@ -102,7 +105,7 @@ npx stock-node-sdk@beta quotes cn 600519 --source sina --pretty
 npx stock-node-sdk@beta financial indicators 600519 --pageSize 4 --cache-dir ./.stock-cache --pretty
 npx stock-node-sdk@beta news flash --pageSize 10
 
-# MCP Server (104 tools, also accepts --source / --proxy / --cache-dir)
+# MCP Server (113 tools, also accepts --source / --proxy / --cache-dir)
 npx stock-node-sdk@beta mcp --cache-dir ./.stock-cache
 ```
 

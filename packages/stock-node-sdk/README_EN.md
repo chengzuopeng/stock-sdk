@@ -26,12 +26,16 @@ Multi-source, high-availability financial market data SDK for **Node.js 18.17+**
   - Built-in `CookieJar` + `SessionManager` (deduplicated warmup + 401/403 refresh replay);
   - `ProxyPool` powered by `undici.ProxyAgent` with round-robin rotation and failure cooldown;
   - `FileCacheStore` cleans up recognized cache entries only. Financial and corporate data are cached by their effective source policy.
-- **Expanded Financial Data Domains**: Inherits all 94 dual-runtime methods from `stock-sdk` and adds 11 Node-exclusive methods:
+- **Expanded Financial Data Domains**: Inherits all 94 dual-runtime methods from `stock-sdk` and adds 20 Node-exclusive methods:
   - **`financial`**: `indicators` / `income` / `balance` / `cashflow` / `forecast` / `express`
   - **`news`**: `flash` (24/7 market flashes) / `announcements` (corporate disclosures & PDF URLs)
   - **`corporate`**: `topHolders` / `holderCount`
   - **`bond`**: `convertibleList`
-- **Enhanced CLI & MCP Server**: `stock-node-sdk` CLI (105 commands + `--source` / `--proxy` / `--cache-dir`) & `stock-node-sdk mcp` (104 tools).
+  - `calendar.sessions`, `batch.cnDaily`, `reference.securities`, and `reference.indexWeights` expose sessions, historical closes, and reference data.
+  - `corporate.actions`, `corporate.adjustmentFactors`, `macro.fx`, `macro.series`, and `kline.usBars` expose actions, factors, ECB rates, FRED vintages, and Alpaca bars.
+- **Enhanced CLI & MCP Server**: `stock-node-sdk` CLI (114 commands + `--source` / `--proxy` / `--cache-dir`) & `stock-node-sdk mcp` (113 tools).
+
+`withMeta()` exposes quote coverage per symbol. US statements can use SEC `asOf` filing dates. Enable Tushare Pro, FRED, or Alpaca with the constructor or `TUSHARE_TOKEN`, `FRED_API_KEY`, and `APCA_API_KEY_ID` / `APCA_API_SECRET_KEY`. [API details](https://stock-sdk.linkdiary.cn/en/api/node-extensions)
 
 ## Multi-Source Matrix
 
@@ -98,12 +102,12 @@ import { startMcpServer, NODE_MCP_TOOLS } from 'stock-node-sdk/mcp';
 ## CLI & MCP Server
 
 ```bash
-# CLI (105 commands, plus --source / --proxy / --cache-dir)
+# CLI (114 commands, plus --source / --proxy / --cache-dir)
 npx stock-node-sdk@beta quotes cn 600519 --source sina --pretty
 npx stock-node-sdk@beta financial indicators 600519 --pageSize 4 --cache-dir ./.stock-cache --pretty
 npx stock-node-sdk@beta news flash --pageSize 10
 
-# MCP Server (104 tools with multi-source failover)
+# MCP Server (113 tools with multi-source failover)
 npx stock-node-sdk@beta mcp --cache-dir ./.stock-cache
 ```
 

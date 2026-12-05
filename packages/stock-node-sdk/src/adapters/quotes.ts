@@ -654,7 +654,7 @@ export function createNodeQuoteAdapters(
     providedFields: new Set(['price', 'volume', 'amount', 'lotSize', 'totalMarketCap']),
     supports: () => true,
     fetch: async ({ codes }) => {
-      const res = await tencent.getHKQuotes(client, codes);
+      const res = await tencent.getHKQuotes(client, codes, { preservePartial: true });
       if (codes.length > 0 && res.length === 0) {
         throw new UpstreamEmptyError('Tencent HK quote response is empty', 'tencent');
       }

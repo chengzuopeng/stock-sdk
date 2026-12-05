@@ -16,6 +16,12 @@ const DEFAULT_NODE_UA =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const DEFAULT_SEC_UA = 'stock-node-sdk research@linkdiary.cn';
 
+interface QueryCredential {
+  url: string;
+  name: string;
+  value: string;
+}
+
 /**
  * Node 端按域名自动附加的默认防拦截 Headers（Referer / Origin / User-Agent）。
  * 浏览器端无法自由设置 Referer/Origin，而 Node 端可以安全配置，从而解锁大量上游源。
@@ -157,6 +163,7 @@ export class NodeHttpClient extends RequestClient {
   readonly secUserAgent: string;
   private readonly rawFetch: FetchImpl;
   private readonly routeSignal: AsyncLocalStorage<AbortSignal>;
+  private readonly queryCredential: AsyncLocalStorage<QueryCredential>;
 
   constructor(options: NodeHttpClientOptions = {}) {
     const secUserAgent = options.secUserAgent ?? DEFAULT_SEC_UA;
@@ -168,6 +175,7 @@ export class NodeHttpClient extends RequestClient {
       cooldownMs: options.proxyCooldownMs,
     });
     const baseFetch: FetchImpl = options.fetchImpl ?? globalThis.fetch;
+    const queryCredential = new AsyncLocalStorage<QueryCredential>();
 
     for (const session of options.sessions ?? []) {
       sessionManager.register(session);
@@ -215,6 +223,10 @@ export class NodeHttpClient extends RequestClient {
     const enhancedFetch: FetchImpl = async (input, init) => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
       const provider = inferProviderFromUrl(url);
+      const credential = queryCredential.getStore();
+      const authenticated = credential?.url === url ? new URL(url) : undefined;
+      if (authenticated && credential) authenticated.searchParams.set(credential.name, credential.value);
+      const target = authenticated ?? input;
 
       init?.signal?.throwIfAborted();
       await sessionManager.ensureSession(url, false, sessionFetch);
@@ -256,7 +268,7 @@ export class NodeHttpClient extends RequestClient {
       let activeProxyUrl = first.proxyUrl;
 
       try {
-        const resp = await baseFetch(input, first.reqInit);
+        const resp = await baseFetch(target, first.reqInit);
         const setCookies = extractSetCookies(resp.headers);
         if (setCookies.length > 0) {
           cookieJar.setFromResponse(url, setCookies);
@@ -272,7 +284,7 @@ export class NodeHttpClient extends RequestClient {
           if (after && after !== before) {
             const retry = buildInit();
             activeProxyUrl = retry.proxyUrl;
-            const retryResp = await baseFetch(input, retry.reqInit);
+            const retryResp = await baseFetch(target, retry.reqInit);
             const retryCookies = extractSetCookies(retryResp.headers);
             if (retryCookies.length > 0) {
               cookieJar.setFromResponse(url, retryCookies);
@@ -286,12 +298,20 @@ export class NodeHttpClient extends RequestClient {
         if (activeProxyUrl && !init?.signal?.aborted) {
           proxyPool.markFailure(activeProxyUrl);
         }
+        if (authenticated && !init?.signal?.aborted) throw new TypeError(`Authenticated ${provider} request failed`);
         throw error;
       }
     };
 
     super({
       ...options,
+      providerPolicies: {
+        ...options.providerPolicies,
+        sec: {
+          rateLimit: options.rateLimit ?? { requestsPerSecond: 5, maxBurst: 1 },
+          ...options.providerPolicies?.sec,
+        },
+      },
       fetchImpl: enhancedFetch,
     });
 
@@ -301,6 +321,7 @@ export class NodeHttpClient extends RequestClient {
     this.secUserAgent = secUserAgent;
     this.rawFetch = sessionFetch;
     this.routeSignal = new AsyncLocalStorage<AbortSignal>();
+    this.queryCredential = queryCredential;
   }
 
   /** 将路由取消信号传给本次适配器发起的所有请求。 */
@@ -317,6 +338,13 @@ export class NodeHttpClient extends RequestClient {
     } finally {
       cleanup();
     }
+  }
+
+  /** @internal Attach a query secret after source tracing, hooks and proxy selection. */
+  getWithQueryCredential<T>(url: string, name: string, value: string, options: GetOptions): Promise<T> {
+    return this.queryCredential.run({ url, name, value }, () =>
+      this.get<T>(url, { ...options, hostFallback: false, redirect: 'error' })
+    );
   }
 
   /**

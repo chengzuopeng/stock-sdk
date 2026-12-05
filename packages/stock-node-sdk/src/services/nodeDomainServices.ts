@@ -6,6 +6,8 @@ import type {
   CorporateQueryOptions,
   FinancialIndicator,
   FinancialQueryOptions,
+  FinancialFlowQueryOptions,
+  FinancialStatementQueryOptions,
   IncomeStatement,
   MarketNewsFlash,
   NewsFlashOptions,
@@ -24,6 +26,9 @@ import type {
   RouteTrace,
   SourceRouter,
 } from '@stock-sdk/core/router';
+import { assertPositiveInteger, InvalidArgumentError } from '@stock-sdk/core/core';
+import { normalizeSymbol } from '@stock-sdk/core/symbols';
+import { requireDate } from '../dateRange';
 
 export interface NodeCacheConfig {
   store: CacheStore;
@@ -63,7 +68,7 @@ async function withOptionalCache<T extends readonly unknown[]>(
   if (ttl <= 0) return fetcher();
 
   const key = createCacheKey(
-    `node:${category}:v2`,
+    `node:${category}:v3`,
     capability,
     router.getCacheScope(capability, route),
     ...keyParts.map((v) => String(v ?? ''))
@@ -147,73 +152,38 @@ export class FinancialService {
     );
   }
 
-  income(
-    symbol: string,
-    options: FinancialQueryOptions = {},
-    route?: RouteOptions
-  ): Promise<IncomeStatement[]> {
-    const run = (onTrace?: (trace: RouteTrace) => void) =>
-      this.router.execute<{ symbol: string; options: FinancialQueryOptions }, IncomeStatement[]>(
-        'financial.income',
-        { symbol, options },
-        route,
-        onTrace
-      );
-    return withOptionalCache(
-      this.router,
-      'financial.income',
-      this.cache,
-      'financial',
-      ['income', symbol, options.page ?? 1, options.pageSize ?? 20],
-      route,
-      run
-    );
+  async income(symbol: string, options: FinancialFlowQueryOptions = {}, route?: RouteOptions): Promise<IncomeStatement[]> {
+    return this.statement('financial.income', symbol, options, route);
   }
 
-  balance(
-    symbol: string,
-    options: FinancialQueryOptions = {},
-    route?: RouteOptions
-  ): Promise<BalanceSheet[]> {
-    const run = (onTrace?: (trace: RouteTrace) => void) =>
-      this.router.execute<{ symbol: string; options: FinancialQueryOptions }, BalanceSheet[]>(
-        'financial.balance',
-        { symbol, options },
-        route,
-        onTrace
-      );
-    return withOptionalCache(
-      this.router,
-      'financial.balance',
-      this.cache,
-      'financial',
-      ['balance', symbol, options.page ?? 1, options.pageSize ?? 20],
-      route,
-      run
-    );
+  async balance(symbol: string, options: FinancialStatementQueryOptions = {}, route?: RouteOptions): Promise<BalanceSheet[]> {
+    return this.statement('financial.balance', symbol, options, route);
   }
 
-  cashflow(
+  async cashflow(symbol: string, options: FinancialFlowQueryOptions = {}, route?: RouteOptions): Promise<CashFlowStatement[]> {
+    return this.statement('financial.cashflow', symbol, options, route);
+  }
+
+  private statement<T extends IncomeStatement | BalanceSheet | CashFlowStatement>(
+    capability: 'financial.income' | 'financial.balance' | 'financial.cashflow',
     symbol: string,
-    options: FinancialQueryOptions = {},
+    options: FinancialFlowQueryOptions,
     route?: RouteOptions
-  ): Promise<CashFlowStatement[]> {
-    const run = (onTrace?: (trace: RouteTrace) => void) =>
-      this.router.execute<{ symbol: string; options: FinancialQueryOptions }, CashFlowStatement[]>(
-        'financial.cashflow',
-        { symbol, options },
-        route,
-        onTrace
-      );
-    return withOptionalCache(
-      this.router,
-      'financial.cashflow',
-      this.cache,
-      'financial',
-      ['cashflow', symbol, options.page ?? 1, options.pageSize ?? 20],
-      route,
-      run
-    );
+  ): Promise<T[]> {
+    const { page = 1, pageSize = 20, period } = options;
+    const asOf = options.asOf === undefined ? undefined : requireDate(options.asOf, 'asOf');
+    if (period !== undefined && (capability === 'financial.balance' || !['annual', 'quarterly', 'ytd'].includes(period))) {
+      throw new InvalidArgumentError('period must be annual, quarterly or ytd and applies to income and cashflow only');
+    }
+    if (asOf !== undefined || period !== undefined) {
+      if (normalizeSymbol(symbol).market !== 'US') throw new InvalidArgumentError('asOf and period require a US symbol');
+      route = { ...route, requiredFields: [...new Set([...(route?.requiredFields ?? []), 'filing'])] };
+    }
+    assertPositiveInteger(page, 'page');
+    assertPositiveInteger(pageSize, 'pageSize');
+    const input = { symbol, options: { ...options, asOf, page, pageSize } };
+    const run = (onTrace?: (trace: RouteTrace) => void) => this.router.execute<typeof input, T[]>(capability, input, route, onTrace);
+    return withOptionalCache(this.router, capability, this.cache, 'financial', [capability, symbol, page, pageSize], route, run);
   }
 
   forecast(

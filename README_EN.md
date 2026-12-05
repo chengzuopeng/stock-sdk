@@ -23,7 +23,7 @@ This pnpm monorepo shares a single core (`@stock-sdk/core`) and publishes two AP
 | Package | Runtime | Dependencies | Best For & Highlights | Docs |
 |---|---|---|---|---|
 | **[`stock-sdk`](./packages/stock-sdk)** | Browser + Node.js 18+ | **Zero** | Lightweight dual-runtime SDK: 94 namespaced methods (quotes/K-line/boards/fund flow/futures/options/funds/chips), 14 technical indicators, signals, screener & backtest, 94-cmd CLI & 93-tool MCP | [Get Started](https://stock-sdk.linkdiary.cn/en/guide/getting-started) |
-| **[`stock-node-sdk`](./packages/stock-node-sdk)** | Node.js 18.17+ Server | `undici` only | **Multi-source high-availability Node edition (strict superset of `stock-sdk`)**: capability-aware `SourceRouter` failover (3-source CN/HK/US quotes; dual-source K-line/batch/dividends/news/announcements), `ProxyPool` / `CookieJar` / `FileCacheStore`; exclusive **`financial`**, **`news`** (24/7 flashes & CNINFO announcements), **`corporate`**, **`bond`** namespaces; 105-cmd CLI (`--source`/`--proxy`/`--cache-dir`) & 104-tool MCP | [Node Enhanced Guide](https://stock-sdk.linkdiary.cn/en/guide/node-sdk) |
+| **[`stock-node-sdk`](./packages/stock-node-sdk)** | Node.js 18.17+ Server | `undici` only | **Multi-source high-availability Node edition (strict superset of `stock-sdk`)**: capability-aware `SourceRouter` failover (3-source CN/HK/US quotes; dual-source K-line/batch/dividends/news/announcements), `ProxyPool` / `CookieJar` / `FileCacheStore`; exclusive **`financial`**, **`news`** (24/7 flashes & CNINFO announcements), **`corporate`**, **`bond`** namespaces; 114-cmd CLI (`--source`/`--proxy`/`--cache-dir`) & 113-tool MCP | [Node Enhanced Guide](https://stock-sdk.linkdiary.cn/en/guide/node-sdk) |
 
 ## 📖 Official docs
 
@@ -74,7 +74,8 @@ Whether you're building a **frontend dashboard** or running **Node.js data servi
 - ✅ **Futures / options / fund flow / dragon-tiger list / northbound / block trades / margin / limit-up pool / mutual-fund deep data**
 - ✅ **Subpath exports**: `{indicators,signals,symbols,screener,cache,errors}` (plus `stock-node-sdk/router`) — pure-compute imports stay tree-shake friendly
 - ✅ **Unified error system & request governance**: throws `SdkError` with stable `code`; per-provider retry / rate-limit / circuit-breaker + `fetchImpl` / `signal` / `hooks`
-- ✅ **Built-in CLI & zero-dependency MCP server**: `stock-sdk` (94 cmds / 93 tools) and `stock-node-sdk` (105 cmds / 104 tools, with `--source` / `--proxy` / `--cache-dir`)
+- ✅ **Node data extensions** include exchange sessions, per-symbol coverage, SEC filing-date queries, A-share historical snapshots, company actions, macro series, and reference FX. [Node API](https://stock-sdk.linkdiary.cn/en/api/node-extensions)
+- ✅ **Built-in CLI & zero-dependency MCP server**: `stock-sdk` (94 cmds / 93 tools) and `stock-node-sdk` (114 cmds / 113 tools, with `--source` / `--proxy` / `--cache-dir`)
 
 ---
 
@@ -147,7 +148,7 @@ await sdk.close();
 
 ## Command line (CLI)
 
-Both packages ship a CLI (`stock-sdk` has 94 commands; `stock-node-sdk` has 105 commands plus `--source`, `--proxy`, and `--cache-dir`):
+Both packages ship a CLI (`stock-sdk` has 94 commands; `stock-node-sdk` has 114 commands plus `--source`, `--proxy`, and `--cache-dir`):
 
 ```bash
 # Base CLI (zero dependencies)
@@ -169,10 +170,10 @@ The CLI defaults to JSON output and accepts `--format table|csv`, `--pretty`, an
 
 ## 🤖 AI / MCP integration
 
-Built-in zero-dependency MCP server — start with one command (**for AI clients running on Node.js, `stock-node-sdk mcp` is recommended for all 104 tools, multi-source failover, financials, news & announcements**; use `stock-sdk mcp` if you want the zero-dependency edition):
+Built-in zero-dependency MCP server — start with one command (**for AI clients running on Node.js, `stock-node-sdk mcp` is recommended for all 113 tools, multi-source failover, financials, news & announcements**; use `stock-sdk mcp` if you want the zero-dependency edition):
 
 ```bash
-npx stock-node-sdk@beta mcp   # Node Enhanced (Beta, 104 tools + multi-source failover, supports --cache-dir / --proxy / --source)
+npx stock-node-sdk@beta mcp   # Node Enhanced (Beta, 113 tools + multi-source failover, supports --cache-dir / --proxy / --source)
 npx stock-sdk mcp        # Zero-dep Base (93 tools)
 ```
 

@@ -1,6 +1,6 @@
-# stock-node-sdk — Node.js 增强版 API 与多源路由（v0.1.0-beta.1）
+# stock-node-sdk — Node.js 增强版 API 与多源路由（v0.1.0-beta.2）
 
-> 本文件由 `scripts/generate-llms.ts` 自动生成。`stock-node-sdk` 是 `stock-sdk` 的严格超集（含全部 94 个双端方法 + 11 个 Node 专属方法），内置能力驱动的多源自动容错（`SourceRouter`）、代理池（`ProxyPool`）、`CookieJar`/`SessionManager` 与 `FileCacheStore` 磁盘缓存。
+> 本文件由 `scripts/generate-llms.ts` 自动生成。`stock-node-sdk` 是 `stock-sdk` 的严格超集（含全部 94 个双端方法 + 20 个 Node 专属方法），内置能力驱动的多源自动容错（`SourceRouter`）、代理池（`ProxyPool`）、`CookieJar`/`SessionManager` 与 `FileCacheStore` 磁盘缓存。
 
 ## 快速开始
 
@@ -20,12 +20,12 @@ const notices = await sdk.news.announcements({ symbol: '600519', keyword: '分�
 await sdk.close();
 ```
 
-## 一、Node 专属扩展方法（共 11 个，加上 `stock-sdk` 全部 94 个双端方法 = 105 个）
+## 一、Node 专属扩展方法（共 20 个，加上 `stock-sdk` 全部 94 个双端方法 = 114 个）
 
 - `sdk.financial.indicators(symbol, options?)`（MCP: `get_financial_indicators`）— A/HK/US 个股核心财务指标（EPS/ROE/营收/净利/毛利率） · options: { page?: number, pageSize?: number }
-- `sdk.financial.income(symbol, options?)`（MCP: `get_income_statement`）— A/HK/US 个股利润表（多报告期） · options: { page?: number, pageSize?: number }
-- `sdk.financial.balance(symbol, options?)`（MCP: `get_balance_sheet`）— A/HK/US 个股资产负债表（多报告期） · options: { page?: number, pageSize?: number }
-- `sdk.financial.cashflow(symbol, options?)`（MCP: `get_cashflow_statement`）— A/HK/US 个股现金流量表（多报告期） · options: { page?: number, pageSize?: number }
+- `sdk.financial.income(symbol, options?)`（MCP: `get_income_statement`）— A/HK/US 个股利润表（多报告期） · options: { page?: number, pageSize?: number, asOf?: string, period?: enum }
+- `sdk.financial.balance(symbol, options?)`（MCP: `get_balance_sheet`）— A/HK/US 个股资产负债表（多报告期） · options: { page?: number, pageSize?: number, asOf?: string }
+- `sdk.financial.cashflow(symbol, options?)`（MCP: `get_cashflow_statement`）— A/HK/US 个股现金流量表（多报告期） · options: { page?: number, pageSize?: number, asOf?: string, period?: enum }
 - `sdk.financial.forecast(options?)`（MCP: `get_performance_forecast`）— 业绩预告列表（可按代码或报告期筛选） · options: { symbol?: string, reportDate?: string, page?: number, pageSize?: number }
 - `sdk.financial.express(options?)`（MCP: `get_performance_express`）— 业绩快报列表（可按代码或报告期筛选） · options: { symbol?: string, reportDate?: string, page?: number, pageSize?: number }
 - `sdk.news.flash(options?)`（MCP: `get_market_news_flash`）— 7×24 实时财经快讯（东财 + 新浪双源容错） · options: { page?: number, pageSize?: number }
@@ -33,6 +33,15 @@ await sdk.close();
 - `sdk.corporate.topHolders(symbol, options?)`（MCP: `get_top_shareholders`）— 个股十大流通股东 · options: { page?: number, pageSize?: number }
 - `sdk.corporate.holderCount(symbol, options?)`（MCP: `get_shareholder_count`）— 个股股东户数与筹码集中度变化 · options: { page?: number, pageSize?: number }
 - `sdk.bond.convertibleList(options?)`（MCP: `get_convertible_bond_list`）— 可转债发行与条款列表 · options: { page?: number, pageSize?: number }
+- `sdk.calendar.sessions(options?)`（MCP: `get_trading_sessions`）— A 股、港股和美股的交易所日历及半日市 · options: { startDate: string, endDate?: string, market?: enum }
+- `sdk.batch.cnDaily(options?)`（MCP: `get_cn_daily_snapshot`）— A 股历史日终快照与同日估值（Tushare Pro） · options: { tradeDate: string, exchange?: enum, includeValuation?: boolean }
+- `sdk.reference.securities(options?)`（MCP: `get_security_master`）— A 股证券档案、上市和退市日期（Tushare Pro） · options: { exchange?: enum, activeOn?: string, status?: enum }
+- `sdk.reference.indexWeights(index, options?)`（MCP: `get_index_constituent_weights`）— A 股指数成分与历史权重快照（Tushare Pro） · options: { startDate: string, endDate: string }
+- `sdk.corporate.actions(symbol, options?)`（MCP: `get_corporate_actions`）— 分红、回购、配股、股本变动或拆合股 · options: { type: enum, startDate?: string, endDate?: string }
+- `sdk.corporate.adjustmentFactors(symbol, options?)`（MCP: `get_cn_adjustment_factors`）— A 股日度累计复权因子（Tushare Pro） · options: { startDate?: string, endDate?: string }
+- `sdk.macro.fx(options?)`（MCP: `get_fx_reference_rates`）— ECB 日度参考汇率和欧元交叉汇率 · options: { base: string, quote: string, startDate: string, endDate: string }
+- `sdk.macro.series(series, options?)`（MCP: `get_macro_series`）— FRED 宏观时间序列及历史版本 · options: { startDate?: string, endDate?: string, asOf?: string }
+- `sdk.kline.usBars(symbol, options?)`（MCP: `get_us_feed_daily_bars`）— 美股日线，支持 SIP / IEX 与显式复权口径（Alpaca） · options: { startDate: string, endDate: string, feed?: enum, adjustment?: enum }
 
 ## 二、Node 专属核心类型定义
 
@@ -74,11 +83,16 @@ export type CapabilityId =
   | 'batch.cn'
   | 'batch.hk'
   | 'batch.us'
+  | 'batch.cnDaily'
+  | 'calendar.sessions'
   | 'reference.dividendDetail'
+  | 'reference.securities'
+  | 'reference.indexWeights'
   | 'kline.cn.history'
   | 'kline.cn.minute'
   | 'kline.hk.history'
   | 'kline.us.history'
+  | 'kline.usBars'
   | 'financial.income'
   | 'financial.balance'
   | 'financial.cashflow'
@@ -90,9 +104,17 @@ export type CapabilityId =
   | 'news.announcements'
   | 'corporate.topHolders'
   | 'corporate.holderCount'
+  | 'corporate.adjustmentFactors'
+  | 'corporate.actions.dividend'
+  | 'corporate.actions.repurchase'
+  | 'corporate.actions.rights'
+  | 'corporate.actions.shareChange'
+  | 'corporate.actions.split'
   | 'corporate.insiderTrading'
   | 'bond.convertibleSpot'
   | 'macro.cnIndicator'
+  | 'macro.fx'
+  | 'macro.series'
   | (string & {});
 
 /**
@@ -141,6 +163,14 @@ export interface RouteTrace {
   degraded: boolean;
   attempts: RouteAttempt[];
   totalDurationMs: number;
+  /** 按标的补齐的批量行情覆盖情况。 */
+  coverage?: QuoteCoverage;
+}
+
+/** 批量报价的逐标的来源和数据时刻，按请求顺序排列。 */
+export interface QuoteCoverage {
+  quotes: { symbol: string; provider: ProviderId; timestamp: number | null }[];
+  missingSymbols: string[];
 }
 
 /**
@@ -226,10 +256,28 @@ export interface SourceRouterOptions {
 // ============================================================
 import type { ProviderId } from '../router/types';
 
+/** The accession and context of the SEC XBRL facts used in a record. */
+export interface FinancialFiling {
+  accessionNumber: string;
+  filedAt: string;
+  form: string;
+  periodStart: string | null;
+  period: 'instant' | 'annual' | 'quarterly' | 'ytd';
+  unit: string;
+}
+
+/** Reporting currency is distinct from the currency of the exchange counter. */
+export interface FinancialReportingMetadata {
+  reportingCurrency?: string | null;
+  tradingCurrency?: string | null;
+  /** Reporting currency for legacy consumers when in the original currency set. */
+  currency?: 'CNY' | 'HKD' | 'USD';
+}
+
 /**
  * 个股核心财务指标（单报告期）
  */
-export interface FinancialIndicator {
+export interface FinancialIndicator extends FinancialReportingMetadata {
   /** 股票代码（6 位纯数字） */
   code: string;
   /** 股票简称 */
@@ -258,8 +306,6 @@ export interface FinancialIndicator {
   roe: number | null;
   /** 销售毛利率% */
   grossMargin: number | null;
-  /** 报表计价币种（A 股 CNY / 港股 HKD / 美股 USD） */
-  currency?: 'CNY' | 'HKD' | 'USD';
   /** 实际命中的数据源 */
   source: ProviderId;
 }
@@ -267,7 +313,7 @@ export interface FinancialIndicator {
 /**
  * 利润表记录（单报告期）
  */
-export interface IncomeStatement {
+export interface IncomeStatement extends FinancialReportingMetadata {
   code: string;
   name: string;
   reportDate: string;
@@ -298,15 +344,14 @@ export interface IncomeStatement {
   netProfitYoy: number | null;
   /** 扣非归母净利润（按所属市场原币种计：CNY / HKD / USD） */
   deductedNetProfit: number | null;
-  /** 报表计价币种（A 股 CNY / 港股 HKD / 美股 USD） */
-  currency?: 'CNY' | 'HKD' | 'USD';
+  filing?: FinancialFiling;
   source: ProviderId;
 }
 
 /**
  * 资产负债表记录（单报告期）
  */
-export interface BalanceSheet {
+export interface BalanceSheet extends FinancialReportingMetadata {
   code: string;
   name: string;
   reportDate: string;
@@ -333,15 +378,14 @@ export interface BalanceSheet {
   debtToAssetRatio: number | null;
   /** 流动比率 */
   currentRatio: number | null;
-  /** 报表计价币种（A 股 CNY / 港股 HKD / 美股 USD） */
-  currency?: 'CNY' | 'HKD' | 'USD';
+  filing?: FinancialFiling;
   source: ProviderId;
 }
 
 /**
  * 现金流量表记录（单报告期）
  */
-export interface CashFlowStatement {
+export interface CashFlowStatement extends FinancialReportingMetadata {
   code: string;
   name: string;
   reportDate: string;
@@ -358,8 +402,7 @@ export interface CashFlowStatement {
   financingCashFlow: number | null;
   /** 现金及现金等价物净增加额（按所属市场原币种计：CNY / HKD / USD） */
   netCashIncrease: number | null;
-  /** 报表计价币种（A 股 CNY / 港股 HKD / 美股 USD） */
-  currency?: 'CNY' | 'HKD' | 'USD';
+  filing?: FinancialFiling;
   source: ProviderId;
 }
 
@@ -417,6 +460,16 @@ export interface FinancialQueryOptions {
   page?: number;
   /** 每页条数（默认 20） */
   pageSize?: number;
+}
+
+/** US statement query with an inclusive SEC filing-date cutoff. */
+export interface FinancialStatementQueryOptions extends FinancialQueryOptions {
+  asOf?: string;
+}
+
+/** Income and cash-flow duration filter for SEC filings. */
+export interface FinancialFlowQueryOptions extends FinancialStatementQueryOptions {
+  period?: 'annual' | 'quarterly' | 'ytd';
 }
 
 /**

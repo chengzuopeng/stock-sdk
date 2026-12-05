@@ -205,7 +205,7 @@ CLI 校验命令声明的选项。只收位置参数的命令和明确列出选�
 
 ### 命名空间方法速查
 
-下表覆盖 `stock-sdk` 全部 **94 个**方法以及 `stock-node-sdk` 新增的 **11 个** Node 专属方法（共 105 个）。方法语义与返回字段以 [API 文档](/api/)与 [Node 专属扩展](/api/node-extensions)为准——这里只给可直达的命令 token。
+下表覆盖 `stock-sdk` 全部 **94 个**方法以及 `stock-node-sdk` 新增的 **20 个** Node 专属方法（共 114 个）。方法语义与返回字段以 [API 文档](/api/)与 [Node 专属扩展](/api/node-extensions)为准——这里只给可直达的命令 token。
 
 | 命名空间 | 方法（`stock-sdk` / `stock-node-sdk <ns> <method>`） |
 |---|---|
@@ -229,7 +229,9 @@ CLI 校验命令声明的选项。只收位置参数的命令和明确列出选�
 | 顶层 | `search <keyword>` |
 | `financial`（6，*Node 专属*） | `indicators` · `income` · `balance` · `cashflow` · `forecast` · `express` |
 | `news`（2，*Node 专属*） | `flash` · `announcements` |
-| `corporate`（2，*Node 专属*） | `topHolders` · `holderCount` |
+| `corporate`（4，*Node 专属*） | `topHolders` · `holderCount` · `actions` · `adjustmentFactors` |
 | `bond`（1，*Node 专属*） | `convertibleList` |
+| `calendar`、`batch`、`reference`、`kline`（*Node 扩展*） | `sessions` · `cnDaily` · `securities` · `indexWeights` · `usBars` |
+| `macro`（2，*Node 专属*） | `fx` · `series` |
 
 > 不确定某方法的参数？运行 `stock-sdk <ns> <method> --help` 查看它的位置参数与可用选项（帮助文本由 manifest 自动派生，始终与实现同步）。

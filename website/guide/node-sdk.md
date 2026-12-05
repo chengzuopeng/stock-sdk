@@ -14,7 +14,7 @@
 | HTTP 能力 | 浏览器安全 GET / JSONP / `<script>` | 完整 `GET`/`POST`、按源默认 `Referer`/`Origin`、`CookieJar`、`SessionManager`、`ProxyPool` |
 | 持久化缓存 | 内存缓存 | 内存 + 内置 **`FileCacheStore`** 本地磁盘缓存 |
 | 专属数据域 | — | **`financial`**（财务指标/三大表/预告/快报）、**`news`**（7×24 快讯/公告）、**`corporate`**（股东）、**`bond`**（可转债） |
-| CLI / MCP | `stock-sdk`（94 命令 / 93 工具） | `stock-node-sdk`（105 命令 / 104 工具） |
+| CLI / MCP | `stock-sdk`（94 命令 / 93 工具） | `stock-node-sdk`（114 命令 / 113 工具） |
 
 ## 安装与快速开始
 
@@ -98,6 +98,9 @@ console.log(sdk.getSourceHealth());
 | `news.announcements` | **A 股**：东财 → 巨潮 (`POST`)<br>**港股**：**港交所披露易 (`HKEXnews`)**<br>**美股**：**SEC EDGAR** *(海外)* | 按 `symbol` 市场自动路由三地官方披露源 |
 | `corporate.*` / `bond.*` | 东方财富数据中心 | 支持通过 `registerAdapter()` 扩展额外数据源 |
 
+
+Node 版还提供交易所日历、逐标的报价覆盖情况与 SEC 时点财报。Tushare Pro、FRED 和 Alpaca 数据需配置相应凭据。 [历史与参考数据](/api/node-extensions#历史行情-公司行动与参考数据)
+
 ## 自定义数据源适配器
 
 可以通过 `registerAdapter` 接入自建数据网关或付费数据源，无缝复用统一路由与健康调度：
@@ -116,7 +119,7 @@ sdk.registerAdapter({
 
 ## CLI 与 MCP
 
-`stock-node-sdk` CLI 在兼容 `stock-sdk` 全部命令的基础上，新增 11 条 Node 专属命令与三个 Node 专属全局选项：`--source`（强制指定数据源）、`--proxy`（HTTP/HTTPS 代理或代理池）和 `--cache-dir`（启用本地磁盘缓存目录）：
+`stock-node-sdk` CLI 在兼容 `stock-sdk` 全部命令的基础上，新增 20 条 Node 专属命令与三个 Node 专属全局选项：`--source`（强制指定数据源）、`--proxy`（HTTP/HTTPS 代理或代理池）和 `--cache-dir`（启用本地磁盘缓存目录）：
 
 ```bash
 # CLI（支持 --source / --proxy / --cache-dir 全局选项）
@@ -125,7 +128,7 @@ npx stock-node-sdk@beta financial indicators 600519 --pageSize 4 --cache-dir ./.
 npx stock-node-sdk@beta news flash --pageSize 10
 npx stock-node-sdk@beta news announcements --symbol 600519 --keyword 分红
 
-# MCP Server（104 个全量工具，同样支持 --source / --proxy / --cache-dir）
+# MCP Server（113 个全量工具，同样支持 --source / --proxy / --cache-dir）
 npx stock-node-sdk@beta mcp --cache-dir ./.stock-cache
 ```
 
