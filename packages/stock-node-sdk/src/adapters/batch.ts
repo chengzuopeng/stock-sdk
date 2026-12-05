@@ -119,10 +119,7 @@ async function fetchEmClistAllPages(
   const pageSize = Math.max(20, Math.min(options.batchSize ?? 100, 100));
   const concurrency = Math.max(1, Math.min(options.concurrency ?? 4, 8));
 
-  const fetchPage = async (
-    pn: number,
-    allowEmptyTrailing = false
-  ): Promise<{ total: number; rows: EmClistRow[] }> => {
+  const fetchPage = async (pn: number): Promise<{ total: number; rows: EmClistRow[] }> => {
     const params = new URLSearchParams({
       ut: EM_PUSH_TOKEN,
       pn: String(pn),
@@ -140,58 +137,62 @@ async function fetchEmClistAllPages(
       responseType: 'json',
       provider: 'eastmoney',
     });
-    const diff = json?.data?.diff;
-    if (!Array.isArray(diff)) {
-      if (allowEmptyTrailing) {
-        return { total: json?.data?.total ?? 0, rows: [] };
-      }
-      throw new UpstreamEmptyError('Eastmoney clist response has no diff payload', 'eastmoney', url);
+    const { diff, total } = json?.data ?? {};
+    if (!Array.isArray(diff) || typeof total !== 'number' || !Number.isSafeInteger(total) || total < 0) {
+      throw new UpstreamEmptyError('Eastmoney clist response is missing rows or a valid total', 'eastmoney', url);
     }
-    return { total: json?.data?.total ?? diff.length, rows: diff };
+    return { total, rows: diff };
   };
 
   const first = await fetchPage(1);
   if (first.rows.length === 0) {
     throw new UpstreamEmptyError('Eastmoney clist returned empty rows', 'eastmoney', EM_CLIST_URL);
   }
-  const actualPageSize = first.rows.length;
-  const totalPages = Math.min(
-    Math.max(1, Math.ceil(first.total / actualPageSize)),
-    EM_CLIST_MAX_PAGES
+
+  const totalPages = Math.max(1, Math.ceil(first.total / first.rows.length));
+  const incomplete = () => new UpstreamEmptyError(
+    'Eastmoney clist returned incomplete or inconsistent pagination', 'eastmoney', EM_CLIST_URL
   );
+  if (totalPages > EM_CLIST_MAX_PAGES) throw incomplete();
+
   const allRows: EmClistRow[] = [...first.rows];
+  let expectedTotal = first.total;
   let completed = 1;
   options.onProgress?.(completed, totalPages);
 
   if (totalPages > 1) {
     const pageTasks = Array.from({ length: totalPages - 1 }, (_, i) => i + 2).map(
       (pageNo) => async () => {
-        const res = await fetchPage(pageNo, pageNo === totalPages);
+        const res = await fetchPage(pageNo);
+        const last = pageNo === totalPages;
+        // Treat a shorter market snapshot as evidence only on the last page,
+        // and only return it if the actual distinct row count agrees below.
+        if ((!last && res.total !== first.total) || res.total > first.total || (!last && !res.rows.length)) {
+          throw incomplete();
+        }
         completed += 1;
-        options.onProgress?.(completed, totalPages);
-        return res.rows;
+        if (completed < totalPages) options.onProgress?.(completed, totalPages);
+        return res;
       }
     );
     const pageResults = await asyncPool(pageTasks, concurrency, true);
-    for (const rows of pageResults) {
-      allRows.push(...rows);
-    }
+    for (const { rows } of pageResults) allRows.push(...rows);
+    expectedTotal = pageResults[pageResults.length - 1].total;
   }
 
   const deduped: EmClistRow[] = [];
   const seen = new Set<string>();
   for (const row of allRows) {
     const code = String(row.f12 ?? '').trim();
-    if (!code) {
-      deduped.push(row);
-      continue;
-    }
+    if (!code) throw incomplete();
     const key = `${String(row.f13 ?? '').trim()}:${code}`;
     if (seen.has(key)) continue;
     seen.add(key);
     deduped.push(row);
   }
 
+  if (deduped.length !== expectedTotal) throw incomplete();
+  if (totalPages > 1) options.onProgress?.(totalPages, totalPages);
   return deduped;
 }
 

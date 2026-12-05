@@ -23,6 +23,7 @@ import {
 } from '@stock-sdk/core/symbols';
 import type { SourceAdapter } from '@stock-sdk/core/router';
 import type { FullQuote, HKQuote, SimpleQuote, USQuote } from '@stock-sdk/core/types';
+import { canonicalUsQuoteCode, knownNoTradeQuotes } from '../quoteIdentity';
 import type { NodeHttpClient } from '../transport/nodeHttpClient';
 
 export interface QuoteBatchInput {
@@ -316,12 +317,13 @@ async function fetchEmUlistChunk(
 
 async function fetchEmUlistRows(
   client: NodeHttpClient,
-  secids: string[]
+  secids: string[],
+  allowEmpty = false
 ): Promise<EmUlistRow[]> {
   if (secids.length === 0) return [];
   const chunks = chunkArray(secids, EM_ULIST_CHUNK_SIZE);
   if (chunks.length === 1) {
-    return fetchEmUlistChunk(client, chunks[0], false);
+    return fetchEmUlistChunk(client, chunks[0], allowEmpty);
   }
   const chunkRows = await asyncPool(
     chunks.map((chunk) => () => fetchEmUlistChunk(client, chunk, true)),
@@ -329,7 +331,7 @@ async function fetchEmUlistRows(
     true
   );
   const merged = chunkRows.flat();
-  if (merged.length === 0) {
+  if (merged.length === 0 && !allowEmpty) {
     throw new UpstreamEmptyError('Eastmoney ulist response has no data', 'eastmoney', EM_ULIST_URL);
   }
   return merged;
@@ -580,6 +582,10 @@ async function fetchEmUsQuotes(client: NodeHttpClient, codes: string[]): Promise
   const seen = new Set<string>();
   const indexCodeBySecid = new Map<string, string>();
   const requestedTickerByEmCode = new Map<string, string>();
+  const cachedSecidsByTicker = new Map<string, string>();
+  const preferTicker = (emCode: string, ticker: string) => {
+    if (!requestedTickerByEmCode.has(emCode)) requestedTickerByEmCode.set(emCode, ticker);
+  };
   const pushSecid = (secid: string) => {
     if (!seen.has(secid)) {
       seen.add(secid);
@@ -613,9 +619,7 @@ async function fetchEmUsQuotes(client: NodeHttpClient, codes: string[]): Promise
         const prefix = secid.slice(0, dotIdx);
         const rawCodePart = secid.slice(dotIdx + 1).toUpperCase();
         const emCodePart = rawCodePart.replace(/[.-]/g, '_');
-        if (emCodePart !== rawCodePart) {
-          requestedTickerByEmCode.set(emCodePart, rawCodePart);
-        }
+        preferTicker(emCodePart, rawCodePart);
         pushSecid(`${prefix}.${emCodePart}`);
       } else {
         pushSecid(secid);
@@ -624,12 +628,10 @@ async function fetchEmUsQuotes(client: NodeHttpClient, codes: string[]): Promise
     }
     const ticker = ns.code.toUpperCase();
     const emTicker = ticker.replace(/[.-]/g, '_');
-    if (emTicker !== ticker) {
-      requestedTickerByEmCode.set(emTicker, ticker);
-    }
-    const cached =
-      secidCache.get(ticker) ?? (emTicker !== ticker ? secidCache.get(emTicker) : undefined);
+    preferTicker(emTicker, ticker);
+    const cached = secidCache.get(emTicker);
     if (cached && /^\d{2,3}\./.test(cached)) {
+      cachedSecidsByTicker.set(emTicker, cached);
       pushSecid(cached);
     } else {
       for (const prefix of US_SECID_PREFIXES) {
@@ -639,44 +641,60 @@ async function fetchEmUsQuotes(client: NodeHttpClient, codes: string[]): Promise
   }
   if (secids.length === 0) return [];
 
-  const rows = await fetchEmUlistRows(client, secids);
-  const out: USQuote[] = [];
-  const seenKeys = new Set<string>();
-  for (const r of rows) {
+  const validRows = (rows: EmUlistRow[]) => rows.flatMap((r) => {
     const rawRowCode = String(r.f12 ?? '').trim().toUpperCase();
     const name = String(r.f14 ?? '').trim();
     const price = safeNumberOrNull(r.f2);
     const prevClose = safeNumberOrNull(r.f18);
-    const hasValidPrice = price !== null && price > 0;
-    const hasValidSuspendedQuote =
-      name.length > 0 && name !== '-' && prevClose !== null && prevClose > 0;
-    if (!rawRowCode || (!hasValidPrice && !hasValidSuspendedQuote)) {
-      continue;
-    }
     const marketId = String(r.f13 ?? '105');
     const rowSecid = `${marketId}.${rawRowCode}`;
+    // This is Eastmoney's recognizable named no-trade row, not a
+    // blanket rule for any provider that normalizes missing prices to zero.
+    const noTrade =
+      !indexCodeBySecid.has(rowSecid) &&
+      (price === 0 || (typeof r.f2 === 'string' && r.f2.trim() === '-')) &&
+      name.length > 0 && name !== '-' && prevClose !== null && prevClose > 0;
+    if (!rawRowCode || (!(price !== null && price > 0) && !noTrade)) return [];
+    return [{ r, rawRowCode, name, price, prevClose, marketId, rowSecid, noTrade }];
+  });
+
+  const firstRows = validRows(await fetchEmUlistRows(client, secids, true));
+  const foundSecids = new Set(firstRows.map((row) => row.rowSecid));
+  const reprobe = new Set<string>();
+  for (const [ticker, cached] of cachedSecidsByTicker) {
+    if (foundSecids.has(cached)) continue;
+    secidCache.delete(ticker);
+    for (const prefix of US_SECID_PREFIXES) {
+      const secid = `${prefix}.${ticker}`;
+      if (!seen.has(secid)) reprobe.add(secid);
+    }
+  }
+  if (reprobe.size > 0) {
+    firstRows.push(...validRows(await fetchEmUlistRows(client, [...reprobe], true)));
+  }
+
+  const out: USQuote[] = [];
+  const seenKeys = new Set<string>();
+  for (const { r, rawRowCode, name, price, prevClose, marketId, rowSecid, noTrade } of firstRows) {
     const canonicalIndexCode = indexCodeBySecid.get(rowSecid);
     const isIndex = canonicalIndexCode !== undefined;
     const code = canonicalIndexCode ?? requestedTickerByEmCode.get(rawRowCode) ?? rawRowCode;
     const assetType: 'stock' | 'index' = isIndex ? 'index' : 'stock';
-    const dedupKey = `${assetType}:${code}`;
+    const dedupKey = `${assetType}:${isIndex ? code : canonicalUsQuoteCode(code)}`;
     if (seenKeys.has(dedupKey)) {
       continue;
     }
     seenKeys.add(dedupKey);
     if (!isIndex && (marketId === '105' || marketId === '106' || marketId === '107')) {
       secidCache.set(rawRowCode, rowSecid, US_SECID_TTL);
-      if (code !== rawRowCode) {
-        secidCache.set(code, rowSecid, US_SECID_TTL);
-      }
     }
     const meta = emEpochToMeta(r.f124, MARKET_TZ.US);
     const totalCap = safeNumberOrNull(r.f20);
-    out.push({
+    const quote: USQuote = {
       marketId,
       name,
       code,
-      price: hasValidPrice ? price : 0,
+      price: noTrade ? 0 : price ?? 0,
       prevClose: prevClose ?? 0,
       open: safeNumber(r.f17),
       volume: safeNumber(r.f5),
@@ -698,7 +716,9 @@ async function fetchEmUsQuotes(client: NodeHttpClient, codes: string[]): Promise
       market: 'US',
       assetType,
       source: 'eastmoney',
-    });
+    };
+    if (noTrade) knownNoTradeQuotes.add(quote);
+    out.push(quote);
   }
 
   if (out.length === 0) {

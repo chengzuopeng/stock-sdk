@@ -1078,7 +1078,7 @@ describe('StockNodeSDK 多源自动容错与统一 Schema 归一化', () => {
         const pn = Number(sp.get('pn') ?? '1');
         // 第 2 页刻意包含第 1 页末尾股票，验证去重逻辑
         const diff = pn === 1 ? [sampleRows[0], sampleRows[1]] : [sampleRows[1], sampleRows[2]];
-        return HttpResponse.json({ data: { total: 4, diff } });
+        return HttpResponse.json({ data: { total: pn === 1 ? 4 : 3, diff } });
       })
     );
 
@@ -1282,7 +1282,7 @@ describe('StockNodeSDK 多源自动容错与统一 Schema 归一化', () => {
     ]);
   });
 
-  it('batch.cn 降级东财 clist 时容忍末页越界抖动空响应，但中间页缺数据仍快速失败', async () => {
+  it('batch.cn 只在末页明确报告总数缩水且条数吻合时允许空末页', async () => {
     const makeRow = (code: string) => ({
       f2: 10,
       f3: 0,
@@ -1299,7 +1299,7 @@ describe('StockNodeSDK 多源自动容错与统一 Schema 归一化', () => {
       f124: 1795507910,
     });
 
-    let mode: 'trailing-null' | 'middle-null' = 'trailing-null';
+    let mode: 'confirmed-shrink' | 'trailing-null' | 'middle-null' = 'confirmed-shrink';
     server.use(
       http.get('https://*.linkdiary.cn/*', () => HttpResponse.error()),
       http.get('https://qt.gtimg.cn/*', () => HttpResponse.error()),
@@ -1319,6 +1319,9 @@ describe('StockNodeSDK 多源自动容错与统一 Schema 归一化', () => {
             data: { total: 6, diff: [makeRow('600003'), makeRow('600004')] },
           });
         }
+        if (mode === 'confirmed-shrink') {
+          return HttpResponse.json({ data: { total: 4, diff: [] } });
+        }
         if (mode === 'trailing-null') {
           return HttpResponse.json({ data: null });
         }
@@ -1332,9 +1335,11 @@ describe('StockNodeSDK 多源自动容错与统一 Schema 归一化', () => {
     const rows = await sdk.batch.cn();
     expect(rows.map((r) => r.code)).toEqual(['600001', '600002', '600003', '600004']);
 
-    mode = 'middle-null';
-    await expect(sdk.batch.cn({}, { source: 'eastmoney' })).rejects.toMatchObject({
-      code: 'UPSTREAM_EMPTY',
-    });
+    for (const invalid of ['trailing-null', 'middle-null'] as const) {
+      mode = invalid;
+      await expect(sdk.batch.cn({}, { source: 'eastmoney' })).rejects.toMatchObject({
+        code: 'UPSTREAM_EMPTY',
+      });
+    }
   });
 });
