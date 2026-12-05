@@ -1155,4 +1155,186 @@ describe('StockNodeSDK 多源自动容错与统一 Schema 归一化', () => {
     expect(emChunks).toEqual([100, 5]);
     expect(emRows).toHaveLength(105);
   });
+
+  it('quotes.us 降级东财时保留停牌股、规范美股指数并支持 BRK.B 点号分级股探测与缓存', async () => {
+    const requestedSecids: string[] = [];
+    server.use(
+      http.get('https://qt.gtimg.cn/*', () => HttpResponse.error()),
+      http.get('https://hq.sinajs.cn/*', () => HttpResponse.error()),
+      http.get(/^https:\/\/(.*\.)?push2(delay)?\.eastmoney\.com\/api\/qt\/ulist\.np\/get/, ({ request }) => {
+        const secids = new URL(request.url).searchParams.get('secids') ?? '';
+        requestedSecids.push(secids);
+        if (secids.includes('BRK_B')) {
+          return HttpResponse.json({
+            data: {
+              diff: [
+                { f2: '-', f12: 'BRK_B', f13: 105 },
+                {
+                  f2: 470.5,
+                  f3: 0.6,
+                  f4: 2.8,
+                  f5: 1_200_000,
+                  f6: 564_600_000,
+                  f12: 'BRK_B',
+                  f13: 106,
+                  f14: '伯克希尔-B',
+                  f15: 472,
+                  f16: 467,
+                  f17: 469,
+                  f18: 467.7,
+                  f124: 1795507910,
+                },
+              ],
+            },
+          });
+        }
+        if (secids.includes('100.DJIA')) {
+          return HttpResponse.json({
+            data: {
+              diff: [
+                {
+                  f2: 44000,
+                  f3: 0.5,
+                  f4: 220,
+                  f5: 0,
+                  f6: 0,
+                  f12: 'DJIA',
+                  f13: 100,
+                  f14: '道琼斯',
+                  f15: 44100,
+                  f16: 43800,
+                  f17: 43850,
+                  f18: 43780,
+                  f124: 1795507910,
+                },
+              ],
+            },
+          });
+        }
+        return HttpResponse.json({
+          data: {
+            diff: [
+              { f2: '-', f12: 'HALT', f13: 105, f14: '-', f18: '-' },
+              {
+                f2: '-',
+                f3: 0,
+                f4: 0,
+                f5: 0,
+                f6: 0,
+                f12: 'HALT',
+                f13: 106,
+                f14: 'Halted Corp',
+                f15: '-',
+                f16: '-',
+                f17: '-',
+                f18: 42.5,
+                f124: 1795507910,
+              },
+              { f2: '-', f12: 'BAD', f13: 105, f14: '-', f18: '-' },
+            ],
+          },
+        });
+      })
+    );
+
+    const sdk = new StockNodeSDK({ retry: { maxRetries: 0 }, overseas: false });
+
+    const haltedQuotes = await sdk.quotes.us(['HALT', 'BAD']);
+    expect(haltedQuotes).toHaveLength(1);
+    expect(haltedQuotes[0]).toMatchObject({
+      code: 'HALT',
+      marketId: '106',
+      name: 'Halted Corp',
+      price: 0,
+      prevClose: 42.5,
+      assetType: 'stock',
+      source: 'eastmoney',
+    });
+
+    const djiQuotes = await sdk.quotes.us(['DJI']);
+    expect(djiQuotes).toHaveLength(1);
+    expect(djiQuotes[0]).toMatchObject({
+      code: 'DJI',
+      marketId: '100',
+      price: 44000,
+      assetType: 'index',
+      source: 'eastmoney',
+    });
+
+    const brk1 = await sdk.quotes.us(['BRK.B']);
+    expect(brk1).toHaveLength(1);
+    expect(brk1[0]).toMatchObject({
+      code: 'BRK.B',
+      marketId: '106',
+      price: 470.5,
+      assetType: 'stock',
+      source: 'eastmoney',
+    });
+
+    const brk2 = await sdk.quotes.us(['BRK.B']);
+    expect(brk2[0]).toMatchObject({ code: 'BRK.B', marketId: '106', price: 470.5 });
+
+    expect(requestedSecids).toEqual([
+      '105.HALT,106.HALT,107.HALT,105.BAD,106.BAD,107.BAD',
+      '100.DJIA',
+      '105.BRK_B,106.BRK_B,107.BRK_B',
+      '106.BRK_B',
+    ]);
+  });
+
+  it('batch.cn 降级东财 clist 时容忍末页越界抖动空响应，但中间页缺数据仍快速失败', async () => {
+    const makeRow = (code: string) => ({
+      f2: 10,
+      f3: 0,
+      f4: 0,
+      f5: 100,
+      f6: 100000,
+      f12: code,
+      f13: 1,
+      f14: `股票${code}`,
+      f15: 10,
+      f16: 10,
+      f17: 10,
+      f18: 10,
+      f124: 1795507910,
+    });
+
+    let mode: 'trailing-null' | 'middle-null' = 'trailing-null';
+    server.use(
+      http.get('https://*.linkdiary.cn/*', () => HttpResponse.error()),
+      http.get('https://qt.gtimg.cn/*', () => HttpResponse.error()),
+      http.get('https://hq.sinajs.cn/*', () => HttpResponse.error()),
+      http.get(/^https:\/\/(.*\.)?push2(delay)?\.eastmoney\.com\/api\/qt\/clist\/get/, ({ request }) => {
+        const pn = Number(new URL(request.url).searchParams.get('pn') ?? '1');
+        if (pn === 1) {
+          return HttpResponse.json({
+            data: { total: 6, diff: [makeRow('600001'), makeRow('600002')] },
+          });
+        }
+        if (pn === 2) {
+          if (mode === 'middle-null') {
+            return HttpResponse.json({ data: null });
+          }
+          return HttpResponse.json({
+            data: { total: 6, diff: [makeRow('600003'), makeRow('600004')] },
+          });
+        }
+        if (mode === 'trailing-null') {
+          return HttpResponse.json({ data: null });
+        }
+        return HttpResponse.json({
+          data: { total: 6, diff: [makeRow('600005'), makeRow('600006')] },
+        });
+      })
+    );
+
+    const sdk = new StockNodeSDK({ retry: { maxRetries: 0 } });
+    const rows = await sdk.batch.cn();
+    expect(rows.map((r) => r.code)).toEqual(['600001', '600002', '600003', '600004']);
+
+    mode = 'middle-null';
+    await expect(sdk.batch.cn({}, { source: 'eastmoney' })).rejects.toMatchObject({
+      code: 'UPSTREAM_EMPTY',
+    });
+  });
 });

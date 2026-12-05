@@ -362,6 +362,79 @@ describe('SEC 合规限流与 SEC_USER_AGENT', () => {
     await explicitSecClient.close();
   });
 
+  it('局部覆盖 providerPolicies.sec.rateLimit 不继承高全局字段，且非正数配置受保护', async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn(async () =>
+      new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })
+    );
+
+    // 1. 仅覆盖 requestsPerSecond 时，maxBurst 必须维持 1（不得继承全局的 20）
+    const rpsOnlyClient = new NodeHttpClient({
+      fetchImpl: fetchMock as typeof fetch,
+      retry: { maxRetries: 0 },
+      rateLimit: { requestsPerSecond: 30, maxBurst: 20 },
+      providerPolicies: {
+        sec: { rateLimit: { requestsPerSecond: 8 } },
+      },
+    });
+
+    const r1 = rpsOnlyClient.get('https://data.sec.gov/1', { hostFallback: false });
+    const r2 = rpsOnlyClient.get('https://data.sec.gov/2', { hostFallback: false });
+    await Promise.resolve();
+    await vi.advanceTimersByTimeAsync(50);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(100);
+    await Promise.all([r1, r2]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await rpsOnlyClient.close();
+
+    // 2. 仅覆盖 maxBurst 时，requestsPerSecond 必须维持 5（不得继承全局的 30）
+    fetchMock.mockClear();
+    const burstOnlyClient = new NodeHttpClient({
+      fetchImpl: fetchMock as typeof fetch,
+      retry: { maxRetries: 0 },
+      rateLimit: { requestsPerSecond: 30, maxBurst: 20 },
+      providerPolicies: {
+        sec: { rateLimit: { maxBurst: 2 } },
+      },
+    });
+
+    const b1 = burstOnlyClient.get('https://data.sec.gov/1', { hostFallback: false });
+    const b2 = burstOnlyClient.get('https://data.sec.gov/2', { hostFallback: false });
+    const b3 = burstOnlyClient.get('https://data.sec.gov/3', { hostFallback: false });
+    await Promise.resolve();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    await vi.advanceTimersByTimeAsync(150);
+    await Promise.all([b1, b2, b3]);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    await burstOnlyClient.close();
+
+    // 3. 传入 0 / 非正数限流配置时回退默认 SEC 保护，不卡死
+    fetchMock.mockClear();
+    const zeroLimitClient = new NodeHttpClient({
+      fetchImpl: fetchMock as typeof fetch,
+      retry: { maxRetries: 0 },
+      rateLimit: { requestsPerSecond: 0, maxBurst: 0 },
+    });
+
+    const z1 = zeroLimitClient.get('https://data.sec.gov/1', { hostFallback: false });
+    const z2 = zeroLimitClient.get('https://data.sec.gov/2', { hostFallback: false });
+    await Promise.resolve();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(150);
+    await Promise.all([z1, z2]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await zeroLimitClient.close();
+  });
+
   it('未传 options.secUserAgent 时回退读取 process.env.SEC_USER_AGENT', async () => {
     const prevEnv = process.env.SEC_USER_AGENT;
     try {

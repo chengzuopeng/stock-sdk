@@ -578,6 +578,8 @@ async function fetchEmUsQuotes(client: NodeHttpClient, codes: string[]): Promise
   });
   const secids: string[] = [];
   const seen = new Set<string>();
+  const indexCodeBySecid = new Map<string, string>();
+  const requestedTickerByEmCode = new Map<string, string>();
   const pushSecid = (secid: string) => {
     if (!seen.has(secid)) {
       seen.add(secid);
@@ -593,23 +595,45 @@ async function fetchEmUsQuotes(client: NodeHttpClient, codes: string[]): Promise
     } catch {
       continue;
     }
+    if (ns.assetType === 'index') {
+      const secid = toEastmoneySecid(ns);
+      indexCodeBySecid.set(secid.toUpperCase(), ns.code.toUpperCase());
+      pushSecid(secid);
+      continue;
+    }
     if (
       /^\d{2,3}\./.test(trimmed) ||
-      ns.assetType === 'index' ||
       ns.exchange === 'NASDAQ' ||
       ns.exchange === 'NYSE' ||
       ns.exchange === 'AMEX'
     ) {
-      pushSecid(toEastmoneySecid(ns));
+      const secid = toEastmoneySecid(ns);
+      const dotIdx = secid.indexOf('.');
+      if (dotIdx > 0) {
+        const prefix = secid.slice(0, dotIdx);
+        const rawCodePart = secid.slice(dotIdx + 1).toUpperCase();
+        const emCodePart = rawCodePart.replace(/[.-]/g, '_');
+        if (emCodePart !== rawCodePart) {
+          requestedTickerByEmCode.set(emCodePart, rawCodePart);
+        }
+        pushSecid(`${prefix}.${emCodePart}`);
+      } else {
+        pushSecid(secid);
+      }
       continue;
     }
     const ticker = ns.code.toUpperCase();
-    const cached = secidCache.get(ticker);
+    const emTicker = ticker.replace(/[.-]/g, '_');
+    if (emTicker !== ticker) {
+      requestedTickerByEmCode.set(emTicker, ticker);
+    }
+    const cached =
+      secidCache.get(ticker) ?? (emTicker !== ticker ? secidCache.get(emTicker) : undefined);
     if (cached && /^\d{2,3}\./.test(cached)) {
       pushSecid(cached);
     } else {
       for (const prefix of US_SECID_PREFIXES) {
-        pushSecid(`${prefix}.${ticker}`);
+        pushSecid(`${prefix}.${emTicker}`);
       }
     }
   }
@@ -617,26 +641,43 @@ async function fetchEmUsQuotes(client: NodeHttpClient, codes: string[]): Promise
 
   const rows = await fetchEmUlistRows(client, secids);
   const out: USQuote[] = [];
-  const seenCodes = new Set<string>();
+  const seenKeys = new Set<string>();
   for (const r of rows) {
-    const code = String(r.f12 ?? '').trim().toUpperCase();
+    const rawRowCode = String(r.f12 ?? '').trim().toUpperCase();
+    const name = String(r.f14 ?? '').trim();
     const price = safeNumberOrNull(r.f2);
-    if (!code || price === null || price <= 0 || seenCodes.has(code)) {
+    const prevClose = safeNumberOrNull(r.f18);
+    const hasValidPrice = price !== null && price > 0;
+    const hasValidSuspendedQuote =
+      name.length > 0 && name !== '-' && prevClose !== null && prevClose > 0;
+    if (!rawRowCode || (!hasValidPrice && !hasValidSuspendedQuote)) {
       continue;
     }
-    seenCodes.add(code);
     const marketId = String(r.f13 ?? '105');
-    if (marketId === '105' || marketId === '106' || marketId === '107') {
-      secidCache.set(code, `${marketId}.${code}`, US_SECID_TTL);
+    const rowSecid = `${marketId}.${rawRowCode}`;
+    const canonicalIndexCode = indexCodeBySecid.get(rowSecid);
+    const isIndex = canonicalIndexCode !== undefined;
+    const code = canonicalIndexCode ?? requestedTickerByEmCode.get(rawRowCode) ?? rawRowCode;
+    const assetType: 'stock' | 'index' = isIndex ? 'index' : 'stock';
+    const dedupKey = `${assetType}:${code}`;
+    if (seenKeys.has(dedupKey)) {
+      continue;
+    }
+    seenKeys.add(dedupKey);
+    if (!isIndex && (marketId === '105' || marketId === '106' || marketId === '107')) {
+      secidCache.set(rawRowCode, rowSecid, US_SECID_TTL);
+      if (code !== rawRowCode) {
+        secidCache.set(code, rowSecid, US_SECID_TTL);
+      }
     }
     const meta = emEpochToMeta(r.f124, MARKET_TZ.US);
     const totalCap = safeNumberOrNull(r.f20);
     out.push({
       marketId,
-      name: String(r.f14 ?? ''),
+      name,
       code,
-      price,
-      prevClose: safeNumber(r.f18),
+      price: hasValidPrice ? price : 0,
+      prevClose: prevClose ?? 0,
       open: safeNumber(r.f17),
       volume: safeNumber(r.f5),
       time: meta.time,
@@ -655,7 +696,7 @@ async function fetchEmUsQuotes(client: NodeHttpClient, codes: string[]): Promise
       high52w: null,
       low52w: null,
       market: 'US',
-      assetType: 'stock',
+      assetType,
       source: 'eastmoney',
     });
   }

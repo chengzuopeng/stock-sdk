@@ -29,8 +29,22 @@ function requestedSymbols(codes: string[], market: QuoteMarket): Map<string, str
   return requested;
 }
 
+function isValidQuoteRow(row: QuoteRow): boolean {
+  if (!Number.isFinite(row.price)) return false;
+  if (row.price > 0) return true;
+  if (row.price !== 0) return false;
+  const name = typeof row.name === 'string' ? row.name.trim() : '';
+  return (
+    'prevClose' in row &&
+    Number.isFinite(row.prevClose) &&
+    row.prevClose > 0 &&
+    name.length > 0 &&
+    name !== '-'
+  );
+}
+
 function quoteKey(row: QuoteRow, market: QuoteMarket): string | undefined {
-  if (!row || (row.market && row.market !== market) || !Number.isFinite(row.price) || row.price <= 0) return;
+  if (!row || (row.market && row.market !== market) || !isValidQuoteRow(row)) return;
   try {
     const symbol = normalizeSymbol(row.code, { market });
     return market === 'CN' ? `${CN_EXCHANGES[row.marketId] ?? symbol.exchange}:${symbol.code}` : symbolKey(symbol);

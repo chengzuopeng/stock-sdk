@@ -453,8 +453,14 @@ interface NasdaqQuoteInfoResponse {
 
 function nasdaqExchangeMarketId(exchange?: string): string {
   const norm = (exchange ?? '').trim().toUpperCase();
+  // 东财/美股板块约定：AMEX / NYSE American / NYSE Arca（Nasdaq API 实测返回 "PSE"）归 107，NYSE 主板归 106，其余归 105
   if (
+    norm === 'PSE' ||
     norm.startsWith('AMEX') ||
+    norm.startsWith('ARCA') ||
+    norm.startsWith('NYSE ARCA') ||
+    norm.startsWith('NYSEARCA') ||
+    norm.startsWith('NYSE AMERICAN') ||
     norm.startsWith('NYSEAMERICAN') ||
     norm.startsWith('NYSE MKT')
   ) {

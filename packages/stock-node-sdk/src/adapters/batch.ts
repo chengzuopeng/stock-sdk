@@ -105,6 +105,8 @@ function emEpochMeta(f124: unknown, tz: (typeof MARKET_TZ)[keyof typeof MARKET_T
   return { time: formatInTz(ms, tz), timestamp: ms, tz };
 }
 
+const EM_CLIST_MAX_PAGES = 1000;
+
 async function fetchEmClistAllPages(
   client: NodeHttpClient,
   fs: string,
@@ -117,7 +119,10 @@ async function fetchEmClistAllPages(
   const pageSize = Math.max(20, Math.min(options.batchSize ?? 100, 100));
   const concurrency = Math.max(1, Math.min(options.concurrency ?? 4, 8));
 
-  const fetchPage = async (pn: number): Promise<{ total: number; rows: EmClistRow[] }> => {
+  const fetchPage = async (
+    pn: number,
+    allowEmptyTrailing = false
+  ): Promise<{ total: number; rows: EmClistRow[] }> => {
     const params = new URLSearchParams({
       ut: EM_PUSH_TOKEN,
       pn: String(pn),
@@ -137,6 +142,9 @@ async function fetchEmClistAllPages(
     });
     const diff = json?.data?.diff;
     if (!Array.isArray(diff)) {
+      if (allowEmptyTrailing) {
+        return { total: json?.data?.total ?? 0, rows: [] };
+      }
       throw new UpstreamEmptyError('Eastmoney clist response has no diff payload', 'eastmoney', url);
     }
     return { total: json?.data?.total ?? diff.length, rows: diff };
@@ -147,7 +155,10 @@ async function fetchEmClistAllPages(
     throw new UpstreamEmptyError('Eastmoney clist returned empty rows', 'eastmoney', EM_CLIST_URL);
   }
   const actualPageSize = first.rows.length;
-  const totalPages = Math.max(1, Math.ceil(first.total / actualPageSize));
+  const totalPages = Math.min(
+    Math.max(1, Math.ceil(first.total / actualPageSize)),
+    EM_CLIST_MAX_PAGES
+  );
   const allRows: EmClistRow[] = [...first.rows];
   let completed = 1;
   options.onProgress?.(completed, totalPages);
@@ -155,7 +166,7 @@ async function fetchEmClistAllPages(
   if (totalPages > 1) {
     const pageTasks = Array.from({ length: totalPages - 1 }, (_, i) => i + 2).map(
       (pageNo) => async () => {
-        const res = await fetchPage(pageNo);
+        const res = await fetchPage(pageNo, pageNo === totalPages);
         completed += 1;
         options.onProgress?.(completed, totalPages);
         return res.rows;

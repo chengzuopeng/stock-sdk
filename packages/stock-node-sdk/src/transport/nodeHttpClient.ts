@@ -18,29 +18,37 @@ const DEFAULT_NODE_UA =
 const DEFAULT_SEC_UA = 'stock-node-sdk research@linkdiary.cn';
 const DEFAULT_SEC_RATE_LIMIT = { requestsPerSecond: 5, maxBurst: 1 } as const;
 
+function clampPositiveNumber(value: number | undefined, fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : fallback;
+}
+
 function resolveSecRateLimit(
   globalLimit?: RateLimiterOptions,
   explicitSecLimit?: RateLimiterOptions
 ): RateLimiterOptions {
-  if (explicitSecLimit) {
-    return explicitSecLimit;
-  }
-  if (!globalLimit) {
-    return { ...DEFAULT_SEC_RATE_LIMIT };
-  }
-  return {
-    requestsPerSecond: Math.min(
-      globalLimit.requestsPerSecond ?? DEFAULT_SEC_RATE_LIMIT.requestsPerSecond,
-      DEFAULT_SEC_RATE_LIMIT.requestsPerSecond
-    ),
-    maxBurst: Math.max(
-      1,
-      Math.min(
-        globalLimit.maxBurst ?? DEFAULT_SEC_RATE_LIMIT.maxBurst,
-        DEFAULT_SEC_RATE_LIMIT.maxBurst
+  const safeRps = globalLimit
+    ? Math.min(
+        clampPositiveNumber(globalLimit.requestsPerSecond, DEFAULT_SEC_RATE_LIMIT.requestsPerSecond),
+        DEFAULT_SEC_RATE_LIMIT.requestsPerSecond
       )
-    ),
-  };
+    : DEFAULT_SEC_RATE_LIMIT.requestsPerSecond;
+  const safeBurst = globalLimit
+    ? Math.max(
+        1,
+        Math.min(
+          clampPositiveNumber(globalLimit.maxBurst, DEFAULT_SEC_RATE_LIMIT.maxBurst),
+          DEFAULT_SEC_RATE_LIMIT.maxBurst
+        )
+      )
+    : DEFAULT_SEC_RATE_LIMIT.maxBurst;
+
+  if (explicitSecLimit) {
+    return {
+      requestsPerSecond: clampPositiveNumber(explicitSecLimit.requestsPerSecond, safeRps),
+      maxBurst: Math.max(1, clampPositiveNumber(explicitSecLimit.maxBurst, safeBurst)),
+    };
+  }
+  return { requestsPerSecond: safeRps, maxBurst: safeBurst };
 }
 
 interface QueryCredential {

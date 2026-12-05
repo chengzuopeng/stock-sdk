@@ -769,7 +769,16 @@ describe('阶段 B：海外源默认开启（CNBC / Nasdaq / SEC EDGAR）与 ove
       }),
       http.get('https://api.nasdaq.com/api/quote/:code/info', ({ params }) => {
         const code = String(params.code);
-        const exchange = code === 'BABA' ? 'NYSE' : code === 'BTG' ? 'NYSEAMERICAN' : 'NASDAQ-GS';
+        const exchange =
+          code === 'BABA'
+            ? 'NYSE'
+            : code === 'BTG'
+              ? 'AMEX'
+              : code === 'SPY'
+                ? 'PSE'
+                : code === 'SILJ'
+                  ? 'NYSE AMERICAN'
+                  : 'NASDAQ-GS';
         return HttpResponse.json({
           data: {
             symbol: code,
@@ -797,11 +806,13 @@ describe('阶段 B：海外源默认开启（CNBC / Nasdaq / SEC EDGAR）与 ove
     expect(qqqDivs).toHaveLength(1);
     expect(qqqDivs[0]).toMatchObject({ code: 'QQQ', dividendPretax: 0.75, exDividendDate: '2026-09-21' });
 
-    const nasdaqQuotes = await sdk.quotes.us(['AAPL', 'BABA', 'BTG'], { source: 'nasdaq' });
+    const nasdaqQuotes = await sdk.quotes.us(['AAPL', 'BABA', 'BTG', 'SPY', 'SILJ'], { source: 'nasdaq' });
     expect(nasdaqQuotes.map((q) => [q.code, q.marketId, q.open, q.prevClose])).toEqual([
       ['AAPL', '105', 0, 98],
       ['BABA', '106', 0, 98],
       ['BTG', '107', 0, 98],
+      ['SPY', '107', 0, 98],
+      ['SILJ', '107', 0, 98],
     ]);
   });
 });
