@@ -289,3 +289,182 @@ describe('FileCacheStore', () => {
     }
   });
 });
+
+describe('SEC 合规限流与 SEC_USER_AGENT', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    delete process.env.SEC_USER_AGENT;
+  });
+
+  it('高全局 rateLimit 不会覆盖 SEC 5 req/s, maxBurst: 1 保护，更严格限流与显式覆盖仍生效', async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn(async () =>
+      new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })
+    );
+
+    // 1. 高全局 rateLimit 不可放宽 SEC 保护
+    const highGlobalClient = new NodeHttpClient({
+      fetchImpl: fetchMock as typeof fetch,
+      retry: { maxRetries: 0 },
+      rateLimit: { requestsPerSecond: 30, maxBurst: 20 },
+    });
+
+    const p1 = highGlobalClient.get('https://data.sec.gov/1', { hostFallback: false });
+    const p2 = highGlobalClient.get('https://data.sec.gov/2', { hostFallback: false });
+    await Promise.resolve();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(150);
+    await Promise.all([p1, p2]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await highGlobalClient.close();
+
+    // 2. 更严格全局 rateLimit 对 SEC 仍然生效（2 req/s -> 间隔 500ms）
+    fetchMock.mockClear();
+    const strictGlobalClient = new NodeHttpClient({
+      fetchImpl: fetchMock as typeof fetch,
+      retry: { maxRetries: 0 },
+      rateLimit: { requestsPerSecond: 2, maxBurst: 1 },
+    });
+
+    const s1 = strictGlobalClient.get('https://data.sec.gov/1', { hostFallback: false });
+    const s2 = strictGlobalClient.get('https://data.sec.gov/2', { hostFallback: false });
+    await Promise.resolve();
+    await vi.advanceTimersByTimeAsync(300);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(250);
+    await Promise.all([s1, s2]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await strictGlobalClient.close();
+
+    // 3. 显式 providerPolicies.sec.rateLimit 可正常覆盖
+    fetchMock.mockClear();
+    const explicitSecClient = new NodeHttpClient({
+      fetchImpl: fetchMock as typeof fetch,
+      retry: { maxRetries: 0 },
+      rateLimit: { requestsPerSecond: 30, maxBurst: 20 },
+      providerPolicies: {
+        sec: { rateLimit: { requestsPerSecond: 10, maxBurst: 2 } },
+      },
+    });
+
+    const e1 = explicitSecClient.get('https://data.sec.gov/1', { hostFallback: false });
+    const e2 = explicitSecClient.get('https://data.sec.gov/2', { hostFallback: false });
+    await Promise.resolve();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await Promise.all([e1, e2]);
+    await explicitSecClient.close();
+  });
+
+  it('局部覆盖 providerPolicies.sec.rateLimit 不继承高全局字段，且非正数配置受保护', async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn(async () =>
+      new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })
+    );
+
+    // 1. 仅覆盖 requestsPerSecond 时，maxBurst 必须维持 1（不得继承全局的 20）
+    const rpsOnlyClient = new NodeHttpClient({
+      fetchImpl: fetchMock as typeof fetch,
+      retry: { maxRetries: 0 },
+      rateLimit: { requestsPerSecond: 30, maxBurst: 20 },
+      providerPolicies: {
+        sec: { rateLimit: { requestsPerSecond: 8 } },
+      },
+    });
+
+    const r1 = rpsOnlyClient.get('https://data.sec.gov/1', { hostFallback: false });
+    const r2 = rpsOnlyClient.get('https://data.sec.gov/2', { hostFallback: false });
+    await Promise.resolve();
+    await vi.advanceTimersByTimeAsync(50);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(100);
+    await Promise.all([r1, r2]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await rpsOnlyClient.close();
+
+    // 2. 仅覆盖 maxBurst 时，requestsPerSecond 必须维持 5（不得继承全局的 30）
+    fetchMock.mockClear();
+    const burstOnlyClient = new NodeHttpClient({
+      fetchImpl: fetchMock as typeof fetch,
+      retry: { maxRetries: 0 },
+      rateLimit: { requestsPerSecond: 30, maxBurst: 20 },
+      providerPolicies: {
+        sec: { rateLimit: { maxBurst: 2 } },
+      },
+    });
+
+    const b1 = burstOnlyClient.get('https://data.sec.gov/1', { hostFallback: false });
+    const b2 = burstOnlyClient.get('https://data.sec.gov/2', { hostFallback: false });
+    const b3 = burstOnlyClient.get('https://data.sec.gov/3', { hostFallback: false });
+    await Promise.resolve();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    await vi.advanceTimersByTimeAsync(150);
+    await Promise.all([b1, b2, b3]);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    await burstOnlyClient.close();
+
+    // 3. 传入 0 / 非正数限流配置时回退默认 SEC 保护，不卡死
+    fetchMock.mockClear();
+    const zeroLimitClient = new NodeHttpClient({
+      fetchImpl: fetchMock as typeof fetch,
+      retry: { maxRetries: 0 },
+      rateLimit: { requestsPerSecond: 0, maxBurst: 0 },
+    });
+
+    const z1 = zeroLimitClient.get('https://data.sec.gov/1', { hostFallback: false });
+    const z2 = zeroLimitClient.get('https://data.sec.gov/2', { hostFallback: false });
+    await Promise.resolve();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(150);
+    await Promise.all([z1, z2]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await zeroLimitClient.close();
+  });
+
+  it('未传 options.secUserAgent 时回退读取 process.env.SEC_USER_AGENT', async () => {
+    const prevEnv = process.env.SEC_USER_AGENT;
+    try {
+      process.env.SEC_USER_AGENT = 'env-quant-app ops@env.example';
+      const seenUas: string[] = [];
+      const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+        seenUas.push(new Headers(init?.headers).get('user-agent') ?? '');
+        return new Response(JSON.stringify({ ok: true }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      });
+
+      const client = new NodeHttpClient({
+        fetchImpl: fetchMock as typeof fetch,
+        retry: { maxRetries: 0 },
+      });
+      expect(client.secUserAgent).toBe('env-quant-app ops@env.example');
+      await client.get('https://data.sec.gov/submissions/CIK0000320193.json', {
+        responseType: 'json',
+        hostFallback: false,
+      });
+      expect(seenUas).toEqual(['env-quant-app ops@env.example']);
+      await client.close();
+    } finally {
+      if (prevEnv === undefined) {
+        delete process.env.SEC_USER_AGENT;
+      } else {
+        process.env.SEC_USER_AGENT = prevEnv;
+      }
+    }
+  });
+});

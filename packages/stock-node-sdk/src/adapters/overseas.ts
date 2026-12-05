@@ -7,6 +7,7 @@ import {
   addDays,
   asyncPool,
   buildTimeMeta,
+  chunkArray,
   MARKET_TZ,
   todayInTz,
   toNumberSafe,
@@ -44,6 +45,7 @@ export type OverseasProviderId = (typeof OVERSEAS_PROVIDERS)[number];
 
 const CNBC_QUOTE_URL =
   'https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol';
+const CNBC_QUOTE_CHUNK_SIZE = 50;
 const CNBC_CHART_BASE = 'https://ts-api.cnbc.com/harmony/app/charts';
 const NASDAQ_API_BASE = 'https://api.nasdaq.com/api';
 const NASDAQ_HISTORY_PAGE_SIZE = 500;
@@ -161,11 +163,11 @@ interface CnbcQuoteResponse {
   };
 }
 
-async function fetchCnbcQuotesRaw(
+async function fetchCnbcQuotesChunk(
   client: NodeHttpClient,
-  symbols: string[]
+  symbols: string[],
+  allowEmpty: boolean
 ): Promise<CnbcFormattedQuote[]> {
-  if (symbols.length === 0) return [];
   const params = new URLSearchParams({
     symbols: symbols.join('|'),
     requestMethod: 'itv',
@@ -182,8 +184,29 @@ async function fetchCnbcQuotesRaw(
   const raw = json?.FormattedQuoteResult?.FormattedQuote;
   const list = Array.isArray(raw) ? raw : raw ? [raw] : [];
   const valid = list.filter((q) => parseFormattedNumber(q.last) !== null);
-  if (valid.length === 0) {
+  if (valid.length === 0 && !allowEmpty) {
     throw new UpstreamEmptyError('CNBC quote response returned no valid rows', 'cnbc', url);
+  }
+  return valid;
+}
+
+async function fetchCnbcQuotesRaw(
+  client: NodeHttpClient,
+  symbols: string[]
+): Promise<CnbcFormattedQuote[]> {
+  if (symbols.length === 0) return [];
+  const chunks = chunkArray(symbols, CNBC_QUOTE_CHUNK_SIZE);
+  if (chunks.length === 1) {
+    return fetchCnbcQuotesChunk(client, chunks[0], false);
+  }
+  const chunkResults = await asyncPool(
+    chunks.map((chunk) => () => fetchCnbcQuotesChunk(client, chunk, true)),
+    4,
+    true
+  );
+  const valid = chunkResults.flat();
+  if (valid.length === 0) {
+    throw new UpstreamEmptyError('CNBC quote response returned no valid rows', 'cnbc', CNBC_QUOTE_URL);
   }
   return valid;
 }
@@ -222,7 +245,7 @@ async function fetchCnbcHkQuotes(client: NodeHttpClient, codes: string[]): Promi
       code: code5,
       price,
       prevClose,
-      open: parseFormattedNumber(q.open) ?? price,
+      open: parseFormattedNumber(q.open) ?? 0,
       volume: parseFormattedNumber(q.volume) ?? 0,
       time: q.last_time ?? '',
       timestamp: Number.isFinite(ts) ? ts : null,
@@ -277,7 +300,7 @@ async function fetchCnbcUsQuotes(client: NodeHttpClient, codes: string[]): Promi
       code,
       price,
       prevClose,
-      open: parseFormattedNumber(q.open) ?? price,
+      open: parseFormattedNumber(q.open) ?? 0,
       volume: parseFormattedNumber(q.volume) ?? 0,
       time: q.last_time ?? '',
       timestamp: Number.isFinite(ts) ? ts : null,
@@ -413,6 +436,7 @@ interface NasdaqQuoteInfoResponse {
   data?: {
     symbol?: string;
     companyName?: string;
+    exchange?: string;
     primaryData?: {
       lastSalePrice?: string;
       netChange?: string;
@@ -425,6 +449,25 @@ interface NasdaqQuoteInfoResponse {
       dayrange?: { value?: string };
     };
   } | null;
+}
+
+function nasdaqExchangeMarketId(exchange?: string): string {
+  const norm = (exchange ?? '').trim().toUpperCase();
+  // 东财/美股板块约定：AMEX / NYSE American / NYSE Arca（Nasdaq API 实测返回 "PSE"）归 107，NYSE 主板归 106，其余归 105
+  if (
+    norm === 'PSE' ||
+    norm.startsWith('AMEX') ||
+    norm.startsWith('ARCA') ||
+    norm.startsWith('NYSE ARCA') ||
+    norm.startsWith('NYSEARCA') ||
+    norm.startsWith('NYSE AMERICAN') ||
+    norm.startsWith('NYSEAMERICAN') ||
+    norm.startsWith('NYSE MKT')
+  ) {
+    return '107';
+  }
+  if (norm.startsWith('NYSE')) return '106';
+  return '105';
 }
 
 function parseHighLowRange(raw?: string): { high: number | null; low: number | null } {
@@ -478,12 +521,12 @@ async function fetchNasdaqSingleQuote(
   const low = dayRange.low ?? price;
 
   return {
-    marketId: '105',
+    marketId: nasdaqExchangeMarketId(d.exchange),
     name: d.companyName ?? code,
     code,
     price,
     prevClose,
-    open: prevClose,
+    open: 0,
     volume: Math.round(parseFormattedNumber(p.volume) ?? 0),
     time: p.lastTradeTimestamp ?? '',
     timestamp: parseNasdaqQuoteTime(p.lastTradeTimestamp),
@@ -544,18 +587,28 @@ async function fetchNasdaqUsKline(
     volume: number | null;
   }>();
   let total: number | null = null;
-  for (let page = 0; page < NASDAQ_HISTORY_MAX_PAGES; page++) {
+  let assetClass: 'stocks' | 'etf' = 'stocks';
+  const fetchHistoryPage = async (cls: 'stocks' | 'etf') => {
     const params = new URLSearchParams({
-      assetclass: 'stocks',
+      assetclass: cls,
       fromdate: queryStart,
       todate: end,
       limit: String(NASDAQ_HISTORY_PAGE_SIZE),
       offset: String(bars.size),
     });
-    const url = `${endpoint}?${params.toString()}`;
-    const json = await client.get<NasdaqHistoryResponse>(url, {
+    const requestUrl = `${endpoint}?${params.toString()}`;
+    const payload = await client.get<NasdaqHistoryResponse>(requestUrl, {
       responseType: 'json', provider: 'nasdaq', hostFallback: false,
     });
+    return { requestUrl, payload };
+  };
+
+  for (let page = 0; page < NASDAQ_HISTORY_MAX_PAGES; page++) {
+    let { requestUrl: url, payload: json } = await fetchHistoryPage(assetClass);
+    if (page === 0 && assetClass === 'stocks' && !json?.data) {
+      assetClass = 'etf';
+      ({ requestUrl: url, payload: json } = await fetchHistoryPage(assetClass));
+    }
     if (!json?.data) {
       throw new UpstreamEmptyError(`Nasdaq historical kline missing payload for ${code}`, 'nasdaq', url);
     }
@@ -607,27 +660,41 @@ async function fetchNasdaqUsKline(
   throw new UpstreamError(`Nasdaq historical K-line page limit reached for ${code}`, 'nasdaq', endpoint);
 }
 
+interface NasdaqDividendsResponse {
+  data?: {
+    dividends?: {
+      rows?: Array<{
+        exOrEffDate?: string;
+        type?: string;
+        amount?: string;
+        declarationDate?: string;
+        recordDate?: string;
+        paymentDate?: string;
+        currency?: string;
+      }>;
+    };
+  } | null;
+}
+
 async function fetchNasdaqDividends(
   client: NodeHttpClient,
   symbol: string
 ): Promise<DividendDetail[]> {
   const code = normalizeSymbol(symbol, { market: 'US' }).code.toUpperCase();
-  const url = `${NASDAQ_API_BASE}/quote/${encodeURIComponent(code)}/dividends?assetclass=stocks`;
-  const json = await client.get<{
-    data?: {
-      dividends?: {
-        rows?: Array<{
-          exOrEffDate?: string;
-          type?: string;
-          amount?: string;
-          declarationDate?: string;
-          recordDate?: string;
-          paymentDate?: string;
-          currency?: string;
-        }>;
-      };
-    } | null;
-  }>(url, { responseType: 'json', provider: 'nasdaq', hostFallback: false });
+  const fetchDividendsByClass = async (assetClass: 'stocks' | 'etf') => {
+    const requestUrl = `${NASDAQ_API_BASE}/quote/${encodeURIComponent(code)}/dividends?assetclass=${assetClass}`;
+    const payload = await client.get<NasdaqDividendsResponse>(requestUrl, {
+      responseType: 'json',
+      provider: 'nasdaq',
+      hostFallback: false,
+    });
+    return { requestUrl, payload };
+  };
+
+  let { requestUrl: url, payload: json } = await fetchDividendsByClass('stocks');
+  if (!json?.data) {
+    ({ requestUrl: url, payload: json } = await fetchDividendsByClass('etf'));
+  }
 
   if (!json?.data) {
     throw new UpstreamEmptyError(`Nasdaq dividends payload missing for ${code}`, 'nasdaq', url);

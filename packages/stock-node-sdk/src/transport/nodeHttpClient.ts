@@ -5,6 +5,7 @@ import {
   RequestClient,
   type FetchImpl,
   type GetOptions,
+  type RateLimiterOptions,
   type RequestClientOptions,
 } from '@stock-sdk/core/core';
 import { combineSignals } from '@stock-sdk/core/core/abort';
@@ -15,6 +16,40 @@ import { SessionManager, type SessionInitializer } from './sessionManager';
 const DEFAULT_NODE_UA =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const DEFAULT_SEC_UA = 'stock-node-sdk research@linkdiary.cn';
+const DEFAULT_SEC_RATE_LIMIT = { requestsPerSecond: 5, maxBurst: 1 } as const;
+
+function clampPositiveNumber(value: number | undefined, fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : fallback;
+}
+
+function resolveSecRateLimit(
+  globalLimit?: RateLimiterOptions,
+  explicitSecLimit?: RateLimiterOptions
+): RateLimiterOptions {
+  const safeRps = globalLimit
+    ? Math.min(
+        clampPositiveNumber(globalLimit.requestsPerSecond, DEFAULT_SEC_RATE_LIMIT.requestsPerSecond),
+        DEFAULT_SEC_RATE_LIMIT.requestsPerSecond
+      )
+    : DEFAULT_SEC_RATE_LIMIT.requestsPerSecond;
+  const safeBurst = globalLimit
+    ? Math.max(
+        1,
+        Math.min(
+          clampPositiveNumber(globalLimit.maxBurst, DEFAULT_SEC_RATE_LIMIT.maxBurst),
+          DEFAULT_SEC_RATE_LIMIT.maxBurst
+        )
+      )
+    : DEFAULT_SEC_RATE_LIMIT.maxBurst;
+
+  if (explicitSecLimit) {
+    return {
+      requestsPerSecond: clampPositiveNumber(explicitSecLimit.requestsPerSecond, safeRps),
+      maxBurst: Math.max(1, clampPositiveNumber(explicitSecLimit.maxBurst, safeBurst)),
+    };
+  }
+  return { requestsPerSecond: safeRps, maxBurst: safeBurst };
+}
 
 interface QueryCredential {
   url: string;
@@ -142,7 +177,11 @@ export interface NodeHttpClientOptions extends RequestClientOptions {
   cookieJar?: CookieJar;
   /** 注册自定义站点会话预热器 */
   sessions?: readonly SessionInitializer[];
-  /** SEC EDGAR 官方接口合规 User-Agent（含应用名与联系邮箱） */
+  /**
+   * SEC EDGAR 官方接口合规 User-Agent（含应用名与联系邮箱）。
+   * 未传时依次读取 `process.env.SEC_USER_AGENT` 与内置默认值；
+   * 建议按 SEC Fair Access 规范配置自有应用标识。
+   */
   secUserAgent?: string;
 }
 
@@ -166,7 +205,10 @@ export class NodeHttpClient extends RequestClient {
   private readonly queryCredential: AsyncLocalStorage<QueryCredential>;
 
   constructor(options: NodeHttpClientOptions = {}) {
-    const secUserAgent = options.secUserAgent ?? DEFAULT_SEC_UA;
+    const secUserAgent =
+      options.secUserAgent?.trim() ||
+      process.env.SEC_USER_AGENT?.trim() ||
+      DEFAULT_SEC_UA;
     const cookieJar = options.cookieJar ?? new CookieJar();
     const sessionManager = new SessionManager(cookieJar);
     const proxyPool = new ProxyPool({
@@ -308,8 +350,11 @@ export class NodeHttpClient extends RequestClient {
       providerPolicies: {
         ...options.providerPolicies,
         sec: {
-          rateLimit: options.rateLimit ?? { requestsPerSecond: 5, maxBurst: 1 },
           ...options.providerPolicies?.sec,
+          rateLimit: resolveSecRateLimit(
+            options.rateLimit,
+            options.providerPolicies?.sec?.rateLimit
+          ),
         },
       },
       fetchImpl: enhancedFetch,

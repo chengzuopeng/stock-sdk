@@ -4,6 +4,7 @@ import {
 import type { GetAllAShareQuotesOptions } from '@stock-sdk/core/providers/tencent/batch';
 import type { ProviderId, RouteOptions, SourceRouter } from '@stock-sdk/core/router';
 import { normalizeSymbol, type NormalizedSymbol } from '@stock-sdk/core/symbols';
+import { canonicalUsQuoteCode, knownNoTradeQuotes } from '../quoteIdentity';
 import type { QuoteBatchInput } from '../adapters/quotes';
 import type { FullQuote, HKQuote, SimpleQuote, USQuote } from '../quoteTypes';
 
@@ -12,7 +13,10 @@ type QuoteRow = FullQuote | HKQuote | USQuote | SimpleQuote;
 const CN_EXCHANGES: Readonly<Record<string, string>> = { '1': 'SSE', '51': 'SZSE', '62': 'BSE' };
 
 function symbolKey(symbol: NormalizedSymbol): string {
-  return symbol.market === 'CN' ? `${symbol.exchange}:${symbol.code}` : symbol.code;
+  if (symbol.market === 'CN') return `${symbol.exchange}:${symbol.code}`;
+  return symbol.market === 'US' && symbol.assetType === 'stock'
+    ? canonicalUsQuoteCode(symbol.code)
+    : symbol.code;
 }
 
 function requestedSymbols(codes: string[], market: QuoteMarket): Map<string, string> {
@@ -29,8 +33,14 @@ function requestedSymbols(codes: string[], market: QuoteMarket): Map<string, str
   return requested;
 }
 
+function isValidQuoteRow(row: QuoteRow): boolean {
+  if (!Number.isFinite(row.price)) return false;
+  if (row.price > 0) return true;
+  return row.price === 0 && knownNoTradeQuotes.has(row);
+}
+
 function quoteKey(row: QuoteRow, market: QuoteMarket): string | undefined {
-  if (!row || (row.market && row.market !== market) || !Number.isFinite(row.price) || row.price <= 0) return;
+  if (!row || (row.market && row.market !== market) || !isValidQuoteRow(row)) return;
   try {
     const symbol = normalizeSymbol(row.code, { market });
     return market === 'CN' ? `${CN_EXCHANGES[row.marketId] ?? symbol.exchange}:${symbol.code}` : symbolKey(symbol);
