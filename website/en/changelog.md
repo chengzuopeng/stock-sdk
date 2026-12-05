@@ -8,7 +8,7 @@ This page records the release history of Stock SDK. v2.0.0 is an **architectural
 
 ## v0.1.0-beta.2 (`stock-node-sdk`)
 
-> Release date pending.
+> Released: 2026-12-05
 
 ### Added
 
