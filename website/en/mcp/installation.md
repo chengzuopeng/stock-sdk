@@ -1,6 +1,6 @@
 # MCP Installation
 
-Both `stock-sdk` (93 tools, zero-dep) and `stock-node-sdk` (104 tools, multi-source failover + financials/news/announcements) run over **stdio** via `stock-sdk mcp` or `stock-node-sdk mcp`.
+Both `stock-sdk` (93 tools, zero-dep) and `stock-node-sdk` (113 tools, multi-source failover + financials/news/announcements) run over **stdio** via `stock-sdk mcp` or `stock-node-sdk mcp`.
 
 The examples below launch via `npx` (`stock-node-sdk` is recommended for AI clients; swap to `stock-sdk` if you want the zero-dependency edition):
 

@@ -4,6 +4,7 @@
 import { RequestClient } from '../../core';
 import type { HKQuote } from '../../types';
 import { tryToTencentSymbols } from '../../symbols';
+import { isFallbackableError } from '../../router/sourceRouter';
 import { parseHKQuote, filterTencentRows, HK_QUOTE_MIN_FIELDS } from './parsers';
 
 /**
@@ -24,7 +25,8 @@ function toRealtimeHKKey(key: string): string {
  */
 export async function getHKQuotes(
   client: RequestClient,
-  codes: string[]
+  codes: string[],
+  options: { preservePartial?: boolean } = {}
 ): Promise<HKQuote[]> {
   if (!codes || codes.length === 0) {
     return [];
@@ -47,8 +49,13 @@ export async function getHKQuotes(
     (key, i) => requestKeys[i] !== key && !got.has(requestKeys[i])
   );
   if (fallbackKeys.length > 0) {
-    const fallback = await client.getTencentQuote(fallbackKeys.join(','));
-    rows.push(...filterTencentRows(fallback, new Set(fallbackKeys), HK_QUOTE_MIN_FIELDS));
+    try {
+      const fallback = await client.getTencentQuote(fallbackKeys.join(','));
+      rows.push(...filterTencentRows(fallback, new Set(fallbackKeys), HK_QUOTE_MIN_FIELDS));
+    } catch (error) {
+      if (!options.preservePartial || rows.length === 0 || !isFallbackableError(error)) throw error;
+      // A caller with more sources can continue filling the missing symbols.
+    }
   }
   return rows.map((d) => parseHKQuote(d.fields));
 }

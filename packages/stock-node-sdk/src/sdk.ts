@@ -31,12 +31,17 @@ import type {
   GetAllUSQuotesOptions,
 } from '@stock-sdk/core/providers/tencent/batch';
 import type { DividendDetail, SearchResult } from '@stock-sdk/core/types';
-import type { FullQuote, HKQuote, SimpleQuote, USQuote } from './quoteTypes';
+import type { FullQuote, HKQuote, USQuote } from './quoteTypes';
 import {
   NodeHttpClient,
   type NodeHttpClientOptions,
 } from './transport/nodeHttpClient';
 import { OVERSEAS_PROVIDERS, registerDefaultNodeAdapters } from './adapters';
+import { NodeQuoteService } from './services/nodeQuoteService';
+import { NodeCalendarService } from './services/nodeCalendarService';
+import { NodeDataService } from './services/nodeDataService';
+import type { TushareOptions } from './adapters/tushareClient';
+import type { AlpacaOptions } from './adapters/alpaca';
 import {
   BondService,
   CorporateService,
@@ -69,6 +74,12 @@ export interface StockNodeSDKOptions extends NodeHttpClientOptions {
    * 可选持久化/外部缓存配置（如内置 `FileCacheStore` 或自定义 Redis/SQLite `CacheStore`）。
    */
   cache?: NodeCacheConfig;
+  /** Optional Tushare Pro credentials for A-share historical and reference data. */
+  tushare?: TushareOptions;
+  /** Optional FRED API key for economic observations and vintages. */
+  fredApiKey?: string;
+  /** Optional Alpaca credentials for US bars and splits. */
+  alpaca?: AlpacaOptions;
   /**
    * 注册自定义或第三方数据源适配器（可覆盖同 id 默认适配器，或接入自建数据源）。
    */
@@ -104,6 +115,9 @@ export class StockNodeSDK {
   readonly router: SourceRouter;
 
   private readonly quoteService: QuoteService;
+  private readonly nodeQuoteService: NodeQuoteService;
+  private readonly nodeCalendarService: NodeCalendarService;
+  private readonly nodeDataService: NodeDataService;
   private readonly boardService: BoardService;
   private readonly klineService: KlineService;
   private readonly futuresService: FuturesService;
@@ -146,12 +160,20 @@ export class StockNodeSDK {
       },
     });
 
-    registerDefaultNodeAdapters(this.router, this.client);
+    const keyId = (options.alpaca?.keyId ?? process.env.APCA_API_KEY_ID)?.trim();
+    const secretKey = (options.alpaca?.secretKey ?? process.env.APCA_API_SECRET_KEY)?.trim();
+    registerDefaultNodeAdapters(this.router, this.client, {
+      tushareToken: (options.tushare?.token ?? process.env.TUSHARE_TOKEN)?.trim(),
+      fredApiKey: (options.fredApiKey ?? process.env.FRED_API_KEY)?.trim(),
+      alpaca: keyId && secretKey ? { keyId, secretKey } : undefined,
+    });
     if (options.customAdapters?.length) {
       this.router.registerAll(options.customAdapters);
     }
 
     this.quoteService = new QuoteService(this.client);
+    this.nodeQuoteService = new NodeQuoteService(this.router);
+    this.nodeDataService = new NodeDataService(this.router);
     this.boardService = new BoardService(this.client);
     // Node 版默认开启 strictCapabilities: true（杜绝新浪不复权冒充 qfq/hfq）并共享统一多源 router
     this.klineService = new KlineService(
@@ -172,6 +194,7 @@ export class StockNodeSDK {
     this.dragonTigerService = new DragonTigerService(this.client);
     this.dataService = new DataService(this.client);
     this.tradingCalendarService = new TradingCalendarService(this.quoteService);
+    this.nodeCalendarService = new NodeCalendarService(this.router, this.tradingCalendarService);
     this.fundService = new FundService(this.client);
 
     this.financialService = new FinancialService(this.router, options.cache);
@@ -243,23 +266,12 @@ export class StockNodeSDK {
   get quotes() {
     return this.memoNs('quotes', () => {
       const s = this.quoteService;
+      const quotes = this.nodeQuoteService;
       return {
-        cn: (codes: string[], route?: RouteOptions): Promise<FullQuote[]> =>
-          codes.length === 0
-            ? Promise.resolve([])
-            : this.router.execute('quotes.cn', { codes }, route),
-        cnSimple: (codes: string[], route?: RouteOptions): Promise<SimpleQuote[]> =>
-          codes.length === 0
-            ? Promise.resolve([])
-            : this.router.execute('quotes.cnSimple', { codes }, route),
-        hk: (codes: string[], route?: RouteOptions): Promise<HKQuote[]> =>
-          codes.length === 0
-            ? Promise.resolve([])
-            : this.router.execute('quotes.hk', { codes }, route),
-        us: (codes: string[], route?: RouteOptions): Promise<USQuote[]> =>
-          codes.length === 0
-            ? Promise.resolve([])
-            : this.router.execute('quotes.us', { codes }, route),
+        cn: quotes.cn.bind(quotes),
+        cnSimple: quotes.cnSimple.bind(quotes),
+        hk: quotes.hk.bind(quotes),
+        us: quotes.us.bind(quotes),
         fund: s.getFundQuotes.bind(s),
         fundFlow: s.getFundFlow.bind(s),
         largeOrder: s.getPanelLargeOrder.bind(s),
@@ -301,7 +313,8 @@ export class StockNodeSDK {
           route?: RouteOptions
         ): Promise<USQuote[]> =>
           this.router.execute('batch.us', options, route),
-        byCodes: s.getAllQuotesByCodes.bind(s),
+        cnDaily: this.nodeDataService.cnDaily.bind(this.nodeDataService),
+        byCodes: this.nodeQuoteService.byCodes.bind(this.nodeQuoteService),
         raw: s.batchRaw.bind(s),
       };
     });
@@ -318,6 +331,7 @@ export class StockNodeSDK {
         hk: k.getHKHistoryKline.bind(k),
         hkMinute: k.getHKMinuteKline.bind(k),
         us: k.getUSHistoryKline.bind(k),
+        usBars: this.nodeDataService.usBars.bind(this.nodeDataService),
         usMinute: k.getUSMinuteKline.bind(k),
         withIndicators: ind.getKlineWithIndicators.bind(ind),
         signals: ind.getKlineSignals.bind(ind),
@@ -505,7 +519,8 @@ export class StockNodeSDK {
         isTradingDay: c.isTradingDay.bind(c),
         nextTradingDay: c.nextTradingDay.bind(c),
         prevTradingDay: c.prevTradingDay.bind(c),
-        marketStatus: c.getMarketStatus.bind(c),
+        marketStatus: this.nodeCalendarService.marketStatus.bind(this.nodeCalendarService),
+        sessions: this.nodeCalendarService.sessions.bind(this.nodeCalendarService),
       };
     });
   }
@@ -521,6 +536,8 @@ export class StockNodeSDK {
         ): Promise<DividendDetail[]> =>
           this.router.execute('reference.dividendDetail', { symbol }, route),
         tradingCalendar: s.getTradingCalendar.bind(s),
+        securities: this.nodeDataService.securities.bind(this.nodeDataService),
+        indexWeights: this.nodeDataService.indexWeights.bind(this.nodeDataService),
       };
     });
   }
@@ -558,6 +575,8 @@ export class StockNodeSDK {
       return {
         topHolders: c.topHolders.bind(c),
         holderCount: c.holderCount.bind(c),
+        actions: this.nodeDataService.actions.bind(this.nodeDataService),
+        adjustmentFactors: this.nodeDataService.adjustmentFactors.bind(this.nodeDataService),
       };
     });
   }
@@ -570,6 +589,14 @@ export class StockNodeSDK {
         convertibleList: b.convertibleList.bind(b),
       };
     });
+  }
+
+  /** [Node] FX reference rates and macroeconomic observations. */
+  get macro() {
+    return this.memoNs('macro', () => ({
+      fx: this.nodeDataService.fx.bind(this.nodeDataService),
+      series: this.nodeDataService.series.bind(this.nodeDataService),
+    }));
   }
 
   /** 模糊搜索股票 / 指数 / 基金 */

@@ -4,7 +4,7 @@
 
 ::: tip `stock-sdk` vs `stock-node-sdk` CLI
 - **`stock-sdk`**（94 命令）：零依赖基础版；
-- **`stock-node-sdk`**（105 命令，[详见指南](/guide/node-sdk)）：完整兼容 `stock-sdk` 全部命令与高频别名，默认开启多源自动容错，新增 `financial` / `news` / `corporate` / `bond` 11 条 Node 专属命令，并额外提供 **`--source`**、**`--proxy`**、**`--cache-dir`** 三个全局选项。
+- **`stock-node-sdk`**（114 命令，[详见指南](/guide/node-sdk)）：完整兼容 `stock-sdk` 全部命令与高频别名，默认开启多源自动容错，新增 `financial` / `news` / `corporate` / `bond` 20 条 Node 专属命令，并额外提供 **`--source`**、**`--proxy`**、**`--cache-dir`** 三个全局选项。
 :::
 
 CLI 与库**共享同一份能力**——它只是一层薄壳：解析 argv → `new StockSDK()` → 调命名空间方法 → 格式化输出。命名空间 API 能做的，CLI 都能做，数据口径与库**逐字节一致**。
@@ -58,7 +58,7 @@ stock-sdk indicators 600519 --ma 5,10,20 --macd --kdj
 
 ### ② 命名空间直达
 
-库里 **94 个双端方法**（`stock-node-sdk` 为 **105 个方法**，含 11 个 Node 专属方法）都能用 `<namespace> <method>` 直接点到，无需为每个都做别名：
+库里 **94 个双端方法**（`stock-node-sdk` 为 **114 个方法**，含 20 个 Node 专属方法）都能用 `<namespace> <method>` 直接点到，无需为每个都做别名：
 
 ```bash
 stock-sdk board industry list --format table

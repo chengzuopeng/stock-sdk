@@ -21,6 +21,10 @@ export type ProviderName =
   | 'cnbc'
   | 'nasdaq'
   | 'sec'
+  | 'tushare'
+  | 'ecb'
+  | 'fred'
+  | 'alpaca'
   | 'xueqiu'
   | 'linkdiary'
   | 'unknown';
@@ -210,6 +214,10 @@ export function inferProviderFromUrl(
     if (host.includes('cnbc.com')) return 'cnbc';
     if (host.includes('nasdaq.com')) return 'nasdaq';
     if (host.includes('sec.gov')) return 'sec';
+    if (host === 'api.tushare.pro') return 'tushare';
+    if (host === 'data-api.ecb.europa.eu') return 'ecb';
+    if (host === 'api.stlouisfed.org') return 'fred';
+    if (host === 'data.alpaca.markets') return 'alpaca';
     if (host.includes('xueqiu.com')) return 'xueqiu';
     if (host.includes('linkdiary.cn')) return 'linkdiary';
   } catch {

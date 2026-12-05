@@ -1555,7 +1555,7 @@ export const METHOD_SPECS: MethodSpec[] = [
     tier: 'core',
     summary: '市场状态',
     mcpDesc:
-      "获取市场当前实时状态：pre_market(盘前) / open(交易中) / lunch_break(午休) / after_hours(盘后) / closed(休市)。market 可选枚举 A/HK/US，默认 A。⚠️ 同步本地时钟判断、不发请求：A 股基于交易时段但不识别法定假日，港股/美股退化为'周一-周五 + 已知交易时段'近似。",
+      '同步获取市场状态。market 默认 A，可选 HK 或 US。stock-sdk 按常规时段估算，stock-node-sdk 在内置年份结合交易所公布的休市和半日市。',
     argShape: 'positional',
     positional: [
       { name: 'market', upper: true, enum: SUPPORTED_MARKETS, default: 'A', desc: '市场：A=A股 / HK=港股 / US=美股，默认 A' },

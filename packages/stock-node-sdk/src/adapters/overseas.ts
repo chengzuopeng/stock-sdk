@@ -7,7 +7,6 @@ import {
   addDays,
   asyncPool,
   buildTimeMeta,
-  getClientScopedCache,
   MARKET_TZ,
   todayInTz,
   toNumberSafe,
@@ -32,12 +31,14 @@ import type { NodeHttpClient } from '../transport/nodeHttpClient';
 import type { QuoteBatchInput } from './quotes';
 import type { HKHistoryKlineInput, USHistoryKlineInput } from './kline';
 import type { SymbolFinancialInput } from './financial';
+import { resolveSecCompany } from './secCompany';
+import { createDividendActionAdapter } from './corporateActions';
 
 /**
  * 归属于海外增强包的数据源标识列表。
  * 在 `StockNodeSDK({ overseas: false })` 时会自动加入路由器 `disabledProviders`。
  */
-export const OVERSEAS_PROVIDERS = ['cnbc', 'nasdaq', 'sec'] as const;
+export const OVERSEAS_PROVIDERS = ['cnbc', 'nasdaq', 'sec', 'alpaca', 'ecb', 'fred'] as const;
 
 export type OverseasProviderId = (typeof OVERSEAS_PROVIDERS)[number];
 
@@ -47,7 +48,6 @@ const CNBC_CHART_BASE = 'https://ts-api.cnbc.com/harmony/app/charts';
 const NASDAQ_API_BASE = 'https://api.nasdaq.com/api';
 const NASDAQ_HISTORY_PAGE_SIZE = 500;
 const NASDAQ_HISTORY_MAX_PAGES = 100;
-const SEC_TICKERS_URL = 'https://www.sec.gov/files/company_tickers.json';
 const SEC_SUBMISSIONS_BASE = 'https://data.sec.gov/submissions';
 
 function round2(v: number): number {
@@ -92,6 +92,20 @@ function parseUsDate(raw: unknown): string | null {
   const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s);
   if (!m) return null;
   return `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`;
+}
+
+function parseNasdaqQuoteTime(raw: string | undefined): number | null {
+  if (!raw) return null;
+  const wall = /^([A-Za-z]{3} \d{1,2}, \d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s+(AM|PM)\s+(?:ET|EST|EDT)$/i.exec(raw.trim());
+  if (wall) {
+    const date = Date.parse(`${wall[1]} 00:00:00 GMT`);
+    if (!Number.isFinite(date)) return null;
+    const hour = String(Number(wall[2]) % 12 + (wall[5].toUpperCase() === 'PM' ? 12 : 0)).padStart(2, '0');
+    return buildTimeMeta(`${new Date(date).toISOString().slice(0, 10)} ${hour}:${wall[3]}:${wall[4] ?? '00'}`, MARKET_TZ.US).timestamp;
+  }
+  if (!/\d{2}:\d{2}/.test(raw) || !/(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw)) return null;
+  const timestamp = Date.parse(raw);
+  return Number.isFinite(timestamp) ? timestamp : null;
 }
 
 function toIsoDate(raw?: string): string {
@@ -427,7 +441,12 @@ async function fetchNasdaqSingleQuote(
   client: NodeHttpClient,
   symbol: string
 ): Promise<USQuote | null> {
-  const code = normalizeSymbol(symbol, { market: 'US' }).code.toUpperCase();
+  let code: string;
+  try {
+    code = normalizeSymbol(symbol, { market: 'US' }).code.toUpperCase();
+  } catch {
+    return null;
+  }
   const tryAssetClass = async (assetClass: 'stocks' | 'etf'): Promise<NasdaqQuoteInfoResponse | null> => {
     const url = `${NASDAQ_API_BASE}/quote/${encodeURIComponent(code)}/info?assetclass=${assetClass}`;
     try {
@@ -457,7 +476,6 @@ async function fetchNasdaqSingleQuote(
   const week52 = parseHighLowRange(d.keyStats?.fiftyTwoWeekHighLow?.value);
   const high = dayRange.high ?? price;
   const low = dayRange.low ?? price;
-  const parsedTs = p.lastTradeTimestamp ? Date.parse(p.lastTradeTimestamp) : NaN;
 
   return {
     marketId: '105',
@@ -468,7 +486,7 @@ async function fetchNasdaqSingleQuote(
     open: prevClose,
     volume: Math.round(parseFormattedNumber(p.volume) ?? 0),
     time: p.lastTradeTimestamp ?? '',
-    timestamp: Number.isFinite(parsedTs) ? parsedTs : null,
+    timestamp: parseNasdaqQuoteTime(p.lastTradeTimestamp),
     tz: MARKET_TZ.US,
     change,
     changePercent,
@@ -715,12 +733,6 @@ async function fetchNasdaqFinancialsPayload(
 // 3. SEC EDGAR 官方公告（美股 10-K / 10-Q / 8-K 等）
 // ============================================================
 
-interface SecTickerEntry {
-  cik_str?: number;
-  ticker?: string;
-  title?: string;
-}
-
 interface SecSubmissionsResponse {
   cik?: string;
   name?: string;
@@ -733,49 +745,6 @@ interface SecSubmissionsResponse {
       primaryDocDescription?: string[];
     };
   };
-}
-
-async function resolveSecCompany(
-  client: NodeHttpClient,
-  ticker: string,
-  signal?: AbortSignal
-): Promise<{ cik10: string; cikNum: string; title: string }> {
-  const cache = getClientScopedCache<Map<string, { cik10: string; cikNum: string; title: string }>>(
-    client,
-    'sec:company-tickers',
-    { defaultTTL: 24 * 3_600_000, maxSize: 2 }
-  );
-  const map = await cache.getOrFetch('all', async () => {
-    const json = await client.get<Record<string, SecTickerEntry>>(SEC_TICKERS_URL, {
-      responseType: 'json',
-      provider: 'sec',
-      hostFallback: false,
-      headers: {
-        'User-Agent': client.secUserAgent,
-        Accept: 'application/json',
-      },
-    });
-    const next = new Map<string, { cik10: string; cikNum: string; title: string }>();
-    for (const item of Object.values(json ?? {})) {
-      if (!item?.ticker || item.cik_str == null) continue;
-      const cikNum = String(item.cik_str);
-      next.set(item.ticker.toUpperCase(), {
-        cik10: cikNum.padStart(10, '0'),
-        cikNum,
-        title: item.title ?? item.ticker,
-      });
-    }
-    if (next.size === 0) {
-      throw new UpstreamEmptyError('SEC company_tickers.json returned empty', 'sec', SEC_TICKERS_URL);
-    }
-    return next;
-  }, undefined, signal);
-
-  const hit = map.get(ticker.toUpperCase());
-  if (!hit) {
-    throw new UpstreamEmptyError(`SEC CIK not found for US ticker ${ticker}`, 'sec', SEC_TICKERS_URL);
-  }
-  return hit;
 }
 
 async function fetchSecAnnouncements(
@@ -974,6 +943,7 @@ export function createOverseasAdapters(
     provider: 'nasdaq',
     priority: 20,
     providedFields: new Set(['totalRevenue', 'operatingCost', 'operatingProfit', 'netProfit']),
+    probeFallbackOnEmpty: true,
     supports: ({ symbol }) => detectMarketSafe(symbol) === 'US',
     fetch: async ({ symbol, options }) => {
       const { code, data } = await fetchNasdaqFinancialsPayload(client, symbol);
@@ -1015,6 +985,7 @@ export function createOverseasAdapters(
     provider: 'nasdaq',
     priority: 20,
     providedFields: new Set(['totalAssets', 'totalLiabilities', 'totalEquity', 'monetaryFunds']),
+    probeFallbackOnEmpty: true,
     supports: ({ symbol }) => detectMarketSafe(symbol) === 'US',
     fetch: async ({ symbol, options }) => {
       const { code, data } = await fetchNasdaqFinancialsPayload(client, symbol);
@@ -1063,6 +1034,7 @@ export function createOverseasAdapters(
     provider: 'nasdaq',
     priority: 20,
     providedFields: new Set(['operatingCashFlow', 'investingCashFlow', 'financingCashFlow']),
+    probeFallbackOnEmpty: true,
     supports: ({ symbol }) => detectMarketSafe(symbol) === 'US',
     fetch: async ({ symbol, options }) => {
       const { code, data } = await fetchNasdaqFinancialsPayload(client, symbol);
@@ -1109,6 +1081,7 @@ export function createOverseasAdapters(
     usKlineCnbc,
     usKlineNasdaq,
     usDividendNasdaq,
+    createDividendActionAdapter(usDividendNasdaq),
     usIncomeNasdaq,
     usBalanceNasdaq,
     usCashflowNasdaq,

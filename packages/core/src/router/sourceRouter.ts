@@ -10,6 +10,7 @@ import { SourceHealthTracker } from './healthTracker';
 import type {
   CapabilityId,
   ProviderId,
+  QuoteCoverage,
   RouteAttempt,
   RouteOptions,
   RouteTrace,
@@ -41,23 +42,21 @@ export function isFallbackableError(error: unknown): boolean {
   return code !== undefined && FALLBACK_ERROR_CODES.has(code);
 }
 
-function validateRequiredFields(
-  output: unknown,
-  requiredFields: readonly string[] | undefined,
-  provider: ProviderId
-): void {
-  if (!requiredFields?.length) return;
+function findMissingFields(row: unknown, requiredFields: readonly string[]): string[] {
+  return requiredFields.filter((field) => {
+    if (!row || typeof row !== 'object' || !Object.prototype.hasOwnProperty.call(row, field)) return true;
+    const value = (row as Record<string, unknown>)[field];
+    return value == null ||
+      (typeof value === 'number' && !Number.isFinite(value)) ||
+      (typeof value === 'string' && !value.trim());
+  });
+}
+
+function validateRequiredFields(output: unknown, fields: readonly string[] | undefined, provider: ProviderId): void {
+  if (!fields?.length) return;
   const rows = Array.isArray(output) ? output : [output];
   for (const [rowIndex, row] of rows.entries()) {
-    const missingFields = requiredFields.filter((field) => {
-      if (!row || typeof row !== 'object' || !Object.prototype.hasOwnProperty.call(row, field)) {
-        return true;
-      }
-      const value: unknown = (row as Record<string, unknown>)[field];
-      return value == null ||
-        (typeof value === 'number' && !Number.isFinite(value)) ||
-        (typeof value === 'string' && !value.trim());
-    });
+    const missingFields = findMissingFields(row, fields);
     if (missingFields.length) {
       throw new UpstreamError(`Missing required fields: ${missingFields.join(', ')}`, undefined, undefined, {
         provider,
@@ -66,6 +65,15 @@ function validateRequiredFields(
       });
     }
   }
+}
+
+/** Collects valid rows and passes the unsatisfied subset to the next source. */
+interface BatchCollector<TInput, TOutput> {
+  readonly size: number;
+  pendingInput(): TInput;
+  collect(output: TOutput, provider: ProviderId): boolean;
+  result(): TOutput;
+  coverage(): QuoteCoverage;
 }
 
 /**
@@ -194,14 +202,15 @@ export class SourceRouter {
     capability: CapabilityId,
     input: TInput,
     options: RouteOptions = {},
-    onTrace?: (trace: RouteTrace) => void
+    onTrace?: (trace: RouteTrace) => void,
+    batch?: BatchCollector<TInput, TOutput>
   ): Promise<TOutput> {
     const startedAt = Date.now();
     const registered = this.adaptersByCapability.get(capability) ?? [];
     const attempts: RouteAttempt[] = [];
     const strict = options.strictCapabilities !== false;
     const { signal } = options;
-    const notify = (trace: RouteTrace) => this.emitTrace(trace, onTrace);
+    const notify = (trace: RouteTrace) => this.emitTrace(batch ? { ...trace, coverage: batch.coverage() } : trace, onTrace);
     if (signal?.aborted) {
       notify({ capability, degraded: false, attempts, totalDurationMs: 0 });
       throw new AbortedError();
@@ -316,6 +325,8 @@ export class SourceRouter {
 
     // 4. 按序执行与容错切换
     let primaryError: unknown;
+    let firstContributor: SourceAdapter<TInput, TOutput> | undefined;
+    let supplemented = false;
     let softEmptyFallback:
       | { output: TOutput; provider: ProviderId; adapterId: string }
       | undefined;
@@ -325,14 +336,33 @@ export class SourceRouter {
       const attemptStart = Date.now();
       try {
         throwIfAborted(signal);
-        const output = await raceWithAbort(signal, adapter.fetch(input, {
+        const output = await raceWithAbort(signal, adapter.fetch(batch?.pendingInput() ?? input, {
           hasFallback,
           attemptIndex: i,
           signal,
           strictCapabilities: strict,
         }));
         throwIfAborted(signal);
-        validateRequiredFields(output, options.requiredFields, adapter.provider);
+        let complete = false;
+        if (batch) {
+          const before = batch.size;
+          const fields = options.requiredFields;
+          const rows = Array.isArray(output) && fields?.length
+            ? output.filter((row) => findMissingFields(row, fields).length === 0) as TOutput
+            : output;
+          if (Array.isArray(output) && output.length > 0 && Array.isArray(rows) && rows.length === 0) {
+            throw new UpstreamError('No batch rows have the required fields', undefined, undefined, {
+              provider: adapter.provider, requiredFields: fields,
+            });
+          }
+          complete = batch.collect(rows, adapter.provider);
+          if (batch.size > before) {
+            supplemented = firstContributor !== undefined;
+            firstContributor ??= adapter;
+          }
+        } else {
+          validateRequiredFields(output, options.requiredFields, adapter.provider);
+        }
         const durationMs = Date.now() - attemptStart;
         this.health.recordSuccess(capability, adapter.provider, durationMs);
         attempts.push({
@@ -341,6 +371,11 @@ export class SourceRouter {
           durationMs,
           status: 'success',
         });
+
+        if (batch) {
+          if (!complete) continue;
+          break;
+        }
 
         // 软空集探测：如东财 datacenter 对软限流与真实无记录均返回空数组，
         // 允许在不惩罚主源健康度的前提下顺带问询备源；若备源有数据则采纳，否则安全回退 []。
@@ -412,6 +447,18 @@ export class SourceRouter {
 
         this.health.recordFailure(capability, adapter.provider, code);
       }
+    }
+
+    if (batch && (firstContributor || (primaryError === undefined && attempts.some((a) => a.status === 'success')))) {
+      notify({
+        capability,
+        selectedProvider: firstContributor?.provider,
+        selectedAdapterId: firstContributor?.id,
+        degraded: !!firstContributor && (firstContributor.id !== defaultPrimaryId || supplemented),
+        attempts,
+        totalDurationMs: Date.now() - startedAt,
+      });
+      return batch.result();
     }
 
     if (softEmptyFallback) {

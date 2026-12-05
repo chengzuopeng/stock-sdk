@@ -1,9 +1,27 @@
 import type { ProviderId } from '../router/types';
 
+/** The accession and context of the SEC XBRL facts used in a record. */
+export interface FinancialFiling {
+  accessionNumber: string;
+  filedAt: string;
+  form: string;
+  periodStart: string | null;
+  period: 'instant' | 'annual' | 'quarterly' | 'ytd';
+  unit: string;
+}
+
+/** Reporting currency is distinct from the currency of the exchange counter. */
+export interface FinancialReportingMetadata {
+  reportingCurrency?: string | null;
+  tradingCurrency?: string | null;
+  /** Reporting currency for legacy consumers when in the original currency set. */
+  currency?: 'CNY' | 'HKD' | 'USD';
+}
+
 /**
  * 个股核心财务指标（单报告期）
  */
-export interface FinancialIndicator {
+export interface FinancialIndicator extends FinancialReportingMetadata {
   /** 股票代码（6 位纯数字） */
   code: string;
   /** 股票简称 */
@@ -32,8 +50,6 @@ export interface FinancialIndicator {
   roe: number | null;
   /** 销售毛利率% */
   grossMargin: number | null;
-  /** 报表计价币种（A 股 CNY / 港股 HKD / 美股 USD） */
-  currency?: 'CNY' | 'HKD' | 'USD';
   /** 实际命中的数据源 */
   source: ProviderId;
 }
@@ -41,7 +57,7 @@ export interface FinancialIndicator {
 /**
  * 利润表记录（单报告期）
  */
-export interface IncomeStatement {
+export interface IncomeStatement extends FinancialReportingMetadata {
   code: string;
   name: string;
   reportDate: string;
@@ -72,15 +88,14 @@ export interface IncomeStatement {
   netProfitYoy: number | null;
   /** 扣非归母净利润（按所属市场原币种计：CNY / HKD / USD） */
   deductedNetProfit: number | null;
-  /** 报表计价币种（A 股 CNY / 港股 HKD / 美股 USD） */
-  currency?: 'CNY' | 'HKD' | 'USD';
+  filing?: FinancialFiling;
   source: ProviderId;
 }
 
 /**
  * 资产负债表记录（单报告期）
  */
-export interface BalanceSheet {
+export interface BalanceSheet extends FinancialReportingMetadata {
   code: string;
   name: string;
   reportDate: string;
@@ -107,15 +122,14 @@ export interface BalanceSheet {
   debtToAssetRatio: number | null;
   /** 流动比率 */
   currentRatio: number | null;
-  /** 报表计价币种（A 股 CNY / 港股 HKD / 美股 USD） */
-  currency?: 'CNY' | 'HKD' | 'USD';
+  filing?: FinancialFiling;
   source: ProviderId;
 }
 
 /**
  * 现金流量表记录（单报告期）
  */
-export interface CashFlowStatement {
+export interface CashFlowStatement extends FinancialReportingMetadata {
   code: string;
   name: string;
   reportDate: string;
@@ -132,8 +146,7 @@ export interface CashFlowStatement {
   financingCashFlow: number | null;
   /** 现金及现金等价物净增加额（按所属市场原币种计：CNY / HKD / USD） */
   netCashIncrease: number | null;
-  /** 报表计价币种（A 股 CNY / 港股 HKD / 美股 USD） */
-  currency?: 'CNY' | 'HKD' | 'USD';
+  filing?: FinancialFiling;
   source: ProviderId;
 }
 
@@ -191,6 +204,16 @@ export interface FinancialQueryOptions {
   page?: number;
   /** 每页条数（默认 20） */
   pageSize?: number;
+}
+
+/** US statement query with an inclusive SEC filing-date cutoff. */
+export interface FinancialStatementQueryOptions extends FinancialQueryOptions {
+  asOf?: string;
+}
+
+/** Income and cash-flow duration filter for SEC filings. */
+export interface FinancialFlowQueryOptions extends FinancialStatementQueryOptions {
+  period?: 'annual' | 'quarterly' | 'ytd';
 }
 
 /**

@@ -6,6 +6,22 @@ pageClass: changelog-page
 
 本页记录 Stock SDK 的版本更新历史。v2.0.0 是一次**架构跃迁**——在不扩展数据源的前提下，重做了符号模型、数据契约、API 表面、请求层与错误体系，并新增 CLI / MCP 与 subpath 导出。
 
+## v0.1.0-beta.2（`stock-node-sdk`）
+
+> 待发布。
+
+### 新增
+
+- `calendar.sessions` 提供 A 股、港股、美股的交易时段、休市日和半日市。
+- 美股三大表接入 SEC EDGAR Company Facts，可用 `asOf` 查询指定申报日可见的数据。
+- 新增 A 股日终快照、证券档案、历史指数权重、复权因子和公司行动。
+- 接入 ECB 参考汇率、FRED 历史版本和可指定数据口径的 Alpaca 美股日线。
+
+### 修复
+
+- 批量行情保留已取得的有效报价，只对缺失的标的切源。`withMeta()` 返回逐标的覆盖情况。
+- 港股财报分别标注报表币种和交易柜台币种。
+
 ## v2.5.0（含 `stock-node-sdk v0.1.0-beta.1`）
 
 > 发布时间：2026-11-28（`stock-sdk` 和 `stock-node-sdk`）。

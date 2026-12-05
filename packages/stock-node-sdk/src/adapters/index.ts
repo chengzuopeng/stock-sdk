@@ -6,6 +6,12 @@ import { createNodeBatchAndReferenceAdapters } from './batch';
 import { createNodeNewsAdapters } from './news';
 import { createNodeFinancialAdapters } from './financial';
 import { createNodeCorporateAdapters } from './corporate';
+import { createCalendarAdapters } from './calendar';
+import { createSecFinancialAdapters } from './secFinancial';
+import { createAdditionalActionAdapters } from './corporateActions';
+import { createTushareAdapters } from './tushare';
+import { createMacroAdapters } from './macro';
+import { createAlpacaAdapters, type AlpacaOptions } from './alpaca';
 import { createOverseasAdapters, OVERSEAS_PROVIDERS, type OverseasProviderId } from './overseas';
 
 export { createNodeQuoteAdapters, type QuoteBatchInput } from './quotes';
@@ -32,7 +38,8 @@ export {
  */
 export function registerDefaultNodeAdapters(
   router: SourceRouter,
-  client: NodeHttpClient
+  client: NodeHttpClient,
+  credentials: { tushareToken?: string; fredApiKey?: string; alpaca?: AlpacaOptions } = {}
 ): SourceAdapter<unknown, unknown>[] {
   const all: SourceAdapter<unknown, unknown>[] = [
     ...createNodeQuoteAdapters(client),
@@ -41,6 +48,12 @@ export function registerDefaultNodeAdapters(
     ...createNodeNewsAdapters(client),
     ...createNodeFinancialAdapters(client),
     ...createNodeCorporateAdapters(client),
+    ...createCalendarAdapters(client),
+    ...createSecFinancialAdapters(client),
+    ...createAdditionalActionAdapters(client),
+    ...(credentials.tushareToken ? createTushareAdapters(client, credentials.tushareToken) : []),
+    ...createMacroAdapters(client, credentials.fredApiKey),
+    ...(credentials.alpaca ? createAlpacaAdapters(client, credentials.alpaca) : []),
     ...createOverseasAdapters(client),
   ];
   for (const adapter of all) {

@@ -6,6 +6,7 @@ export type {
   RouteOptions,
   RouteAttempt,
   RouteTrace,
+  QuoteCoverage,
   AdapterContext,
   SourceAdapter,
   SourceHealthStats,

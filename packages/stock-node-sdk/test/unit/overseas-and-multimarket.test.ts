@@ -131,6 +131,9 @@ describe('Nasdaq 美股历史 K 线', () => {
 describe('阶段 A：大陆可直连港美股财报/分红与港交所披露易公告', () => {
   it('financial.* 自动识别港股 00700 与美股 AAPL，按东财数据中心长表透视归一化', async () => {
     server.use(
+      http.get('https://datacenter.eastmoney.com/securities/api/data/v1/get', () => HttpResponse.json({
+        result: { pages: 1, data: [{ REPORT_LIST: [{ REPORT_DATE: '2026-09-30 00:00:00', CURRENCY: 'CNY' }] }] },
+      })),
       http.get('https://datacenter-web.eastmoney.com/api/data/v1/get', ({ request }) => {
         const report = new URL(request.url).searchParams.get('reportName');
         if (report === 'RPT_HKF10_FN_MAININDICATOR') {
@@ -618,7 +621,7 @@ describe('阶段 B：海外源默认开启（CNBC / Nasdaq / SEC EDGAR）与 ove
       })
     );
 
-    expect(OVERSEAS_PROVIDERS).toEqual(['cnbc', 'nasdaq', 'sec']);
+    expect(OVERSEAS_PROVIDERS).toEqual(['cnbc', 'nasdaq', 'sec', 'alpaca', 'ecb', 'fred']);
 
     const traces: Array<{ attempts: Array<{ provider: string; status: string; skipReason?: string }> }> = [];
     const sdk = new StockNodeSDK({

@@ -4,7 +4,7 @@ Both `stock-sdk` and `stock-node-sdk` ship a built-in command-line tool, so you 
 
 ::: tip `stock-sdk` vs `stock-node-sdk` CLI
 - **`stock-sdk`** (94 commands): zero-dependency base CLI;
-- **`stock-node-sdk`** (105 commands, see [Node guide](/en/guide/node-sdk)): supports every `stock-sdk` command & alias with automatic multi-source failover, adds 11 Node-exclusive commands (`financial` / `news` / `corporate` / `bond`), and exposes three extra global flags: **`--source`**, **`--proxy`**, and **`--cache-dir`**.
+- **`stock-node-sdk`** (114 commands, see [Node guide](/en/guide/node-sdk)): supports every `stock-sdk` command & alias with automatic multi-source failover, adds 20 Node-exclusive commands (`financial` / `news` / `corporate` / `bond`), and exposes three extra global flags: **`--source`**, **`--proxy`**, and **`--cache-dir`**.
 :::
 
 The CLI **shares the same capabilities as the library**. It's a thin shell: parse argv → `new StockSDK()` → call a namespaced method → format the output. Anything the namespaced API can do, the CLI can do too, with a **byte-for-byte identical** data contract.
@@ -58,7 +58,7 @@ Available aliases: `quote` / `kline` / `minute` / `indicators` / `search` / `tim
 
 ### ② Namespace direct
 
-All **94 dual-runtime methods** (**105 methods** in `stock-node-sdk`, including 11 Node-exclusive commands) can be reached directly with `<namespace> <method>`, no per-method alias required:
+All **94 dual-runtime methods** (**114 methods** in `stock-node-sdk`, including 20 Node-exclusive commands) can be reached directly with `<namespace> <method>`, no per-method alias required:
 
 ```bash
 stock-sdk board industry list --format table

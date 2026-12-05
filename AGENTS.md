@@ -31,7 +31,7 @@
 - 技术指标计算、指标信号识别、链式选股器、本地回测
 - 筹码分布(A/HK/US,东财 CYQ 算法本地计算:获利比例/平均成本/成本区间/筹码峰)
 - 统一符号模型（多写法容错解析）
-- 内置 CLI（`stock-sdk` 94 命令 / `stock-node-sdk` 105 命令）与 MCP server（`stock-sdk mcp` 93 工具 / `stock-node-sdk mcp` 104 工具）
+- 内置 CLI（`stock-sdk` 94 命令 / `stock-node-sdk` 114 命令）与 MCP server（`stock-sdk mcp` 93 工具 / `stock-node-sdk mcp` 113 工具）
 - MCP 文档与 AI 集成支持（`llms.txt` / `llms-full.txt` / `llms-node.txt`）
 
 项目坚持以下原则：
@@ -95,7 +95,7 @@ packages/
     │   ├── adapters/        # 多源适配器（A/HK/US 行情/K 线/分红多源、海外 CNBC/Nasdaq/SEC、7×24 快讯、三地公告、财报、股东、转债）
     │   ├── services/        # FinancialService / NewsService / CorporateService / BondService
     │   ├── sdk.ts           # StockNodeSDK 门面（StockSDK 严格超集 + withMeta 溯源 + registerAdapter）
-    │   ├── cli.ts / mcp.ts  # 105 命令 CLI 与 104 工具 MCP server
+    │   ├── cli.ts / mcp.ts  # 114 命令 CLI 与 113 工具 MCP server
     │   └── index.ts
     └── test/                # 单元测试 + dist-smoke + RUN_INTEGRATION 真实上游实测
 
@@ -558,6 +558,10 @@ stock-sdk mcp
 | `news.announcements(options?)` | A/港/美股官方公告与 PDF 原文链接（A 股东财/巨潮、港股披露易 HKEXnews、美股 SEC EDGAR） |
 | `corporate.topHolders(symbol, options?)` | 个股十大流通股东 |
 | `corporate.holderCount(symbol, options?)` | 个股股东户数与筹码集中度变化 |
+| `calendar.sessions(options)` / `batch.cnDaily(options)` | 交易所日历、历史日终行情 |
+| `reference.securities(options?)` / `reference.indexWeights(index, options)` | 证券档案、指数成分快照 |
+| `corporate.actions(symbol, options)` / `corporate.adjustmentFactors(symbol, options?)` | 公司行动与复权因子 |
+| `macro.fx(options)` / `macro.series(series, options?)` / `kline.usBars(symbol, options)` | 参考汇率、宏观序列与美股日线 |
 | `bond.convertibleList(options?)` | 可转债发行与条款列表 |
 | `withMeta(fn)` / `registerAdapter(adapter)` / `getSourceHealth()` / `close()` | 并发安全路由溯源、热插拔自定义源、源级健康统计与释放代理连接池 |
 

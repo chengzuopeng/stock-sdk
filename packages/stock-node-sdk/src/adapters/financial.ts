@@ -2,10 +2,10 @@
  * Node 端财务与基本面数据适配器（实测自东方财富数据中心 RPT 接口，统一标准化字段输出）。
  * 自动识别 A 股（CN）、港股（HK）、美股（US）三市场代码并路由到对应东财数据中心报表。
  */
-import { toNumberSafe } from '@stock-sdk/core/core';
+import { getClientScopedCache, toNumberSafe } from '@stock-sdk/core/core';
 import { eastmoney } from '@stock-sdk/core/providers';
 import { normalizeSymbol } from '@stock-sdk/core/symbols';
-import type { SourceAdapter } from '@stock-sdk/core/router';
+import { isFallbackableError, type SourceAdapter } from '@stock-sdk/core/router';
 import type {
   BalanceSheet,
   CashFlowStatement,
@@ -17,6 +17,8 @@ import type {
   PerformanceListOptions,
 } from '@stock-sdk/core/types';
 import type { NodeHttpClient } from '../transport/nodeHttpClient';
+import { fetchEastmoneyF10 } from './eastmoneyF10';
+import { reportingCurrency, reportingMetadata } from './financialCurrency';
 
 export interface SymbolFinancialInput {
   symbol: string;
@@ -51,6 +53,7 @@ interface PivotPeriodBucket {
   reportDate: string;
   dateTypeCode: string;
   isQuarterlyOnly: boolean;
+  reportingCurrency: string | null;
   items: Map<string, number | null>;
 }
 
@@ -80,10 +83,12 @@ function pivotLongFinancialRows(
         reportDate,
         dateTypeCode,
         isQuarterlyOnly,
+        reportingCurrency: null,
         items: new Map<string, number | null>(),
       };
       byPeriod.set(key, bucket);
     }
+    bucket.reportingCurrency ??= reportingCurrency(r.CURRENCY);
     const itemName = str(r[itemNameKey]).trim();
     if (itemName) {
       bucket.items.set(itemName, toNumberSafe(r.AMOUNT));
@@ -108,6 +113,54 @@ function pivotLongFinancialRows(
   return [...dedupByDate.values()].sort((a, b) => b.reportDate.localeCompare(a.reportDate));
 }
 
+function hkTradingCurrency(code: string): string | null {
+  if (/^8\d{4}$/.test(code)) return 'CNY';
+  if (/^0\d{4}$/.test(code)) return 'HKD';
+  return null;
+}
+
+async function hkCurrenciesIfNeeded(
+  client: NodeHttpClient,
+  code: string,
+  rows: readonly { reportDate: string; reportingCurrency?: string | null }[],
+  signal?: AbortSignal
+): Promise<ReadonlyMap<string, string>> {
+  if (!rows.some((row) => !row.reportingCurrency)) return new Map();
+  const cache = getClientScopedCache<Map<string, string>>(client, 'eastmoney:hk-report-currencies', {
+    defaultTTL: 6 * 3_600_000, maxSize: 128,
+  });
+  try {
+    return await cache.getOrFetch(code, async () => {
+      const result = await fetchEastmoneyF10(client, {
+        reportName: 'RPT_CUSTOM_HKSK_APPFN_CASHFLOW_SUMMARY',
+        columns: 'SECUCODE,SECURITY_CODE,SECURITY_NAME_ABBR,START_DATE,REPORT_DATE,FISCAL_YEAR,CURRENCY,ACCOUNT_STANDARD,REPORT_TYPE',
+        filter: `(SECUCODE="${code}.HK")`, source: 'F10',
+      });
+      const currencies = new Map<string, string>();
+      const conflictingDates = new Set<string>();
+      for (const row of result) {
+        if (!Array.isArray(row.REPORT_LIST)) continue;
+        for (const entry of row.REPORT_LIST as Record<string, unknown>[]) {
+          const day = dateOnly(entry?.REPORT_DATE);
+          const currency = reportingCurrency(entry?.CURRENCY);
+          if (!day || !currency || conflictingDates.has(day)) continue;
+          const existing = currencies.get(day);
+          if (existing && existing !== currency) {
+            currencies.delete(day);
+            conflictingDates.add(day);
+          } else {
+            currencies.set(day, currency);
+          }
+        }
+      }
+      return currencies;
+    }, undefined, signal);
+  } catch (error) {
+    if (!isFallbackableError(error)) throw error;
+    return new Map();
+  }
+}
+
 function pickItem(items: Map<string, number | null>, candidates: readonly string[]): number | null {
   for (const key of candidates) {
     const val = items.get(key);
@@ -126,7 +179,7 @@ function paginateSlice<T>(list: readonly T[], options: FinancialQueryOptions): T
 async function fetchEmFinancialIndicators(
   client: NodeHttpClient,
   symbol: string,
-  options: FinancialQueryOptions = {}
+  options: FinancialQueryOptions & { signal?: AbortSignal } = {}
 ): Promise<FinancialIndicator[]> {
   const ns = normalizeSymbol(symbol);
   const page = Math.max(1, options.page ?? 1);
@@ -160,11 +213,14 @@ async function fetchEmFinancialIndicators(
         netProfitYoy: toNumberSafe(r.HOLDER_PROFIT_YOY),
         roe: toNumberSafe(r.ROE_AVG),
         grossMargin: toNumberSafe(r.GROSS_PROFIT_RATIO),
-        currency: 'HKD',
+        ...reportingMetadata(reportingCurrency(r.CURRENCY), hkTradingCurrency(code)),
         source: 'eastmoney',
       })
     );
-    return res.data;
+    const currencies = await hkCurrenciesIfNeeded(client, code, res.data, options.signal);
+    return res.data.map((row) => ({
+      ...row, ...reportingMetadata(row.reportingCurrency ?? currencies.get(row.reportDate) ?? null, hkTradingCurrency(code)),
+    }));
   }
 
   if (ns.market === 'US') {
@@ -281,14 +337,16 @@ async function fetchEmPivotedBuckets(
 async function fetchEmIncomeStatements(
   client: NodeHttpClient,
   symbol: string,
-  options: FinancialQueryOptions = {}
+  options: FinancialQueryOptions & { signal?: AbortSignal } = {}
 ): Promise<IncomeStatement[]> {
   const ns = normalizeSymbol(symbol);
 
   if (ns.market === 'HK') {
     const code = ns.code.padStart(5, '0');
     const buckets = await fetchEmPivotedBuckets(client, 'RPT_HKF10_FN_INCOME_PC', code, 'STD_ITEM_NAME', options);
-    return paginateSlice(buckets, options).map(
+    const page = paginateSlice(buckets, options);
+    const currencies = await hkCurrenciesIfNeeded(client, code, page, options.signal);
+    return page.map(
       (b): IncomeStatement => {
         const rev = pickItem(b.items, ['营运收入', '营业额']);
         const gross = pickItem(b.items, ['毛利']);
@@ -311,7 +369,7 @@ async function fetchEmIncomeStatements(
           netProfit: pickItem(b.items, ['股东应占溢利', '除税后溢利']),
           netProfitYoy: null,
           deductedNetProfit: null,
-          currency: 'HKD',
+          ...reportingMetadata(b.reportingCurrency ?? currencies.get(b.reportDate) ?? null, hkTradingCurrency(code)),
           source: 'eastmoney',
         };
       }
@@ -385,14 +443,16 @@ async function fetchEmIncomeStatements(
 async function fetchEmBalanceSheets(
   client: NodeHttpClient,
   symbol: string,
-  options: FinancialQueryOptions = {}
+  options: FinancialQueryOptions & { signal?: AbortSignal } = {}
 ): Promise<BalanceSheet[]> {
   const ns = normalizeSymbol(symbol);
 
   if (ns.market === 'HK') {
     const code = ns.code.padStart(5, '0');
     const buckets = await fetchEmPivotedBuckets(client, 'RPT_HKF10_FN_BALANCE_PC', code, 'STD_ITEM_NAME', options);
-    return paginateSlice(buckets, options).map(
+    const page = paginateSlice(buckets, options);
+    const currencies = await hkCurrenciesIfNeeded(client, code, page, options.signal);
+    return page.map(
       (b): BalanceSheet => {
         const totalAssets = pickItem(b.items, ['总资产']);
         const totalLiabilities = pickItem(b.items, ['总负债']);
@@ -415,7 +475,7 @@ async function fetchEmBalanceSheets(
           debtToAssetRatio:
             totalAssets && totalLiabilities !== null ? round2((totalLiabilities / totalAssets) * 100) : null,
           currentRatio: curAssets !== null && curLiab && curLiab !== 0 ? round2(curAssets / curLiab) : null,
-          currency: 'HKD',
+          ...reportingMetadata(b.reportingCurrency ?? currencies.get(b.reportDate) ?? null, hkTradingCurrency(code)),
           source: 'eastmoney',
         };
       }
@@ -492,14 +552,16 @@ async function fetchEmBalanceSheets(
 async function fetchEmCashFlowStatements(
   client: NodeHttpClient,
   symbol: string,
-  options: FinancialQueryOptions = {}
+  options: FinancialQueryOptions & { signal?: AbortSignal } = {}
 ): Promise<CashFlowStatement[]> {
   const ns = normalizeSymbol(symbol);
 
   if (ns.market === 'HK') {
     const code = ns.code.padStart(5, '0');
     const buckets = await fetchEmPivotedBuckets(client, 'RPT_HKF10_FN_CASHFLOW_PC', code, 'STD_ITEM_NAME', options);
-    return paginateSlice(buckets, options).map(
+    const page = paginateSlice(buckets, options);
+    const currencies = await hkCurrenciesIfNeeded(client, code, page, options.signal);
+    return page.map(
       (b): CashFlowStatement => ({
         code: b.code,
         name: b.name,
@@ -511,7 +573,7 @@ async function fetchEmCashFlowStatements(
         investingCashFlow: pickItem(b.items, ['投资业务现金净额']),
         financingCashFlow: pickItem(b.items, ['融资业务现金净额']),
         netCashIncrease: pickItem(b.items, ['现金净额']),
-        currency: 'HKD',
+        ...reportingMetadata(b.reportingCurrency ?? currencies.get(b.reportDate) ?? null, hkTradingCurrency(code)),
         source: 'eastmoney',
       })
     );
@@ -656,7 +718,7 @@ export function createNodeFinancialAdapters(
     priority: 10,
     providedFields: new Set(['eps', 'bps', 'roe', 'totalRevenue', 'netProfit', 'grossMargin']),
     supports: () => true,
-    fetch: (input) => fetchEmFinancialIndicators(client, input.symbol, input.options),
+    fetch: (input, { signal }) => fetchEmFinancialIndicators(client, input.symbol, { ...input.options, signal }),
   };
 
   const income: SourceAdapter<SymbolFinancialInput, IncomeStatement[]> = {
@@ -665,8 +727,9 @@ export function createNodeFinancialAdapters(
     provider: 'eastmoney',
     priority: 10,
     providedFields: new Set(['totalRevenue', 'operatingProfit', 'netProfit']),
+    probeFallbackOnEmpty: true,
     supports: () => true,
-    fetch: (input) => fetchEmIncomeStatements(client, input.symbol, input.options),
+    fetch: (input, { signal }) => fetchEmIncomeStatements(client, input.symbol, { ...input.options, signal }),
   };
 
   const balance: SourceAdapter<SymbolFinancialInput, BalanceSheet[]> = {
@@ -675,8 +738,9 @@ export function createNodeFinancialAdapters(
     provider: 'eastmoney',
     priority: 10,
     providedFields: new Set(['totalAssets', 'totalLiabilities', 'totalEquity', 'debtToAssetRatio']),
+    probeFallbackOnEmpty: true,
     supports: () => true,
-    fetch: (input) => fetchEmBalanceSheets(client, input.symbol, input.options),
+    fetch: (input, { signal }) => fetchEmBalanceSheets(client, input.symbol, { ...input.options, signal }),
   };
 
   const cashflow: SourceAdapter<SymbolFinancialInput, CashFlowStatement[]> = {
@@ -685,8 +749,9 @@ export function createNodeFinancialAdapters(
     provider: 'eastmoney',
     priority: 10,
     providedFields: new Set(['operatingCashFlow', 'investingCashFlow', 'financingCashFlow']),
+    probeFallbackOnEmpty: true,
     supports: () => true,
-    fetch: (input) => fetchEmCashFlowStatements(client, input.symbol, input.options),
+    fetch: (input, { signal }) => fetchEmCashFlowStatements(client, input.symbol, { ...input.options, signal }),
   };
 
   const forecast: SourceAdapter<PerformanceListOptions, PerformanceForecast[]> = {

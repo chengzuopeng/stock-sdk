@@ -1,6 +1,6 @@
 # MCP 安装配置
 
-`stock-sdk`（93 工具，零依赖）与 `stock-node-sdk`（104 工具，多源容错 + 财报/快讯/公告）的 MCP server 均通过 **stdio** 与客户端通信，启动命令分别为 `stock-sdk mcp` 与 `stock-node-sdk mcp`。
+`stock-sdk`（93 工具，零依赖）与 `stock-node-sdk`（113 工具，多源容错 + 财报/快讯/公告）的 MCP server 均通过 **stdio** 与客户端通信，启动命令分别为 `stock-sdk mcp` 与 `stock-node-sdk mcp`。
 
 下面以 `npx` 启动为例（推荐 AI 客户端使用 `stock-node-sdk`，如需零依赖版将包名替换为 `stock-sdk` 即可；`-y` 跳过交互确认）：
 
@@ -11,7 +11,7 @@
 }
 ```
 
-默认仅启用高频 `core` 工具集。若要暴露全部工具（`stock-sdk` 93 个 / `stock-node-sdk` 104 个），在客户端配置中加入环境变量；`stock-node-sdk mcp` 还支持追加 `--cache-dir` / `--proxy` / `--source` / `--overseas=false` 启动参数：
+默认仅启用高频 `core` 工具集。若要暴露全部工具（`stock-sdk` 93 个 / `stock-node-sdk` 113 个），在客户端配置中加入环境变量；`stock-node-sdk mcp` 还支持追加 `--cache-dir` / `--proxy` / `--source` / `--overseas=false` 启动参数：
 
 ```jsonc
 {

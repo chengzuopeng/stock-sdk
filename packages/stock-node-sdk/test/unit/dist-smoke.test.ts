@@ -14,10 +14,10 @@ const DIST = join(PKG_DIR, 'dist');
 const hasDist = existsSync(join(DIST, 'index.cjs')) && existsSync(join(DIST, 'index.js'));
 
 describe('stock-node-sdk spec 一致性校验', () => {
-  it('105 个全量方法（94 双端 + 11 Node 专属）均可在 StockNodeSDK 实例上真实解析', () => {
-    expect(NODE_METHOD_SPECS.length).toBe(11);
-    expect(ALL_NODE_METHOD_SPECS.length).toBe(105);
-    expect(NODE_MCP_TOOLS.length).toBe(104); // 仅 batch.raw 为 CLI-only
+  it('114 个全量方法（94 双端 + 20 Node 专属）均可在 StockNodeSDK 实例上真实解析', () => {
+    expect(NODE_METHOD_SPECS.length).toBe(20);
+    expect(ALL_NODE_METHOD_SPECS.length).toBe(114);
+    expect(NODE_MCP_TOOLS.length).toBe(113); // 仅 batch.raw 为 CLI-only
 
     const sdk = new StockNodeSDK();
     for (const spec of ALL_NODE_METHOD_SPECS) {
@@ -130,5 +130,17 @@ describe.skipIf(!hasDist)('stock-node-sdk dist 产物冒烟', () => {
       },
     });
     expect(lines[1]).toEqual({ jsonrpc: '2.0', id: 2, result: {} });
+  });
+
+  it('CLI and MCP use the bundled exchange calendar with the same date inputs', async () => {
+    const output = spawnSync(process.execPath, [
+      join(DIST, 'cli.js'), 'calendar', 'sessions', '--market', 'US', '--startDate', '2026-11-27', '--format', 'json',
+    ], { encoding: 'utf8', timeout: 5000 });
+    expect(output.status, output.stderr).toBe(0);
+    const expected = [{ source: 'nyse', date: '2026-11-27', kind: 'half_day', periods: [{ close: '13:00' }] }];
+    expect(JSON.parse(output.stdout)).toMatchObject(expected);
+    const tool = NODE_MCP_TOOLS.find(({ name }) => name === 'get_trading_sessions');
+    expect(tool).toBeDefined();
+    await expect(tool!.invoke(new StockNodeSDK(), { market: 'US', startDate: '2026-11-27' })).resolves.toMatchObject(expected);
   });
 });

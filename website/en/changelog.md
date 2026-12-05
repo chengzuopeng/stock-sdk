@@ -6,6 +6,22 @@ pageClass: changelog-page
 
 This page records the release history of Stock SDK. v2.0.0 is an **architectural leap** — without adding data sources, it reworks the symbol model, data contract, API surface, request layer, and error system, and adds a CLI / MCP and subpath exports.
 
+## v0.1.0-beta.2 (`stock-node-sdk`)
+
+> Release date pending.
+
+### Added
+
+- `calendar.sessions` exposes exchange holidays, early closes, and market-local sessions for CN, HK, and US equities.
+- US statements support SEC EDGAR Company Facts and filing-date queries via `asOf`.
+- Added A-share daily snapshots, security records, historical index weights, adjustment factors, and corporate actions.
+- Added ECB reference rates, FRED vintages, and Alpaca US bars with explicit feed and adjustment settings.
+
+### Fixed
+
+- Quote batches preserve valid rows and send missing symbols to fallback sources. `withMeta()` reports coverage per symbol.
+- HK financial reports expose reporting currency and counter currency separately.
+
 ## v2.5.0 (with `stock-node-sdk v0.1.0-beta.1`)
 
 > Released: 2026-11-28 (`stock-sdk` and `stock-node-sdk`).

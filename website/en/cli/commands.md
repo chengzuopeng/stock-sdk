@@ -205,7 +205,7 @@ Commands validate their declared options. Commands that declare options reject u
 
 ### Namespace method quick-reference
 
-The table below covers all **94** dual-runtime methods in `stock-sdk` plus **11** Node-exclusive methods in `stock-node-sdk` (105 total). See the [API docs](/en/api/) and [Node Extensions](/en/api/node-extensions) for full semantics.
+The table below covers all **94** dual-runtime methods in `stock-sdk` plus **20** Node-exclusive methods in `stock-node-sdk` (114 total). See the [API docs](/en/api/) and [Node Extensions](/en/api/node-extensions) for full semantics.
 
 | Namespace | Methods (`stock-sdk` / `stock-node-sdk <ns> <method>`) |
 |---|---|
@@ -229,7 +229,9 @@ The table below covers all **94** dual-runtime methods in `stock-sdk` plus **11*
 | top-level | `search <keyword>` |
 | `financial` (6, *Node only*) | `indicators` · `income` · `balance` · `cashflow` · `forecast` · `express` |
 | `news` (2, *Node only*) | `flash` · `announcements` |
-| `corporate` (2, *Node only*) | `topHolders` · `holderCount` |
+| `corporate` (4, *Node only*) | `topHolders` · `holderCount` · `actions` · `adjustmentFactors` |
 | `bond` (1, *Node only*) | `convertibleList` |
+| `calendar`, `batch`, `reference`, `kline` (*Node additions*) | `sessions` · `cnDaily` · `securities` · `indexWeights` · `usBars` |
+| `macro` (2, *Node only*) | `fx` · `series` |
 
 > Not sure about a method's arguments? Run `stock-sdk <ns> <method> --help` to see its positionals and available options (the help text is derived from the manifest, always in sync with the implementation).

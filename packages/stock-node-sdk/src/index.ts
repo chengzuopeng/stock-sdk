@@ -38,6 +38,7 @@ export {
   type RouteOptions,
   type RouteAttempt,
   type RouteTrace,
+  type QuoteCoverage,
   type AdapterContext,
   type SourceAdapter,
   type SourceHealthStats,
@@ -46,6 +47,9 @@ export {
 
 // 全部公共数据结构类型
 export * from '@stock-sdk/core/types';
+export type * from './dataTypes';
+export type { TushareOptions } from './adapters/tushareClient';
+export type { AlpacaOptions } from './adapters/alpaca';
 export type { FullQuote, SimpleQuote, HKQuote, USQuote, Quote } from './quoteTypes';
 
 // 选项与扩展类型
