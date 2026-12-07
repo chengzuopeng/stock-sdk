@@ -316,6 +316,8 @@ Coverage varies by market — this table helps you quickly check whether the SDK
 >
 > **K-line fallback**: Regular CN historical and 5/15/30/60-minute K-lines use Eastmoney primarily and fall back to Tencent, then Sina OHLCV when `push2his` is disconnected or soft-limited. To request Eastmoney only, turn this off with `new StockSDK({ klineFallback: false })`.
 
+The Node edition applies per-source rate limits and cooldowns to bulk A-share history calls while enforcing the requested price adjustment. [Node enhanced guide](https://stock-sdk.linkdiary.cn/en/guide/node-sdk)
+
 ---
 
 ## API overview (namespaces)

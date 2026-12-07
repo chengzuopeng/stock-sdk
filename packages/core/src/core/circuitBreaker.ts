@@ -61,6 +61,7 @@ export class CircuitBreaker {
   private state: CircuitState = 'CLOSED';
   private failureCount: number = 0;
   private lastFailureTime: number = 0;
+  private openUntil: number = 0;
   private halfOpenSuccessCount: number = 0;
   /**
    * 半开状态下在途(已放行未出结果)探测的【放行时间戳】数组(R3-8)。
@@ -172,14 +173,13 @@ export class CircuitBreaker {
   }
 
   /**
-   * 记录请求失败
+   * 记录请求失败。传入服务端要求的冷却时间时直接熔断。
    */
-  recordFailure(): void {
+  recordFailure(retryAfterMs?: number): void {
     this.lastFailureTime = Date.now();
+    this.openUntil = this.lastFailureTime + (retryAfterMs ?? this.resetTimeout);
 
-    if (this.state === 'HALF_OPEN') {
-      this.halfOpenProbeStartedAt.shift();
-      // 探测失败，重新熔断
+    if (retryAfterMs !== undefined || this.state === 'HALF_OPEN') {
       this.transitionTo('OPEN');
     } else if (this.state === 'CLOSED') {
       this.failureCount++;
@@ -194,11 +194,8 @@ export class CircuitBreaker {
    * 检查状态转换（OPEN -> HALF_OPEN）
    */
   private checkStateTransition(): void {
-    if (this.state === 'OPEN') {
-      const elapsed = Date.now() - this.lastFailureTime;
-      if (elapsed >= this.resetTimeout) {
-        this.transitionTo('HALF_OPEN');
-      }
+    if (this.state === 'OPEN' && Date.now() >= this.openUntil) {
+      this.transitionTo('HALF_OPEN');
     }
   }
 
@@ -236,6 +233,7 @@ export class CircuitBreaker {
     this.halfOpenSuccessCount = 0;
     this.halfOpenProbeStartedAt = [];
     this.lastFailureTime = 0;
+    this.openUntil = 0;
   }
 
   /**

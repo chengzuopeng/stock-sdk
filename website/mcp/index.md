@@ -46,6 +46,8 @@ CLI 与 MCP 都走**独立入口**（`stock-sdk/mcp`），与主库严格单向�
 
 server 暴露的每个 tool 对应一个 SDK 的**只读命名空间方法**（如 `quotes` / `kline` / `search`）。每个工具都是一份显式声明 —— `name`、`description`、手写 JSON Schema 的 `inputSchema`，以及把参数显式映射到 SDK 调用的 `invoke`，收进一份 manifest 作为单一事实源（SSOT），与 CLI 共用。工具概览见 [MCP 工具表](/mcp/tools)。
 
+多源工具的错误响应可在 `_meta.details.routeAttempts` 中查看各源的结果。上游返回 HTTP 响应时可见 `httpStatus`，底层传输提供错误码时可见 `networkCode`，例如 `ECONNRESET`。
+
 ## 协议版本
 
 server 维护一个**支持版本数组**，在 `initialize` 阶段与客户端协商并回退到双方都支持的版本，对应当前 MCP 规范的 stable 版本，并向后兼容上一稳定版。具体取值以实现与 MCP 规范当前版本为准。

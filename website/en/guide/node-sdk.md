@@ -71,6 +71,8 @@ console.log(sdk.getSourceHealth());
 
 `requiredFields` checks the adapter's declared fields and every returned record. Missing fields, `null`, blank strings, and non-finite numbers trigger failover. Zero is valid.
 
+The built-in A-share history adapters in the Node SDK and MCP queue requests per source within each SDK instance. Each source starts up to five requests per second and runs one at a time. Tencent shares one network retry across its pages and forward-adjustment anchor requests. Three consecutive network errors or timeouts trigger a 30-second cooldown. HTTP 429 uses `Retry-After`, with a 30-second default when the value is missing or invalid. One request probes recovery after the cooldown.
+
 Pass `{ signal: controller.signal }` to methods that accept route options to cancel a single call. Cancelled calls return an `ABORTED` error and built-in adapters stop their upstream requests.
 
 Financial and corporate data are cached by the effective source policy, including instance-level `routing.forcedSource` and per-call `source`. `FileCacheStore.clear()` and `cleanup()` remove recognized cache entries only.

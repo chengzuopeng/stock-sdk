@@ -49,6 +49,21 @@ export type {
 /** 可注入的 fetch 实现（默认走运行时全局 fetch） */
 export type FetchImpl = typeof fetch;
 
+/** @internal Controls individual HTTP attempts for a scoped adapter call. */
+export interface RequestAttemptPolicy {
+  run<T>(request: () => Promise<T>, signal?: AbortSignal): Promise<T>;
+  allowRetry(error: RequestError): boolean;
+}
+
+function parseRetryAfter(value: string | null): number | undefined {
+  const header = value?.trim();
+  if (!header) return undefined;
+  const isDelta = /^\d+$/.test(header);
+  if (!isDelta && !/^[a-z]{3}/i.test(header)) return undefined;
+  const delay = isDelta ? Number(header) * 1000 : Date.parse(header) - Date.now();
+  return Number.isFinite(delay) ? Math.max(0, delay) : undefined;
+}
+
 /** 请求生命周期事件 */
 export type RequestTraceEvent =
   | 'request'
@@ -155,6 +170,8 @@ export interface GetOptions {
   provider?: ProviderName;
   /** 单次请求重试覆盖；未传时使用 provider / client 策略。 */
   retry?: RetryOptions;
+  /** @internal Scoped request governance for built-in adapters. */
+  attemptPolicy?: RequestAttemptPolicy;
   /** 是否启用同数据源备用 host；默认 true。 */
   hostFallback?: boolean;
   /** 单次请求的自定义 fetch（优先级高于 client 级 fetchImpl） */
@@ -331,6 +348,7 @@ export class RequestClient {
       timeout: number;
       responseType: GetOptions['responseType'];
       externalSignal?: AbortSignal;
+      attemptPolicy?: RequestAttemptPolicy;
     },
     attempt: number = 0
   ): Promise<T> {
@@ -348,7 +366,10 @@ export class RequestClient {
       this.safe(() => this.hooks?.onError?.(ctx, this.toSdkError(normalized)));
       this.safe(() => this.hooks?.trace?.('error', ctx));
 
-      if (this.shouldRetry(normalized, attempt, retryOptions)) {
+      if (
+        this.shouldRetry(normalized, attempt, retryOptions) &&
+        (context.attemptPolicy?.allowRetry(normalized) ?? true)
+      ) {
         const delay = this.calculateDelay(attempt, retryOptions);
 
         if (retryOptions.onRetry) {
@@ -478,7 +499,8 @@ export class RequestClient {
       this.safe(() => this.hooks?.trace?.('response', ctx));
 
       if (!resp.ok) {
-        throw new HttpError(resp.status, resp.statusText, url, provider);
+        const retryAfterMs = resp.status === 429 ? parseRetryAfter(resp.headers.get('retry-after')) : undefined;
+        throw new HttpError(resp.status, resp.statusText, url, provider, retryAfterMs);
       }
 
       switch (responseType) {
@@ -621,15 +643,17 @@ export class RequestClient {
 
       try {
         const result = await this.executeWithRetry(
-          (attempt) =>
-            this.performRequest<T>(
+          (attempt) => {
+            const request = () => this.performRequest<T>(
               candidateUrl,
               state,
               provider,
               options.responseType,
               perCall,
               attempt
-            ),
+            );
+            return options.attemptPolicy ? options.attemptPolicy.run(request, externalSignal) : request();
+          },
           retryForHost,
           {
             provider,
@@ -637,6 +661,7 @@ export class RequestClient {
             timeout: state.policy.timeout,
             responseType: options.responseType,
             externalSignal,
+            attemptPolicy: options.attemptPolicy,
           }
         );
 
@@ -650,13 +675,12 @@ export class RequestClient {
           timeout: state.policy.timeout,
         });
         lastError = normalized;
-        // 外部取消不是上游故障：不计入 host 健康（避免单次取消把 host 打进 30s 冷却）、
-        // 不喂熔断器（避免连续取消几次就把 breaker 打开拒绝后续正常请求）。
-        const isExternalAbort = getSdkErrorCode(normalized) === 'ABORTED';
-        if (!isExternalAbort) {
+        // 本地取消和熔断拒绝不提供新的上游健康信息。
+        const code = getSdkErrorCode(normalized);
+        const recordFailure = code !== 'ABORTED' && code !== 'CIRCUIT_OPEN';
+        if (recordFailure) {
           this.fallbackManager.recordFailure(candidateUrl, normalized);
         } else {
-          // 半开期被取消的请求要释放预占的探测名额(既非成功也非失败)
           state.circuitBreaker?.releaseProbe();
         }
 
@@ -677,7 +701,7 @@ export class RequestClient {
           continue;
         }
 
-        if (!isExternalAbort) {
+        if (recordFailure) {
           state.circuitBreaker?.recordFailure();
         }
         throw this.toSdkError(normalized);

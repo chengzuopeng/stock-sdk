@@ -99,6 +99,10 @@ export interface RouteAttempt {
   skipReason?: 'unsupported_input' | 'missing_fields' | 'disabled' | 'not_in_allowlist';
   errorCode?: SdkErrorCode;
   errorMessage?: string;
+  /** HTTP response status when the upstream returned one. */
+  httpStatus?: number;
+  /** Underlying transport error code, such as ECONNRESET or ENOTFOUND. */
+  networkCode?: string;
 }
 
 /**
