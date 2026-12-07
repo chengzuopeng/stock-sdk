@@ -6,6 +6,16 @@ pageClass: changelog-page
 
 This page records the release history of Stock SDK. v2.0.0 is an **architectural leap** — without adding data sources, it reworks the symbol model, data contract, API surface, request layer, and error system, and adds a CLI / MCP and subpath exports.
 
+## v0.1.0-beta.3 (`stock-node-sdk`)
+
+> Release date pending.
+
+### Fixed
+
+- A-share historical K-lines now queue, rate-limit, and cool down requests per source to bound retries after repeated disconnects. MCP errors report each source's HTTP status and underlying network error code.
+- Fixed symbol matching across quote sources and pagination for market-wide quotes while preserving valid rows.
+- Improved SEC rate-limit isolation, Nasdaq compatibility for ETFs and special symbols, and financial statement currency detection.
+
 ## v0.1.0-beta.2 (`stock-node-sdk`)
 
 > Released: 2026-12-05

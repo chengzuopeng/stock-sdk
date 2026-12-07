@@ -1,4 +1,4 @@
-# stock-node-sdk — Node.js 增强版 API 与多源路由（v0.1.0-beta.2）
+# stock-node-sdk — Node.js 增强版 API 与多源路由（v0.1.0-beta.3）
 
 > 本文件由 `scripts/generate-llms.ts` 自动生成。`stock-node-sdk` 是 `stock-sdk` 的严格超集（含全部 94 个双端方法 + 20 个 Node 专属方法），内置能力驱动的多源自动容错（`SourceRouter`）、代理池（`ProxyPool`）、`CookieJar`/`SessionManager` 与 `FileCacheStore` 磁盘缓存。
 

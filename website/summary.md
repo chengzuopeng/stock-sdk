@@ -191,7 +191,7 @@
 ## Node 增强版（stock-node-sdk）
 
 - 包名：`stock-node-sdk`
-- 当前版本：`0.1.0-beta.2`
+- 当前版本：`0.1.0-beta.3`
 - 定位：Node.js 18.17+ 多源高可用财经数据 SDK，严格超集兼容 `stock-sdk` 全部方法，并扩展以下 Node 专属能力。
 
 | 文件 | 体积 | Gzip |

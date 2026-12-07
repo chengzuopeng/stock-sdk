@@ -5,7 +5,7 @@
 > 命名空间方法、参数与返回数据结构。**请勿手改本文件**——改 spec / types 后重新生成。
 >
 > 版本：v2.5.0 · 文档站：https://stock-sdk.linkdiary.cn · npm: `npm i stock-sdk`
-> Node.js 多源高可用增强版 `stock-node-sdk`（v0.1.0-beta.2，严格超集 + 财报/快讯/公告/股东/可转债）请另见 https://stock-sdk.linkdiary.cn/llms-node.txt
+> Node.js 多源高可用增强版 `stock-node-sdk`（v0.1.0-beta.3，严格超集 + 财报/快讯/公告/股东/可转债）请另见 https://stock-sdk.linkdiary.cn/llms-node.txt
 
 ## 这是什么
 
