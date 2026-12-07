@@ -46,6 +46,8 @@ Both the CLI and MCP live behind a **separate entry** (`stock-sdk/mcp`), strictl
 
 Each tool the server exposes maps to a **read-only namespace method** of the SDK (e.g. `quotes` / `kline` / `search`). Every tool is an explicit declaration — `name`, `description`, a hand-written JSON Schema `inputSchema`, and an `invoke` that maps args explicitly onto the SDK call — collected into a single manifest as the single source of truth (SSOT), shared with the CLI. See the [MCP tool table](/en/mcp/tools).
 
+Multi-source tool errors can include per-source results in `_meta.details.routeAttempts`. An attempt includes `httpStatus` when the upstream returns an HTTP response and `networkCode` when the transport reports a code such as `ECONNRESET`.
+
 ## Protocol version
 
 The server keeps a **supported-versions array** and negotiates during `initialize`, falling back to a version both sides support. It tracks the current MCP spec's stable version and stays backward-compatible with the previous stable one. Exact values follow the implementation and the current MCP spec.

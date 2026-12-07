@@ -9,6 +9,7 @@ import {
   type RequestClientOptions,
 } from '@stock-sdk/core/core';
 import { combineSignals } from '@stock-sdk/core/core/abort';
+import type { RequestAttemptPolicy } from '@stock-sdk/core/core/request';
 import { CookieJar } from './cookieJar';
 import { ProxyPool, type ProxyConfig } from './proxyPool';
 import { SessionManager, type SessionInitializer } from './sessionManager';
@@ -203,6 +204,7 @@ export class NodeHttpClient extends RequestClient {
   private readonly rawFetch: FetchImpl;
   private readonly routeSignal: AsyncLocalStorage<AbortSignal>;
   private readonly queryCredential: AsyncLocalStorage<QueryCredential>;
+  private readonly requestAttemptPolicy: AsyncLocalStorage<RequestAttemptPolicy>;
 
   constructor(options: NodeHttpClientOptions = {}) {
     const secUserAgent =
@@ -367,6 +369,7 @@ export class NodeHttpClient extends RequestClient {
     this.rawFetch = sessionFetch;
     this.routeSignal = new AsyncLocalStorage<AbortSignal>();
     this.queryCredential = queryCredential;
+    this.requestAttemptPolicy = new AsyncLocalStorage<RequestAttemptPolicy>();
   }
 
   /** 将路由取消信号传给本次适配器发起的所有请求。 */
@@ -374,12 +377,19 @@ export class NodeHttpClient extends RequestClient {
     return signal ? this.routeSignal.run(signal, fetcher) : fetcher();
   }
 
+  /** @internal Applies attempt-level governance to this adapter's HTTP requests. */
+  withRequestAttemptPolicy<T>(policy: RequestAttemptPolicy, fetcher: () => Promise<T>): Promise<T> {
+    return this.requestAttemptPolicy.run(policy, fetcher);
+  }
+
   override async get<T = string>(url: string, options: GetOptions = {}): Promise<T> {
     const routeSignal = this.routeSignal.getStore();
-    if (!routeSignal || routeSignal === options.signal) return super.get<T>(url, options);
-    const { signal, cleanup } = combineSignals([routeSignal, options.signal]);
+    const attemptPolicy = this.requestAttemptPolicy.getStore();
+    const requestOptions = attemptPolicy ? { ...options, attemptPolicy } : options;
+    if (!routeSignal || routeSignal === requestOptions.signal) return super.get<T>(url, requestOptions);
+    const { signal, cleanup } = combineSignals([routeSignal, requestOptions.signal]);
     try {
-      return await super.get<T>(url, { ...options, signal });
+      return await super.get<T>(url, { ...requestOptions, signal });
     } finally {
       cleanup();
     }

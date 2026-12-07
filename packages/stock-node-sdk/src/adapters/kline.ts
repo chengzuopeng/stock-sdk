@@ -21,6 +21,7 @@ import { normalizeSymbol } from '@stock-sdk/core/symbols';
 import type { SourceAdapter } from '@stock-sdk/core/router';
 import type { HKHistoryKline, USHistoryKline } from '@stock-sdk/core/types';
 import type { NodeHttpClient } from '../transport/nodeHttpClient';
+import { CnHistoryRequestGate } from '../transport/cnHistoryRequestGate';
 
 export type { HKHistoryKlineInput, USHistoryKlineInput };
 
@@ -317,7 +318,17 @@ async function fetchTencentUsHistoryKline(
 export function createNodeKlineAdapters(
   client: NodeHttpClient
 ): SourceAdapter<unknown, unknown>[] {
-  const cnAdapters = createUniversalCnKlineAdapters(client);
+  const cnAdapters = createUniversalCnKlineAdapters(client).map((adapter) => {
+    if (adapter.capability !== 'kline.cn.history') return adapter;
+    const gate = new CnHistoryRequestGate();
+    return {
+      ...adapter,
+      fetch: (input, context) => client.withRequestAttemptPolicy(
+        gate.forCall(adapter.provider === 'tencent'),
+        () => adapter.fetch(input, context)
+      ),
+    } satisfies SourceAdapter<unknown, unknown>;
+  });
 
   const hkEastmoney: SourceAdapter<HKHistoryKlineInput, HKHistoryKline[]> = {
     id: 'eastmoney:kline.hk.history',

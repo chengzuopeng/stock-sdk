@@ -317,6 +317,8 @@ import { SdkError, isSdkError, getSdkErrorCode } from 'stock-sdk/errors';
 >
 > **K 线降级**：普通 A 股历史 K 线及 5/15/30/60 分钟 K 线以东方财富为主源；遇到 `push2his` 频控断连或软限流时按腾讯、新浪顺序切换 OHLCV 备用源。不需要切换时用 `new StockSDK({ klineFallback: false })` 关闭，只请求东方财富。
 
+Node 增强版的 A 股历史 K 线在批量调用时按数据源限速和冷却，并保留复权校验。 [Node 增强版指南](https://stock-sdk.linkdiary.cn/guide/node-sdk)
+
 ---
 
 ## API 概览（命名空间）

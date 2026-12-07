@@ -42,6 +42,18 @@ export function isFallbackableError(error: unknown): boolean {
   return code !== undefined && FALLBACK_ERROR_CODES.has(code);
 }
 
+function getNetworkCode(error: unknown): string | undefined {
+  let cause = error;
+  for (let depth = 0; depth < 5 && typeof cause === 'object' && cause !== null; depth++) {
+    if (!(cause instanceof SdkError) && 'code' in cause &&
+        typeof cause.code === 'string' && /^[A-Z][A-Z0-9_]{1,63}$/.test(cause.code)) {
+      return cause.code;
+    }
+    cause = 'cause' in cause ? cause.cause : undefined;
+  }
+  return undefined;
+}
+
 function findMissingFields(row: unknown, requiredFields: readonly string[]): string[] {
   return requiredFields.filter((field) => {
     if (!row || typeof row !== 'object' || !Object.prototype.hasOwnProperty.call(row, field)) return true;
@@ -421,6 +433,10 @@ export class SourceRouter {
         const durationMs = Date.now() - attemptStart;
         const code = getSdkErrorCode(error);
         const message = error instanceof Error ? error.message : String(error);
+        const httpStatus = error instanceof SdkError ? error.status : undefined;
+        const networkCode = code === 'NETWORK_ERROR' || code === 'TIMEOUT'
+          ? getNetworkCode(error)
+          : undefined;
         attempts.push({
           provider: adapter.provider,
           adapterId: adapter.id,
@@ -428,6 +444,8 @@ export class SourceRouter {
           status: 'failed',
           errorCode: code,
           errorMessage: message,
+          ...(httpStatus !== undefined ? { httpStatus } : {}),
+          ...(networkCode !== undefined ? { networkCode } : {}),
         });
 
         if (primaryError === undefined) {
@@ -445,7 +463,7 @@ export class SourceRouter {
           throw error;
         }
 
-        this.health.recordFailure(capability, adapter.provider, code);
+        if (code !== 'CIRCUIT_OPEN') this.health.recordFailure(capability, adapter.provider, code);
       }
     }
 

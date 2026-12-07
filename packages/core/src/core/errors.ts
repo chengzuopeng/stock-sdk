@@ -64,7 +64,8 @@ export class HttpError extends SdkError {
     public readonly status: number,
     statusText: string,
     url?: string,
-    provider?: ProviderName
+    provider?: ProviderName,
+    readonly retryAfterMs?: number
   ) {
     const details = statusText ? ` ${statusText}` : '';
     const urlInfo = url ? `, url: ${url}` : '';
@@ -75,7 +76,7 @@ export class HttpError extends SdkError {
       status,
       url,
       provider,
-      details: { statusText },
+      details: { statusText, ...(retryAfterMs !== undefined ? { retryAfterMs } : {}) },
     });
     this.name = 'HttpError';
     this.statusText = statusText;

@@ -77,6 +77,8 @@ console.log(sdk.getSourceHealth());
 
 `requiredFields` 同时检查适配器声明和实际返回的每条记录。缺字段、`null`、空白字符串或非有限数值会触发切源。零值有效。
 
+Node SDK 和 MCP 的内置 A 股历史 K 线适配器在同一 SDK 实例内按源排队。每个源最多每秒发起 5 次请求，同时只运行一次请求。腾讯的分页和前复权锚点请求共享一次连接错误重试。连续三次网络错误或超时后冷却 30 秒，HTTP 429 按 `Retry-After` 冷却，缺少有效值时使用 30 秒。冷却结束后先探测一次。
+
 在支持路由选项的接口上传入 `{ signal: controller.signal }` 可取消单次调用。调用取消后返回 `ABORTED`，内置适配器会终止此次上游请求。
 
 财务和公司治理接口按生效的来源策略缓存结果，包含实例的 `routing.forcedSource` 和单次调用的 `source`。`FileCacheStore.clear()` 和 `cleanup()` 仅移除可识别的缓存条目。
