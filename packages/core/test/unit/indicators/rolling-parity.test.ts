@@ -16,8 +16,9 @@
  * SlidingWindowSum 注释的「已知边界」。
  *
  * EMA/WMA/ATR/CCI 本轮未改动(EMA 本就 O(n) 递推、WMA 权重位置相关、ATR 扫窗
- * 仅一次性种子、CCI 的 md===0 平段判定依赖逐窗求和的精确相消,见 cci.ts 注释)，
- * 仍纳入对拍作为行为锚，防后续改动悄悄破坏契约。
+ * 仅一次性种子、CCI 的平段容差依赖逐窗求和约束舍入残差,见 cci.ts 注释)，
+ * 仍纳入对拍作为行为锚，防后续改动悄悄破坏契约。CCI 仅全等窗口例外：旧实现的
+ * `md === 0` 在这些窗口上常因均值舍入残差落空而输出 ±66.667,期望值为 0。
  */
 import { describe, it, expect } from 'vitest';
 import {
@@ -565,12 +566,28 @@ describe('F36 rolling-parity：新实现 vs 旧逐窗实现逐值全等', () => 
     }
   });
 
-  it('calcCCI(本轮未改动,md===0 平段判定依赖逐窗精确相消)对拍锚', () => {
+  it('calcCCI(逐窗实现;全等窗口输出 0,其余与旧实现逐值全等)对拍锚', () => {
+    let flatWindows = 0;
     for (const data of ohlcvSets) {
+      const tp = data.map((d) =>
+        d.high === null || d.low === null || d.close === null
+          ? null
+          : (d.high + d.low + d.close) / 3
+      );
       for (const period of [5, 14, 30]) {
-        expect(calcCCI(data, { period })).toEqual(refCalcCCI(data, { period }));
+        // 全等窗口(窗口内 TP 逐根相同)期望 0；其余位置仍须与旧实现逐值全等
+        const expected = refCalcCCI(data, { period }).map((r, i) => {
+          if (r.cci === null) return r;
+          for (let j = i - period + 2; j <= i; j++) {
+            if (tp[j] !== tp[i - period + 1]) return r;
+          }
+          flatWindows++;
+          return { cci: 0 };
+        });
+        expect(calcCCI(data, { period })).toEqual(expected);
       }
     }
+    expect(flatWindows).toBeGreaterThan(0);
   });
 
   it('calcKDJ(单调队列滑动最值)对拍', () => {

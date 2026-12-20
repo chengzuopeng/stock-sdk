@@ -249,6 +249,42 @@ describe('Indicators - Momentum and Volatility', () => {
       expect(cci.length).toBe(20);
       expect(cci[10].cci).toBe(0);
     });
+
+    it('should return 0 on flat prices whose window mean is not exact', () => {
+      // 14 个 10.1 求和再除以 14 得 10.099999999999998，md 只剩舍入残差；
+      // 残差随周期增长，长周期一并覆盖
+      for (const price of [0.035, 0.3, 7.77, 10.1, 12.34, 157.31]) {
+        const data = Array.from({ length: 1100 }, () => ({
+          open: price,
+          high: price,
+          low: price,
+          close: price,
+        }));
+        for (const period of [5, 14, 20, 250, 500, 1000]) {
+          const cci = calcCCI(data, { period }).slice(period - 1);
+          expect(cci.length).toBeGreaterThan(0);
+          expect(cci.every((r) => r.cci === 0), `price ${price}, period ${period}`).toBe(true);
+        }
+      }
+    });
+
+    it('should return 0 once a moving series turns flat', () => {
+      const moving = Array.from({ length: 20 }, (_, i) => {
+        const close = 12 + Math.sin(i) * 0.4;
+        return { open: close, high: close + 0.1, low: close - 0.1, close };
+      });
+      const flat = Array.from({ length: 30 }, () => ({
+        open: 12.34,
+        high: 12.34,
+        low: 12.34,
+        close: 12.34,
+      }));
+      const cci = calcCCI([...moving, ...flat], { period: 14 });
+      // 窗口内仍有波动 bar 时照常出值
+      expect(cci[25].cci).not.toBe(0);
+      // 第 33 根起窗口全等
+      expect(cci.slice(33).every((r) => r.cci === 0)).toBe(true);
+    });
   });
 
   describe('calcATR', () => {

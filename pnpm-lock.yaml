@@ -35,6 +35,9 @@ importers:
       shiki:
         specifier: ^2.5.0
         version: 2.5.0
+      ta-lib:
+        specifier: 0.8.4
+        version: 0.8.4
       tsup:
         specifier: ^8.3.5
         version: 8.5.1(postcss@8.5.6)(tsx@4.22.4)(typescript@5.9.3)
@@ -1762,6 +1765,10 @@ packages:
   supports-color@7.2.0:
     resolution: {integrity: sha512-qpCAvRl9stuOHveKsn7HncJRvv501qIacKzQlO/+Lwxc9+0q2wLyv4Dfvt80/DPn2pqOBsJdDiogXGR9+OvwRw==}
     engines: {node: '>=8'}
+
+  ta-lib@0.8.4:
+    resolution: {integrity: sha512-PAyDeaQMaDdgJE4ljg/Y3jD/wUdaajIIR+UaMdyCW+hCl72Seae3Od+gQvQ4aO39bzXQ3/iD0Aq7b4iuhnn6Wg==}
+    engines: {node: '>=22.12.0'}
 
   tabbable@6.4.0:
     resolution: {integrity: sha512-05PUHKSNE8ou2dwIxTngl4EzcnsCDZGJ/iCLtDflR/SHB/ny14rXc+qU5P4mG9JkusiV7EivzY9Mhm55AzAvCg==}
@@ -3638,6 +3645,8 @@ snapshots:
   supports-color@7.2.0:
     dependencies:
       has-flag: 4.0.0
+
+  ta-lib@0.8.4: {}
 
   tabbable@6.4.0: {}
 
