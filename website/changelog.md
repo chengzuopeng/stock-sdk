@@ -8,7 +8,7 @@ pageClass: changelog-page
 
 ## v2.5.1（含 `stock-node-sdk v0.1.0-beta.4`）
 
-> 待发布。
+> 发布时间：2026-12-21（`stock-sdk`）。`stock-node-sdk v0.1.0-beta.4` 待发布。
 
 ### 修复
 
