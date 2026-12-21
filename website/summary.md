@@ -5,7 +5,7 @@
 ## 项目定位
 
 - 包名：`stock-sdk`
-- 当前版本：`2.5.0`
+- 当前版本：`2.5.1`
 - 定位：面向浏览器与 Node.js 的全栈股票/财经数据 SDK 家族：提供零依赖双端版 stock-sdk 与多源高可用 Node 增强版 stock-node-sdk，支持多市场行情、K 线、指标、期货、期权、财报、快讯公告与 AI / MCP 集成
 - 核心卖点：一仓双包：stock-sdk（零依赖 · 浏览器 + Node.js）& stock-node-sdk（Node 多源容错 · 财报/快讯/公告）| 完整 TypeScript 类型 | CLI & MCP
 
@@ -191,7 +191,7 @@
 ## Node 增强版（stock-node-sdk）
 
 - 包名：`stock-node-sdk`
-- 当前版本：`0.1.0-beta.3`
+- 当前版本：`0.1.0-beta.4`
 - 定位：Node.js 18.17+ 多源高可用财经数据 SDK，严格超集兼容 `stock-sdk` 全部方法，并扩展以下 Node 专属能力。
 
 | 文件 | 体积 | Gzip |

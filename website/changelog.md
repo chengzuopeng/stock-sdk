@@ -6,6 +6,14 @@ pageClass: changelog-page
 
 本页记录 Stock SDK 的版本更新历史。v2.0.0 是一次**架构跃迁**——在不扩展数据源的前提下，重做了符号模型、数据契约、API 表面、请求层与错误体系，并新增 CLI / MCP 与 subpath 导出。
 
+## v2.5.1（含 `stock-node-sdk v0.1.0-beta.4`）
+
+> 待发布。
+
+### 修复
+
+- 修复 `calcCCI` 在横盘时因浮点舍入误差返回非零值的问题。窗口内典型价格相同时，即使周期较长，CCI 也会返回 `0`。
+
 ## v0.1.0-beta.3（`stock-node-sdk`）
 
 > 发布时间：2026-12-07

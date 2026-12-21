@@ -268,6 +268,29 @@ describe('Indicators - Momentum and Volatility', () => {
       }
     });
 
+    it.each([14, 500, 1000])('ignores rounding noise in equal typical prices (period %i)', (period) => {
+      // 两种 K 线的 TP 数学上都是 10.10，浮点计算却相差一个末位。
+      const a = { open: 10.1, high: 10.1, low: 10.1, close: 10.1 };
+      const b = { ...a, high: 10.13, low: 10.07 };
+      const data = Array.from({ length: period + 1 }, (_, i) => (i % 2 ? b : a));
+      const tick = { ...a, high: 10.11, close: 10.11 };
+      const result = calcCCI([...data, tick], { period });
+      expect(result[period - 2].cci).toBeNull();
+      expect(result[period - 1].cci).toBe(0);
+      expect(result[period].cci).toBe(0);
+      expect(result[period + 1].cci).toBeGreaterThan(100);
+    });
+
+    it('keeps the relative tolerance for non-flat windows', () => {
+      const bar = (p: number) => ({ open: p, high: p, low: p, close: p });
+      // 极差大于容差，但末根 TP 恰在均值附近；高精度输出也应为 0。
+      const balanced = [9, 11, 10 + 1e-13].map(bar);
+      expect(calcCCI(balanced, { period: 3, decimals: 15 })[2].cci).toBe(0);
+      // 末根偏离均值超过容差，但整个窗口的平均绝对偏差仍在容差内。
+      const isolated = [...Array.from({ length: 13 }, () => bar(10)), bar(10 + 3e-13)];
+      expect(calcCCI(isolated, { period: 14 })[13].cci).toBe(0);
+    });
+
     it('should return 0 once a moving series turns flat', () => {
       const moving = Array.from({ length: 20 }, (_, i) => {
         const close = 12 + Math.sin(i) * 0.4;

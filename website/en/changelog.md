@@ -6,6 +6,14 @@ pageClass: changelog-page
 
 This page records the release history of Stock SDK. v2.0.0 is an **architectural leap** — without adding data sources, it reworks the symbol model, data contract, API surface, request layer, and error system, and adds a CLI / MCP and subpath exports.
 
+## v2.5.1 (with `stock-node-sdk v0.1.0-beta.4`)
+
+> Release date pending.
+
+### Fixed
+
+- Fixed a rounding error that caused `calcCCI` to return nonzero values when typical prices were flat. CCI now returns `0` for these windows, even over long periods.
+
 ## v0.1.0-beta.3 (`stock-node-sdk`)
 
 > Released: 2026-12-07

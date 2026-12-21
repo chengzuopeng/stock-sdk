@@ -134,7 +134,9 @@ const bias = calcBIAS(closes, { periods: [6, 12, 24] })
 
 ## calcCCI
 
-Commodity Channel Index. Needs OHLCV; default `period=14`.
+The Commodity Channel Index uses OHLCV data and defaults to `period=14`.
+
+The typical price is `(high + low + close) / 3`. CCI returns `0` when typical prices in the window are equal or differ only by floating-point rounding. For example, a bar with a high of `10.13`, a low of `10.07` and a close of `10.10` has the same typical price as a bar with all three prices at `10.10`. CCI returns `null` during warm-up or if any high, low or close is `null`.
 
 ```ts
 import { calcCCI } from 'stock-sdk/indicators'
