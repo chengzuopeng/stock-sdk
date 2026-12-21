@@ -36,11 +36,9 @@ export function calcCCI(
   // 1) MD 围绕每个窗口各自的均值取绝对偏差，均值逐窗变化导致 |tp_j − ma|
   //    各项随窗口整体改变，无法像 Σx/Σx² 那样增量维护 —— MD 这层 O(n×period)
   //    无论如何省不掉，整体复杂度阶不因均值 rolling 而改变。
-  // 2) 均值若改 rolling，累计的 ±1ulp 残差会破坏平段（横盘/停牌/一字板）上
-  //    `md === 0` 的精确判定：旧实现逐窗求和在全等窗口上常得 md 恰为 0 →
-  //    cci 输出 0；rolling 残差使 md 变成 ~1e-13 ≠ 0，cci 会翻成
-  //    (tp−ma)/(0.015·md) ≈ ±66.67 的纯噪声 —— 真实行情的平段上属实打实的
-  //    行为回归。收益（省一半内循环常数）配不上这个正确性代价，不改。
+  // 2) 均值若改 rolling，累计的舍入残差不再受当前窗口约束，会越出下面平段
+  //    判定的相对容差：近乎全等的窗口被判成非平段，cci 翻成 ±66.67 的纯噪声。
+  //    收益（省一半内循环常数）配不上这个正确性代价，不改。
   for (let i = 0; i < data.length; i++) {
     if (i < period - 1) {
       result.push({ cci: null });
@@ -66,16 +64,25 @@ export function calcCCI(
 
     // 计算平均绝对偏差 MD
     let mdSum = 0;
+    let flat = true;
     for (let j = i - period + 1; j <= i; j++) {
       mdSum += Math.abs(tp[j]! - ma);
+      if (tp[j] !== tp[i]) flat = false;
     }
     const md = mdSum / period;
 
     // 计算 CCI
-    if (md === 0) {
+    // 平段不能靠 `md === 0` 判定：全等窗口的均值未必恰好等于该价格（14 个 10.1
+    // 求和再除以 14 得 10.099999999999998），md 只剩舍入残差，照常相除会得到
+    // ±66.667 的噪声。窗口内 TP 逐根相同直接判平（残差随周期增长，长周期下
+    // 容差兜不住）；相对于均值的容差（与 TA-Lib 的 CCI 相同）再兜住只差舍入
+    // 误差的窗口，末项防 0.015·md 下溢为 0。
+    const dev = tp[i]! - ma;
+    const flatBand = 1e-14 * Math.abs(ma);
+    if (flat || Math.abs(dev) <= flatBand || md <= flatBand || 0.015 * md === 0) {
       result.push({ cci: 0 });
     } else {
-      const cci = (tp[i]! - ma) / (0.015 * md);
+      const cci = dev / (0.015 * md);
       result.push({ cci: round(cci, decimals) });
     }
   }
