@@ -136,6 +136,8 @@ const bias = calcBIAS(closes, { periods: [6, 12, 24] })
 
 顺势指标。需要 OHLCV，默认 `period=14`。
 
+典型价格为 `(high + low + close) / 3`。窗口内典型价格相同或仅有浮点舍入差异时，CCI 返回 `0`。例如，高、低、收分别为 `10.13、10.07、10.10` 和三者均为 `10.10` 的两根 K 线，典型价格都视为 `10.10`。窗口未满或任一高、低、收为 `null` 时，CCI 返回 `null`。
+
 ```ts
 import { calcCCI } from 'stock-sdk/indicators'
 

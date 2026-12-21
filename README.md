@@ -285,6 +285,8 @@ import { MemoryCacheStore, cacheThrough } from 'stock-sdk/cache';
 import { SdkError, isSdkError, getSdkErrorCode } from 'stock-sdk/errors';
 ```
 
+[`calcCCI`](https://stock-sdk.linkdiary.cn/api/indicators#calccci) 在完整窗口内的典型价格仅有浮点舍入差异时返回 `0`，数据不足或窗口内缺少高、低、收任一价格时返回 `null`。
+
 ---
 
 ## 市场支持矩阵
