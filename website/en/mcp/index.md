@@ -26,6 +26,12 @@ stock-sdk mcp
 
 The server talks to the client over **stdio** (standard input/output) and listens on no network port. For per-client configuration, see [MCP Installation](/en/mcp/installation).
 
+## Closing standard input
+
+When stdin ends, the server waits up to 30 seconds for pending requests to write their replies. Once all requests finish or the timeout expires, it calls `onClose` once and ignores late replies. Use `startMcpServer({ shutdownTimeoutMs: 5000 })` to set a five-second wait.
+
+The timeout leaves the host process running. Use `onClose` to cancel unfinished custom tools and release their timers and connections. The server logs cleanup errors to stderr.
+
 ## Design highlights
 
 ### Zero-dependency, hand-written protocol

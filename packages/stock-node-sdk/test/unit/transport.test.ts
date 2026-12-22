@@ -9,6 +9,64 @@ import { NodeHttpClient } from '../../src/transport/nodeHttpClient';
 import { FileCacheStore } from '../../src/storage/fileCacheStore';
 
 describe('CookieJar', () => {
+  it('拒绝多级公共后缀和私有托管后缀，允许同一租户的子域共享', () => {
+    const jar = new CookieJar();
+    jar.setCookie('https://a.co.nz/', 'a', '1', { domain: 'co.nz' });
+    jar.setCookie('https://a.github.io/', 'b', '2', { domain: 'github.io' });
+    jar.setCookie('https://api.a.github.io/', 'c', '3', { domain: 'a.github.io' });
+    expect(jar.size).toBe(1);
+    expect(jar.getCookieHeader('https://web.a.github.io/')).toBe('c=3');
+    expect(jar.getCookieHeader('https://b.github.io/')).toBeUndefined();
+  });
+
+  it('HTTP 不得覆盖、删除或遮蔽有效 Secure Cookie，独立路径仍可写入', () => {
+    const jar = new CookieJar();
+    const url = 'https://api.example.test/app/detail';
+    const plain = 'http://api.example.test/app/detail';
+    jar.setCookie(url, 'sid', 'original', { domain: 'example.test', path: '/app', secure: true });
+    jar.setFromResponse(plain, [
+      'sid=changed; Domain=example.test; Path=/app',
+      'sid=; Domain=example.test; Path=/app; Max-Age=0',
+      'sid=child; Path=/app/detail',
+      'sid=parent; Path=/',
+      'sid=other; Path=/apple',
+    ]);
+    expect(jar.getCookieHeader(url)).toBe('sid=original');
+    expect(jar.getCookieHeader(plain)).toBeUndefined();
+    expect(jar.getCookieHeader('http://api.example.test/apple')).toBe('sid=other');
+    jar.setFromResponse(url, ['sid=; Domain=example.test; Path=/app; Max-Age=0']);
+    expect(jar.getCookieHeader(url)).toBeUndefined();
+  });
+
+  it('Secure Cookie 过期后可重新写入普通 Cookie', () => {
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(1000);
+    try {
+      const jar = new CookieJar();
+      jar.setCookie('https://example.test/', 'a', '1', { secure: true, maxAgeSeconds: 0.5 });
+      clock.mockReturnValue(1500);
+      jar.setCookie('http://example.test/', 'a', '2');
+      expect(jar.getCookieHeader('http://example.test/')).toBe('a=2');
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it('手动设置支持正负小数秒，响应头 Max-Age 仍严格按整数处理', () => {
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(1000);
+    try {
+      const jar = new CookieJar();
+      const url = 'https://example.test/';
+      jar.setCookie(url, 'a', '1', 0.5);
+      jar.setCookie(url, 'b', '2', { maxAgeSeconds: 0.5 });
+      jar.setCookie(url, 'c', '3', { maxAgeSeconds: -0.5 });
+      jar.setFromResponse(url, ['d=4; Max-Age=0.5']);
+      expect(jar.getCookieHeader(url, 1499)).toBe('a=1; b=2; d=4');
+      expect(jar.getCookieHeader(url, 1500)).toBe('d=4');
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   it('解析 Set-Cookie，按域名/路径匹配并自动淘汰过期条目', () => {
     const jar = new CookieJar();
     jar.setFromResponse('https://stock.xueqiu.com/v5/stock/quote.json', [
@@ -26,9 +84,105 @@ describe('CookieJar', () => {
     jar.clear('xueqiu.com');
     expect(jar.size).toBe(0);
   });
+
+  it('拒绝跨站 Domain 投毒、公共后缀通配与非法 IP Domain', () => {
+    const jar = new CookieJar();
+    // 跨站与后缀欺骗一律拒绝
+    jar.setFromResponse('https://evil.com/', [
+      'sid=poison; Domain=xueqiu.com; Path=/',
+      'sec=poison; Domain=.sec.gov; Path=/',
+    ]);
+    jar.setFromResponse('https://notxueqiu.com/', [
+      'sid=spoof; Domain=xueqiu.com; Path=/',
+    ]);
+    // 单标签顶级域与二级公共后缀一律拒绝
+    jar.setFromResponse('https://www.cninfo.com.cn/new/', [
+      'a=1; Domain=com.cn; Path=/',
+      'b=2; Domain=.cn; Path=/',
+    ]);
+    jar.setFromResponse('https://api.eastmoney.com/', [
+      'c=3; Domain=com; Path=/',
+    ]);
+    // IP 地址主机不得通配后缀
+    jar.setFromResponse('https://127.0.0.1/', [
+      'ip=bad; Domain=0.1; Path=/',
+      'ip_ok=1; Path=/',
+    ]);
+
+    expect(jar.getCookieHeader('https://xueqiu.com/')).toBeUndefined();
+    expect(jar.getCookieHeader('https://data.sec.gov/')).toBeUndefined();
+    expect(jar.getCookieHeader('https://www.cninfo.com.cn/')).toBeUndefined();
+    expect(jar.getCookieHeader('https://api.eastmoney.com/')).toBeUndefined();
+    expect(jar.getCookieHeader('https://127.0.0.1/')).toBe('ip_ok=1');
+    expect(jar.size).toBe(1);
+  });
+
+  it('强制执行 Secure 属性（仅 HTTPS 写入与发送）并忽略空 Max-Age', () => {
+    const jar = new CookieJar();
+    // 非 HTTPS 响应不得写入 Secure Cookie
+    jar.setFromResponse('http://www.cninfo.com.cn/', [
+      'insecure_set=1; Secure; Path=/',
+    ]);
+    expect(jar.getCookieHeader('https://www.cninfo.com.cn/')).toBeUndefined();
+
+    // HTTPS 下写入的 Secure Cookie 不会向 HTTP 明文发送
+    jar.setFromResponse('https://www.cninfo.com.cn/', [
+      'secret=top; Domain=.cninfo.com.cn; Path=/; Secure',
+      'plain=ok; Domain=.cninfo.com.cn; Path=/; Max-Age=',
+    ]);
+    jar.setCookie('https://www.cninfo.com.cn/', 'manual_sec', 'v2', {
+      domain: '.cninfo.com.cn',
+      secure: true,
+    });
+
+    expect(jar.getCookieHeader('https://www.cninfo.com.cn/api')).toBe(
+      'secret=top; plain=ok; manual_sec=v2'
+    );
+    expect(jar.getCookieHeader('http://www.cninfo.com.cn/api')).toBe('plain=ok');
+  });
 });
 
 describe('SessionManager & NodeHttpClient', () => {
+  it('按预热、首次响应和重试各自的最终 URL 存储 Cookie', async () => {
+    const original = 'https://api.example.test/';
+    function response(url: string, cookie: string, status = 200): Response {
+      return Object.defineProperty(new Response('{}', {
+        status, headers: { 'Set-Cookie': cookie },
+      }), 'url', { value: url });
+    }
+    let calls = 0;
+    let warmups = 0;
+    const client = new NodeHttpClient({
+      fetchImpl: async (input) => {
+        if (String(input).endsWith('/warmup')) return response('https://login.test/', 'warm=ok; Secure');
+        if (++calls === 1) return response('https://first.test/', 'first=ok', 401);
+        if (calls === 2) return response('https://retry.test/', 'retry=ok; Secure');
+        if (calls === 3) return response('http://plain.test/', 'rejected=1; Secure');
+        return new Response('{}', { headers: { 'Set-Cookie': 'fallback=ok' } });
+      },
+      sessions: [{
+        domain: 'api.example.test',
+        init: async (jar, fetchImpl) => {
+          await fetchImpl(original + 'warmup');
+          jar.setCookie(original, 'session', String(++warmups));
+        },
+      }],
+    });
+    try {
+      for (const path of ['retry', 'downgrade', 'fallback']) {
+        await client.get(original + path, { responseType: 'json', hostFallback: false });
+      }
+      const jar = client.cookieJar;
+      expect(jar.getCookieHeader(original)).toBe('session=2; fallback=ok');
+      expect(jar.getCookieHeader('https://login.test/')).toBe('warm=ok');
+      expect(jar.getCookieHeader('https://first.test/')).toBe('first=ok');
+      expect(jar.getCookieHeader('https://retry.test/')).toBe('retry=ok');
+      expect(jar.getCookieHeader('https://plain.test/')).toBeUndefined();
+    } finally {
+      await client.close();
+    }
+  });
+
   it('并发预热会话去重，自动附带 Referer / Cookie，并在 401 时刷新重放', async () => {
     let initCalls = 0;
     let apiCalls = 0;

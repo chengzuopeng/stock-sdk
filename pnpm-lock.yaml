@@ -68,6 +68,9 @@ importers:
       '@stock-sdk/core':
         specifier: workspace:*
         version: link:../core
+      tldts:
+        specifier: 7.0.19
+        version: 7.0.19
 
   packages/stock-sdk:
     devDependencies:

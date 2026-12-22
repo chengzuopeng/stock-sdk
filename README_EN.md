@@ -284,6 +284,8 @@ import { MemoryCacheStore, cacheThrough } from 'stock-sdk/cache';
 import { SdkError, isSdkError, getSdkErrorCode } from 'stock-sdk/errors';
 ```
 
+[`calcRSI`](https://stock-sdk.linkdiary.cn/en/api/indicators#calcrsi) returns a neutral `50` after a flat warm-up. A missing close and the next bar both yield `null`.
+
 [`calcCCI`](https://stock-sdk.linkdiary.cn/en/api/indicators#calccci) returns `0` when typical prices in a full window differ only by floating-point rounding. It returns `null` during warm-up or if any high, low or close is missing.
 
 ---

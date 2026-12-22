@@ -1,6 +1,6 @@
-import { http, HttpResponse } from 'msw';
+import { http, HttpResponse, type JsonBodyType } from 'msw';
 
-const json = (body: unknown) => HttpResponse.json(body);
+const json = (body: JsonBodyType) => HttpResponse.json(body);
 const text = (body: string) =>
   new HttpResponse(body, { headers: { 'Content-Type': 'text/plain' } });
 

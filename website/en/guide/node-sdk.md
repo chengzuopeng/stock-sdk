@@ -49,6 +49,21 @@ const notices = await sdk.news.announcements({ symbol: '600519', keyword: 'åˆ†çº
 await sdk.close();
 ```
 
+## Cookies and redirects
+
+`NodeHttpClient` stores cookies against the final response URL, including session warm-up and retries. Omitting `domain` restricts a cookie to the current host. An explicit domain must match that host and cannot span a public or private hosting suffix. The Node build bundles the public suffix data from `tldts` for offline checks.
+
+```ts
+import { CookieJar } from 'stock-node-sdk'
+
+const jar = new CookieJar()
+jar.setCookie('https://api.example.com/', 'theme', 'dark', {
+  secure: true, path: '/', maxAgeSeconds: 0.5,
+})
+```
+
+`secure: true` requires HTTPS for both setting and sending a cookie. HTTP responses cannot overwrite, delete or shadow a Secure cookie with the same name and overlapping scope. Manual lifetimes accept fractional seconds. The `Max-Age` response attribute accepts only integer seconds.
+
 ## Routing Trace & Escape Hatches
 
 ```ts

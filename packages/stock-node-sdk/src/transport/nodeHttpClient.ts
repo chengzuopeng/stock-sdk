@@ -83,8 +83,8 @@ const DEFAULT_HOST_HEADERS: ReadonlyArray<{
   {
     match: (h) => h.endsWith('cninfo.com.cn'),
     headers: {
-      Referer: 'http://www.cninfo.com.cn/new/commonUrl/pageOfSearch?url=disclosure/list/search',
-      Origin: 'http://www.cninfo.com.cn',
+      Referer: 'https://www.cninfo.com.cn/new/commonUrl/pageOfSearch?url=disclosure/list/search',
+      Origin: 'https://www.cninfo.com.cn',
       'User-Agent': DEFAULT_NODE_UA,
     },
   },
@@ -153,6 +153,13 @@ function getDefaultHostHeaders(url: string, secUserAgent: string): Record<string
     // 忽略非法 URL
   }
   return { 'User-Agent': DEFAULT_NODE_UA };
+}
+
+function storeResponseCookies(jar: CookieJar, response: Response, requestUrl: string): void {
+  // 自动跳转后 Set-Cookie 属于最终响应。自定义 fetch 构造的 Response 可能没有 URL。
+  if (response.redirected && !response.url) return;
+  const cookies = extractSetCookies(response.headers);
+  if (cookies.length > 0) jar.setFromResponse(response.url || requestUrl, cookies);
 }
 
 function extractSetCookies(headers: Headers): string[] {
@@ -249,10 +256,7 @@ export class NodeHttpClient extends RequestClient {
       }
       try {
         const resp = await baseFetch(input, nextInit as RequestInit);
-        const setCookies = extractSetCookies(resp.headers);
-        if (setCookies.length > 0) {
-          cookieJar.setFromResponse(targetUrl, setCookies);
-        }
+        storeResponseCookies(cookieJar, resp, targetUrl);
         return resp;
       } catch (err) {
         if (proxyChoice?.url) {
@@ -313,10 +317,7 @@ export class NodeHttpClient extends RequestClient {
 
       try {
         const resp = await baseFetch(target, first.reqInit);
-        const setCookies = extractSetCookies(resp.headers);
-        if (setCookies.length > 0) {
-          cookieJar.setFromResponse(url, setCookies);
-        }
+        storeResponseCookies(cookieJar, resp, url);
 
         // 若命中 401/403 且该站点配置了自动会话预热器，自动强刷会话重放一次
         if (resp.status === 401 || resp.status === 403) {
@@ -329,10 +330,7 @@ export class NodeHttpClient extends RequestClient {
             const retry = buildInit();
             activeProxyUrl = retry.proxyUrl;
             const retryResp = await baseFetch(target, retry.reqInit);
-            const retryCookies = extractSetCookies(retryResp.headers);
-            if (retryCookies.length > 0) {
-              cookieJar.setFromResponse(url, retryCookies);
-            }
+            storeResponseCookies(cookieJar, retryResp, url);
             return retryResp;
           }
         }

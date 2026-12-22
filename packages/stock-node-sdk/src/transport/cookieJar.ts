@@ -1,3 +1,6 @@
+import { isIP } from 'node:net';
+import { getDomain } from 'tldts';
+
 /**
  * 轻量级内存 CookieJar（Node 端会话托管）。
  *
@@ -10,8 +13,24 @@ export interface StoredCookie {
   path: string;
   expiresAt?: number;
   hostOnly: boolean;
+  secure?: boolean;
 }
 
+function isIpAddress(host: string): boolean {
+  return isIP(host) !== 0 || host.startsWith('[');
+}
+
+function pathMatches(path: string, scope: string): boolean {
+  return path === scope || path.startsWith(scope.endsWith('/') ? scope : `${scope}/`);
+}
+
+function domainMatches(host: string, domain: string): boolean {
+  if (host === domain) return true;
+  if (isIpAddress(host)) return false;
+  return host.endsWith(`.${domain}`);
+}
+
+/** 按最终响应 URL 保存会话，隔离公共后缀并保护 Secure Cookie。 */
 export class CookieJar {
   private readonly store = new Map<string, StoredCookie>();
 
@@ -29,7 +48,6 @@ export class CookieJar {
     } catch {
       return;
     }
-    const defaultHost = parsedUrl.hostname.toLowerCase();
 
     for (const raw of setCookieHeaders) {
       const parts = raw
@@ -43,10 +61,10 @@ export class CookieJar {
 
       const name = parts[0].slice(0, eqIdx).trim();
       const value = parts[0].slice(eqIdx + 1).trim();
-      let domain = defaultHost;
-      let hostOnly = true;
+      let rawDomainAttr: string | undefined;
       let cookiePath = '/';
       let expiresAt: number | undefined;
+      let secure = false;
 
       for (let i = 1; i < parts.length; i++) {
         const attr = parts[i];
@@ -55,29 +73,72 @@ export class CookieJar {
         const attrVal = idx >= 0 ? attr.slice(idx + 1).trim() : '';
 
         if (attrName === 'domain' && attrVal) {
-          domain = attrVal.replace(/^\./, '').toLowerCase();
-          hostOnly = false;
+          rawDomainAttr = attrVal;
         } else if (attrName === 'path' && attrVal) {
           cookiePath = attrVal;
         } else if (attrName === 'max-age') {
-          const sec = Number(attrVal);
-          if (Number.isFinite(sec)) {
-            expiresAt = Date.now() + sec * 1000;
+          if (/^-?\d+$/.test(attrVal)) {
+            const sec = Number(attrVal);
+            if (Number.isFinite(sec)) {
+              expiresAt = Date.now() + sec * 1000;
+            }
           }
         } else if (attrName === 'expires' && expiresAt === undefined) {
           const ts = Date.parse(attrVal);
           if (Number.isFinite(ts)) {
             expiresAt = ts;
           }
+        } else if (attrName === 'secure') {
+          secure = true;
         }
       }
 
-      const key = this.keyOf(domain, cookiePath, name);
-      if (expiresAt !== undefined && expiresAt <= Date.now()) {
-        this.store.delete(key);
+      this.storeCookie(parsedUrl, name, value, rawDomainAttr, cookiePath, secure, expiresAt);
+    }
+  }
+
+  private storeCookie(
+    url: URL,
+    name: string,
+    value: string,
+    rawDomain: string | undefined,
+    path: string,
+    secure: boolean,
+    expiresAt?: number
+  ): void {
+    const https = url.protocol === 'https:';
+    if (!https && (secure || url.protocol !== 'http:')) return;
+    const host = url.hostname.toLowerCase().replace(/\.+$/, '');
+    let domain = host;
+    let hostOnly = true;
+    if (rawDomain) {
+      const candidate = rawDomain.replace(/^\./, '').toLowerCase();
+      if (!candidate || candidate.endsWith('.') || !domainMatches(host, candidate)) return;
+      // PSL 包含私有托管后缀。IP 或公共后缀仅允许写入当前主机。
+      if (isIpAddress(host) || !getDomain(candidate, { allowPrivateDomains: true, extractHostname: false })) {
+        if (candidate !== host) return;
       } else {
-        this.store.set(key, { name, value, domain, path: cookiePath, expiresAt, hostOnly });
+        domain = candidate;
+        hostOnly = false;
       }
+    }
+
+    const now = Date.now();
+    if (!https) {
+      // 删除也必须经过同一检查。Jar 发送时按名称去重，因此还要防止父路径遮蔽。
+      for (const existing of this.store.values()) {
+        if (!existing.secure || existing.name !== name) continue;
+        if (existing.expiresAt !== undefined && existing.expiresAt <= now) continue;
+        if (!domainMatches(domain, existing.domain) && !domainMatches(existing.domain, domain)) continue;
+        if (pathMatches(path, existing.path) || pathMatches(existing.path, path)) return;
+      }
+    }
+
+    const key = this.keyOf(domain, path, name);
+    if (expiresAt !== undefined && expiresAt <= now) {
+      this.store.delete(key);
+    } else {
+      this.store.set(key, { name, value, domain, path, expiresAt, hostOnly, secure });
     }
   }
 
@@ -88,14 +149,20 @@ export class CookieJar {
     url: string,
     name: string,
     value: string,
-    options?: number | { maxAgeSeconds?: number; domain?: string; path?: string }
+    options?: number | { maxAgeSeconds?: number; domain?: string; path?: string; secure?: boolean }
   ): void {
     const opts = typeof options === 'number' ? { maxAgeSeconds: options } : (options ?? {});
-    const attrs: string[] = [`${name}=${value}`];
-    if (opts.domain) attrs.push(`Domain=${opts.domain}`);
-    if (opts.path) attrs.push(`Path=${opts.path}`);
-    if (opts.maxAgeSeconds !== undefined) attrs.push(`Max-Age=${opts.maxAgeSeconds}`);
-    this.setFromResponse(url, [attrs.join('; ')]);
+    let parsed: URL;
+    try {
+      parsed = new URL(url);
+    } catch {
+      return;
+    }
+    if (!name || /[;=\r\n]/.test(name) || /[;\r\n]/.test(value)) return;
+    // 手动 API 接受小数秒，HTTP Max-Age 的整数语法只适用于响应头。
+    const ttl = opts.maxAgeSeconds;
+    const expiresAt = ttl !== undefined && Number.isFinite(ttl) ? Date.now() + ttl * 1000 : undefined;
+    this.storeCookie(parsed, name, value, opts.domain, opts.path || '/', !!opts.secure, expiresAt);
   }
 
   /**
@@ -108,30 +175,32 @@ export class CookieJar {
     } catch {
       return undefined;
     }
-    const host = parsedUrl.hostname.toLowerCase();
+    const host = parsedUrl.hostname.toLowerCase().replace(/\.+$/, '');
+    const isSecureReq = parsedUrl.protocol === 'https:';
+    if (!isSecureReq && parsedUrl.protocol !== 'http:') return undefined;
     const reqPath = parsedUrl.pathname || '/';
-    const matched = new Map<string, string>();
+    const matched = new Map<string, StoredCookie>();
 
     for (const [key, cookie] of this.store.entries()) {
       if (cookie.expiresAt !== undefined && cookie.expiresAt <= now) {
         this.store.delete(key);
         continue;
       }
+      if (cookie.secure && !isSecureReq) {
+        continue;
+      }
       const domainOk = cookie.hostOnly
         ? host === cookie.domain
-        : host === cookie.domain || host.endsWith(`.${cookie.domain}`);
+        : domainMatches(host, cookie.domain);
       if (!domainOk) continue;
 
-      const pathOk =
-        reqPath === cookie.path ||
-        reqPath.startsWith(cookie.path.endsWith('/') ? cookie.path : `${cookie.path}/`);
-      if (!pathOk) continue;
-
-      matched.set(cookie.name, cookie.value);
+      if (!pathMatches(reqPath, cookie.path)) continue;
+      if (!cookie.secure && matched.get(cookie.name)?.secure) continue;
+      matched.set(cookie.name, cookie);
     }
 
     if (matched.size === 0) return undefined;
-    return [...matched.entries()].map(([k, v]) => `${k}=${v}`).join('; ');
+    return [...matched.values()].map(({ name, value }) => `${name}=${value}`).join('; ');
   }
 
   /**

@@ -103,6 +103,10 @@ const kdj = calcKDJ(klines, { period: 9 })
 
 相对强弱指标，多周期。结果键形如 `rsi6`、`rsi12`、`rsi24`，默认 `periods=[6, 12, 24]`。
 
+周期为 N 时，需要连续 N + 1 个有效收盘价才能算出首个 RSI。初始价格全平时返回 `50`。出现趋势后转为横盘，Wilder 平滑会保留历史涨跌的影响，直到平均涨幅与平均跌幅之和小于双精度最小正规数，RSI 才回到 `50`。
+
+遇到 `null`、`NaN` 或无穷值时，该根和下一根 K 线的涨跌无法计算，RSI 返回 `null`。初始化前需重新累计连续涨跌，初始化后则暂停递推，直到重新获得两个相邻的有效收盘价。
+
 ```ts
 import { calcRSI } from 'stock-sdk/indicators'
 

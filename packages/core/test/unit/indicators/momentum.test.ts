@@ -106,6 +106,45 @@ describe('Indicators - Momentum and Volatility', () => {
       // index 3：avgGain=(1+2)/2=1.5, avgLoss=(0.5+0)/2=0.25, RS=6 → 85.71
       expect(rsi[3].rsi2!).toBeCloseTo(85.71, 2);
     });
+
+    it('returns 50 on flat prices instead of 100 and does not trigger false overbought signals', () => {
+      const flat = Array.from({ length: 15 }, () => 10);
+      const rsi = calcRSI(flat, { periods: [6] });
+      for (let i = 0; i < 6; i++) {
+        expect(rsi[i].rsi6).toBeNull();
+      }
+      for (let i = 6; i < 15; i++) {
+        expect(rsi[i].rsi6).toBe(50);
+      }
+    });
+
+    it('returns all null on all-null input and invalid periods', () => {
+      const allNull = Array.from({ length: 12 }, () => null);
+      const rsi = calcRSI(allNull, { periods: [6] });
+      expect(rsi.every((r) => r.rsi6 === null)).toBe(true);
+
+      const prices = Array.from({ length: 12 }, (_, i) => 100 + i);
+      const invalid = calcRSI(prices, { periods: [0, -2, 1.5, Number.NaN] });
+      expect(invalid.every((r) => Object.values(r).every((v) => v === null))).toBe(true);
+    });
+
+    it('skips leading nulls to match trimmed input and does not corrupt Wilder state on mid-series null/NaN', () => {
+      const clean = [10, 12, 11, 13, 12, 14];
+      const withLeading = [null, null, ...clean];
+      const cleanRsi = calcRSI(clean, { periods: [2] });
+      const leadingRsi = calcRSI(withLeading, { periods: [2] });
+      expect(leadingRsi.slice(0, 2).every((r) => r.rsi2 === null)).toBe(true);
+      expect(leadingRsi.slice(2)).toEqual(cleanRsi);
+
+      const withMidGap: (number | null)[] = [10, 12, 11, 13, null, 14, 15, Number.NaN, 16, 17];
+      const gapRsi = calcRSI(withMidGap, { periods: [2] });
+      expect(gapRsi[4].rsi2).toBeNull();
+      expect(gapRsi[5].rsi2).toBeNull();
+      expect(gapRsi[6].rsi2).toBe(90.909);
+      expect(gapRsi[7].rsi2).toBeNull();
+      expect(gapRsi[8].rsi2).toBeNull();
+      expect(gapRsi[9].rsi2).toBe(94.737);
+    });
   });
 
   describe('calcDMI', () => {

@@ -26,8 +26,8 @@ import type { NodeHttpClient } from '../transport/nodeHttpClient';
 const EM_FAST_NEWS_URL = 'https://np-listapi.eastmoney.com/comm/web/getFastNewsList';
 const SINA_724_URL = 'https://zhibo.sina.com.cn/api/zhibo/feed';
 const EM_ANNOUNCEMENT_URL = 'https://np-anotice-stock.eastmoney.com/api/security/ann';
-const CNINFO_ANNOUNCEMENT_URL = 'http://www.cninfo.com.cn/new/hisAnnouncement/query';
-const CNINFO_STOCK_LIST_URL = 'http://www.cninfo.com.cn/new/data/szse_stock.json';
+const CNINFO_ANNOUNCEMENT_URL = 'https://www.cninfo.com.cn/new/hisAnnouncement/query';
+const CNINFO_STOCK_LIST_URL = 'https://www.cninfo.com.cn/new/data/szse_stock.json';
 const HKEX_PREFIX_URL = 'https://www1.hkexnews.hk/search/prefix.do';
 const HKEX_SEARCH_URL = 'https://www1.hkexnews.hk/search/titleSearchServlet.do';
 
@@ -347,8 +347,8 @@ async function fetchCninfoAnnouncements(
       responseType: 'json',
       provider: 'cninfo',
       headers: {
-        Referer: 'http://www.cninfo.com.cn/new/commonUrl/pageOfSearch?url=disclosure/list/search',
-        Origin: 'http://www.cninfo.com.cn',
+        Referer: 'https://www.cninfo.com.cn/new/commonUrl/pageOfSearch?url=disclosure/list/search',
+        Origin: 'https://www.cninfo.com.cn',
       },
     }
   );
