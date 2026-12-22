@@ -579,6 +579,47 @@ describe('startMcpServer · stdin 关闭等待在途请求', () => {
     vi.restoreAllMocks();
   });
 
+  it('超时只清理一次，迟到的结果不会再写入 stdout', async () => {
+    const write = vi.spyOn(process.stdout, 'write').mockReturnValue(true);
+    const log = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+    const onClose = vi.fn();
+    let finish!: () => void;
+    const pending = new Promise<void>((resolve) => { finish = resolve; });
+    startMcpServer({
+      shutdownTimeoutMs: 20,
+      onClose,
+      allTools: [{
+        name: 'pending',
+        tier: 'core',
+        description: 'pending',
+        inputSchema: { type: 'object', properties: {} },
+        invoke: () => pending,
+      }],
+    });
+    process.stdin.emit('data', '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"pending"}}\n');
+    process.stdin.emit('end');
+    process.stdin.emit('end');
+    expect(onClose).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('shutdown timeout: 1 pending'));
+    finish();
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    expect(write).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['sync', 'async'])('关闭钩子 %s 异常只写 stderr', async (mode) => {
+    const log = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+    const onClose = vi.fn(() => {
+      if (mode === 'sync') throw new Error('cleanup failed');
+      return Promise.reject(new Error('cleanup failed'));
+    });
+    startMcpServer({ onClose });
+    process.stdin.emit('end');
+    await vi.waitFor(() => expect(log).toHaveBeenCalledWith(expect.stringContaining('cleanup failed')));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('stdin 提前触发 end 时等待在途 tools/call 完成并写出响应后再调用 onClose', async () => {
     const events: string[] = [];
     const writes: string[] = [];

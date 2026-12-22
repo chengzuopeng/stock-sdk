@@ -263,6 +263,8 @@ export interface McpServerOptions {
   serverLabel?: string;
   /** 可选覆盖 MCP initialize 返回的 serverInfo（如 stock-node-sdk 独立名称与版本号） */
   serverInfo?: { name: string; version: string };
+  /** stdin 结束后等待在途请求的上限（毫秒，默认 30 秒），超时后调用 onClose。 */
+  shutdownTimeoutMs?: number;
   /** stdin 关闭退出时的资源释放回调（如关闭代理连接池） */
   onClose?: () => Promise<void> | void;
 }
@@ -346,27 +348,43 @@ export function startMcpServer(options: McpServerOptions = {}): void {
   }
 
   const inFlight = new Set<Promise<void>>();
+  let closing = false;
+  let closed = false;
   createLineReader((line) => {
-    const task = handleLine(line).finally(() => {
-      inFlight.delete(task);
-    });
+    if (closing) return;
+    const task = handleLine(line).catch((error: unknown) => {
+      logStderr(`[${label} mcp] response failed`, String(error));
+    }).finally(() => inFlight.delete(task));
     inFlight.add(task);
   });
 
-  // stdin 关闭（MCP client 断开或管道半关闭）→ 等待全部在途请求完成并写出响应后，
-  // 再释放底层连接池并让 event loop 自然退出（避免提前销毁代理池中断在途请求）
-  let closing = false;
-  process.stdin.on('end', () => {
-    if (closing) return;
+  process.stdin.once('end', () => {
     closing = true;
-    logStderr(`[${label} mcp] stdin closed, exiting`);
-    void (async () => {
-      while (inFlight.size > 0) {
-        await Promise.allSettled([...inFlight]);
-      }
-      await Promise.resolve(options.onClose?.()).catch(() => {});
-    })();
+    void shutdown().catch((error: unknown) => {
+      logStderr(`[${label} mcp] shutdown failed`, String(error));
+    });
   });
+
+  async function shutdown(): Promise<void> {
+    const ms = options.shutdownTimeoutMs;
+    const timeout = ms !== undefined && Number.isInteger(ms) && ms >= 0 && ms <= MAX_TIMEOUT_MS
+      ? ms : 30_000;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      if (inFlight.size) {
+        // 保留定时器引用：只有 pending Promise 时，Node 也必须等到清理回调执行。
+        await Promise.race([
+          Promise.allSettled(inFlight),
+          new Promise<void>((resolve) => { timer = setTimeout(resolve, timeout); }),
+        ]);
+        if (inFlight.size) logStderr(`[${label} mcp] shutdown timeout: ${inFlight.size} pending`);
+      }
+    } finally {
+      clearTimeout(timer);
+      closed = true;
+      await options.onClose?.();
+    }
+  }
 
   async function handleLine(line: string): Promise<void> {
     let msg: unknown;
@@ -378,11 +396,11 @@ export function startMcpServer(options: McpServerOptions = {}): void {
     }
     try {
       const res = await dispatchMessage(msg, ctx);
-      if (res) writeMessage(res);
+      if (!closed && res) writeMessage(res);
     } catch (e) {
       logStderr(`[${label} mcp] internal error:`, (e as Error)?.message ?? String(e));
       const id = requestId(msg);
-      if (id !== null) {
+      if (!closed && id !== null) {
         writeMessage({
           jsonrpc: '2.0',
           id,

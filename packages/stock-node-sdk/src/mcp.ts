@@ -35,8 +35,11 @@ export function startMcpServer(options: NodeMcpServerOptions = {}): void {
     serverLabel: 'stock-node-sdk',
     serverInfo: options.serverInfo ?? NODE_SERVER_INFO,
     onClose: async () => {
-      await sdkInstance.close();
-      await options.onClose?.();
+      try {
+        await sdkInstance.close();
+      } finally {
+        await options.onClose?.();
+      }
     },
   });
 }
