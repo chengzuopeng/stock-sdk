@@ -43,7 +43,7 @@ export default defineConfig({
       },
     },
   },
-  noExternal: [/^@stock-sdk\/core(\/.*)?$/],
+  noExternal: [/^@stock-sdk\/core(\/.*)?$/, 'tldts', 'tldts-core'],
   external: ['undici'],
   splitting: true,
   sourcemap: false,

@@ -426,8 +426,8 @@ describe('StockNodeSDK 多源自动容错与统一 Schema 归一化', () => {
     let started!: () => void;
     const requestStarted = new Promise<void>((resolve) => { started = resolve; });
     const networkAborted = vi.fn();
-    const fetchImpl = vi.fn(async (url: string, init?: RequestInit) => {
-      const requestUrl = new URL(url);
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const requestUrl = new URL(typeof input === 'string' || input instanceof URL ? input : input.url);
       expect(requestUrl.hostname).toBe('np-anotice-stock.eastmoney.com');
       const symbol = requestUrl.searchParams.get('stock_list');
       if (symbol === '600519') {

@@ -50,6 +50,21 @@ const notices = await sdk.news.announcements({ symbol: '600519', keyword: '分�
 await sdk.close();
 ```
 
+## Cookie 与重定向
+
+`NodeHttpClient` 按最终响应 URL 保存 Cookie，包括会话预热和重试。省略 `domain` 时仅限当前主机。指定域必须匹配当前主机，不能跨公共后缀或私有托管后缀共享。Node 包在构建时内联 `tldts` 的公共后缀数据，运行时无需联网查询。
+
+```ts
+import { CookieJar } from 'stock-node-sdk'
+
+const jar = new CookieJar()
+jar.setCookie('https://api.example.com/', 'theme', 'dark', {
+  secure: true, path: '/', maxAgeSeconds: 0.5,
+})
+```
+
+`secure: true` 仅允许通过 HTTPS 设置和发送。HTTP 响应无法覆盖、删除或遮蔽作用域重叠的同名 Secure Cookie。手动设置的有效期可用小数秒，响应头的 `Max-Age` 只接受整数秒。
+
 ## 能力驱动的多源路由与溯源
 
 默认情况下你无需关心底层数据源；当你需要审计命中源、验证是否降级或锁定特定源时，可使用 `withMeta()` 与 `RouteOptions`：

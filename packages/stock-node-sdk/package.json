@@ -106,7 +106,8 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "dist"
+    "dist",
+    "THIRD_PARTY_NOTICES.txt"
   ],
   "sideEffects": false,
   "keywords": [
@@ -146,7 +147,8 @@
     "undici": "^6.29.1"
   },
   "devDependencies": {
-    "@stock-sdk/core": "workspace:*"
+    "@stock-sdk/core": "workspace:*",
+    "tldts": "7.0.19"
   },
   "publishConfig": {
     "registry": "https://registry.npmjs.org/",
