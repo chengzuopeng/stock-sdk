@@ -349,3 +349,15 @@ describe('TA-Lib reference: CCI on flat prices', () => {
     }
   });
 });
+
+describe('TA-Lib reference: RSI on flat prices', () => {
+  it.each(FLAT_PRICES)('is 50 on an all-flat series at %s', (price) => {
+    const closes = Array.from({ length: 40 }, () => price);
+    for (const period of [6, 14]) {
+      const ref = rsi(closes, { timePeriod: period });
+      const actual = column(calcRSI(closes, { periods: [period] }), (r) => r[`rsi${period}`]);
+      expectSeries(`RSI(${period})`, actual, aligned(ref, ref.values, closes.length), HALF_UNIT + 1e-7);
+      expect(actual.slice(period).every((v) => v === 50)).toBe(true);
+    }
+  });
+});

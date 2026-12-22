@@ -2,6 +2,10 @@ import { RSIOptions, RSIResult } from './types';
 import { round } from './round';
 
 
+function isValidPrice(value: number | null | undefined): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
 /**
  * 计算 RSI 指标
  */
@@ -11,13 +15,15 @@ export function calcRSI(
 ): RSIResult[] {
   const { periods = [6, 12, 24], decimals } = options;
 
-  // 计算涨跌幅
+  // 计算涨跌幅（过滤 null 与非有限值，避免 NaN 永久污染 Wilder 递推）
   const changes: (number | null)[] = [null];
   for (let i = 1; i < closes.length; i++) {
-    if (closes[i] === null || closes[i - 1] === null) {
+    const cur = closes[i];
+    const prev = closes[i - 1];
+    if (!isValidPrice(cur) || !isValidPrice(prev)) {
       changes.push(null);
     } else {
-      changes.push(closes[i]! - closes[i - 1]!);
+      changes.push(cur - prev);
     }
   }
 
@@ -25,39 +31,58 @@ export function calcRSI(
   const rsiArrays: { [key: string]: (number | null)[] } = {};
 
   for (const period of periods) {
+    const validPeriod = Number.isInteger(period) && period >= 1;
     const rsi: (number | null)[] = [];
+    let seeded = false;
+    let seedGain = 0;
+    let seedLoss = 0;
+    let validCount = 0;
     let avgGain = 0;
     let avgLoss = 0;
 
     for (let i = 0; i < closes.length; i++) {
-      if (i < period) {
+      if (!validPeriod) {
         rsi.push(null);
-        if (changes[i] !== null) {
-          if (changes[i]! > 0) avgGain += changes[i]!;
-          else avgLoss += Math.abs(changes[i]!);
-        }
         continue;
       }
 
-      if (i === period) {
-        // 把第 period 根的涨跌并入种子窗口（changes[1..period]），与 Wilder 定义一致。
-        // 原实现只累加了 changes[1..period-1] 就除以 period，导致首个 RSI 用错窗口
-        // （例如 closes=[10,12,11,13],period=2 时首值应为 66.67，旧逻辑算成 100）。
-        if (changes[i] !== null) {
-          if (changes[i]! > 0) avgGain += changes[i]!;
-          else avgLoss += Math.abs(changes[i]!);
+      const change = changes[i];
+      if (!seeded) {
+        if (change === null) {
+          seedGain = 0;
+          seedLoss = 0;
+          validCount = 0;
+          rsi.push(null);
+          continue;
         }
-        avgGain = avgGain / period;
-        avgLoss = avgLoss / period;
+        if (change > 0) seedGain += change;
+        else seedLoss += Math.abs(change);
+        validCount++;
+        if (validCount < period) {
+          rsi.push(null);
+          continue;
+        }
+        // 把第 period 根有效涨跌并入种子窗口（changes[1..period]），与 Wilder / TA-Lib 一致
+        seeded = true;
+        avgGain = seedGain / period;
+        avgLoss = seedLoss / period;
       } else {
-        const change = changes[i] ?? 0;
+        if (change === null) {
+          // 缺失价/涨跌的 bar 输出 null，不把缺失当作 0 涨跌衰减 Wilder 状态
+          rsi.push(null);
+          continue;
+        }
         const gain = change > 0 ? change : 0;
         const loss = change < 0 ? Math.abs(change) : 0;
         avgGain = (avgGain * (period - 1) + gain) / period;
         avgLoss = (avgLoss * (period - 1) + loss) / period;
       }
 
-      if (avgLoss === 0) {
+      if (avgGain === 0 && avgLoss === 0) {
+        // 全平无涨跌（含极长平盘下溢到 0）返回中性 50，与 TA-Lib 一致，
+        // 避免误报 100 触发虚假超买信号
+        rsi.push(50);
+      } else if (avgLoss === 0) {
         rsi.push(100);
       } else if (avgGain === 0) {
         rsi.push(0);

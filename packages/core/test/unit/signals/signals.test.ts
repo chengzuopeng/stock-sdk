@@ -3,7 +3,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { calcSignals } from '../../../src/signals';
-import type { KlineWithIndicators } from '../../../src/indicators';
+import { addIndicators, type KlineWithIndicators } from '../../../src/indicators';
 import type { HistoryKline } from '../../../src/types';
 
 type K = KlineWithIndicators<HistoryKline>;
@@ -114,5 +114,17 @@ describe('calcSignals — timestamp 一致性约定', () => {
       k(null, { ma: { ma5: 11, ma20: 10 } }), // 本应金叉，但 timestamp null → 跳过
     ];
     expect(calcSignals(klines, { ma: { fast: 5, slow: 20 } })).toHaveLength(0);
+  });
+
+  it('flat and all-null close series do not emit false rsi_overbought signals', () => {
+    const flatBars = Array.from({ length: 15 }, (_, i) =>
+      k(i + 1, { open: 10, high: 10, low: 10, close: 10 })
+    );
+    const flatWithRsi = addIndicators(flatBars, { rsi: { periods: [6] } });
+    expect(calcSignals(flatWithRsi, { rsi: { period: 6 } })).toEqual([]);
+
+    const nullBars = Array.from({ length: 15 }, (_, i) => k(i + 1, {}));
+    const nullWithRsi = addIndicators(nullBars, { rsi: { periods: [6] } });
+    expect(calcSignals(nullWithRsi, { rsi: { period: 6 } })).toEqual([]);
   });
 });
