@@ -103,6 +103,10 @@ const kdj = calcKDJ(klines, { period: 9 })
 
 Relative Strength Index, multi-period. Result keys look like `rsi6`, `rsi12`, `rsi24`; default `periods=[6, 12, 24]`.
 
+A period of N requires N + 1 consecutive valid closes. A flat initial series yields `50`. When a trend turns flat, Wilder smoothing retains the earlier gains and losses. RSI returns to `50` once their smoothed sum falls below the smallest normal double.
+
+A `null`, `NaN` or infinite close makes the change unavailable for that bar and the next. Both yield `null`. A gap restarts warm-up. After warm-up, RSI keeps its previous state and resumes when two adjacent closes are valid again.
+
 ```ts
 import { calcRSI } from 'stock-sdk/indicators'
 

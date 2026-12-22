@@ -140,12 +140,10 @@ describe('Indicators - Momentum and Volatility', () => {
       const gapRsi = calcRSI(withMidGap, { periods: [2] });
       expect(gapRsi[4].rsi2).toBeNull();
       expect(gapRsi[5].rsi2).toBeNull();
-      expect(gapRsi[6].rsi2).not.toBeNull();
-      expect(Number.isFinite(gapRsi[6].rsi2!)).toBe(true);
+      expect(gapRsi[6].rsi2).toBe(90.909);
       expect(gapRsi[7].rsi2).toBeNull();
       expect(gapRsi[8].rsi2).toBeNull();
-      expect(gapRsi[9].rsi2).not.toBeNull();
-      expect(Number.isFinite(gapRsi[9].rsi2!)).toBe(true);
+      expect(gapRsi[9].rsi2).toBe(94.737);
     });
   });
 

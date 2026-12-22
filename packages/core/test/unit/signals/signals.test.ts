@@ -115,6 +115,17 @@ describe('calcSignals — timestamp 一致性约定', () => {
     ];
     expect(calcSignals(klines, { ma: { fast: 5, slow: 20 } })).toHaveLength(0);
   });
+});
+
+describe('calcSignals — RSI 平盘与缺失价格', () => {
+  it('stops reporting overbought after a prolonged flat run', () => {
+    const bars = Array.from({ length: 4007 }, (_, i) => k(i + 1, { close: 10 + Math.min(6, i) }));
+    const rows = addIndicators(bars, { rsi: { periods: [6] } });
+    const signals = calcSignals(rows, { rsi: { period: 6 } });
+    expect(signals[0].type).toBe('rsi_overbought');
+    expect(rows[4006].rsi?.rsi6).toBe(50);
+    expect(signals[signals.length - 1].index).toBeLessThan(4006);
+  });
 
   it('flat and all-null close series do not emit false rsi_overbought signals', () => {
     const flatBars = Array.from({ length: 15 }, (_, i) =>

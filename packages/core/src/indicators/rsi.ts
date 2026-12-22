@@ -1,6 +1,8 @@
 import { RSIOptions, RSIResult } from './types';
 import { round } from './round';
 
+// TA-Lib 以最小正规双精度数为界。非正规数在 Wilder 递推中可能因舍入不再衰减。
+const MIN_NORMAL = 2 ** -1022;
 
 function isValidPrice(value: number | null | undefined): value is number {
   return typeof value === 'number' && Number.isFinite(value);
@@ -78,9 +80,7 @@ export function calcRSI(
         avgLoss = (avgLoss * (period - 1) + loss) / period;
       }
 
-      if (avgGain === 0 && avgLoss === 0) {
-        // 全平无涨跌（含极长平盘下溢到 0）返回中性 50，与 TA-Lib 一致，
-        // 避免误报 100 触发虚假超买信号
+      if (avgGain + avgLoss < MIN_NORMAL) {
         rsi.push(50);
       } else if (avgLoss === 0) {
         rsi.push(100);
