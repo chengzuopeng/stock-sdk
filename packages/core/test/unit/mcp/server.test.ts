@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import { server } from '../../mocks/server';
-import { dispatchMessage, type DispatchContext } from '../../../src/mcp/server';
+import { dispatchMessage, startMcpServer, type DispatchContext } from '../../../src/mcp/server';
 import { resolveTierFilter } from '../../../src/mcp/types';
 import { MAX_ARRAY_ITEMS } from '../../../src/mcp/result';
 import { listTools } from '../../../src/mcp/tools';
@@ -554,5 +554,92 @@ describe('MCP 基金历史输出窗口', () => {
     expect(res.isError).toBe(true);
     expect(res.content[0].text).toContain('INVALID_ARGUMENT');
     expect(onRequest).not.toHaveBeenCalled();
+  });
+});
+
+describe('startMcpServer · stdin 关闭等待在途请求', () => {
+  const originalStdinData = process.stdin.listeners('data');
+  const originalStdinEnd = process.stdin.listeners('end');
+  const originalStdinError = process.stdin.listeners('error');
+  const originalStdoutError = process.stdout.listeners('error');
+
+  afterEach(() => {
+    for (const fn of process.stdin.listeners('data')) {
+      if (!originalStdinData.includes(fn)) process.stdin.off('data', fn as (...args: unknown[]) => void);
+    }
+    for (const fn of process.stdin.listeners('end')) {
+      if (!originalStdinEnd.includes(fn)) process.stdin.off('end', fn as (...args: unknown[]) => void);
+    }
+    for (const fn of process.stdin.listeners('error')) {
+      if (!originalStdinError.includes(fn)) process.stdin.off('error', fn as (...args: unknown[]) => void);
+    }
+    for (const fn of process.stdout.listeners('error')) {
+      if (!originalStdoutError.includes(fn)) process.stdout.off('error', fn as (...args: unknown[]) => void);
+    }
+    vi.restoreAllMocks();
+  });
+
+  it('stdin 提前触发 end 时等待在途 tools/call 完成并写出响应后再调用 onClose', async () => {
+    const events: string[] = [];
+    const writes: string[] = [];
+    vi.spyOn(process.stdout, 'write').mockImplementation(((chunk: string) => {
+      writes.push(String(chunk));
+      events.push('stdout-written');
+      return true;
+    }) as never);
+    vi.spyOn(process.stderr, 'write').mockImplementation((() => true) as never);
+
+    let resolveTool!: (value: unknown) => void;
+    const toolStarted = new Promise<void>((resolve) => {
+      const slowTool = {
+        name: 'slow_test_tool',
+        description: 'slow tool for shutdown test',
+        tier: 'core' as const,
+        inputSchema: { type: 'object' as const, properties: {}, additionalProperties: false },
+        invoke: () => {
+          events.push('tool-started');
+          resolve();
+          return new Promise((done) => {
+            resolveTool = done;
+          });
+        },
+      };
+
+      const onClose = vi.fn(() => {
+        events.push('onClose');
+      });
+
+      startMcpServer({
+        tools: 'full',
+        prompts: [],
+        allTools: [slowTool],
+        onClose,
+      });
+
+      // 模拟管道半关闭：请求行与 stdin EOF 紧邻到达
+      process.stdin.emit(
+        'data',
+        '{"jsonrpc":"2.0","id":99,"method":"tools/call","params":{"name":"slow_test_tool","arguments":{}}}\n'
+      );
+      process.stdin.emit('end');
+    });
+
+    await toolStarted;
+    // 冲刷一轮微任务：在途工具未完成前，绝不能触发 onClose
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(events).toEqual(['tool-started']);
+
+    // 完成异步工具，等待响应写出与 onClose 触发
+    resolveTool({ ok: true });
+    await vi.waitFor(() => {
+      expect(events).toContain('onClose');
+    });
+
+    expect(events).toEqual(['tool-started', 'stdout-written', 'onClose']);
+    const reply = JSON.parse(writes[0]) as { id: number; result: CallResult };
+    expect(reply.id).toBe(99);
+    expect(reply.result.isError).toBeFalsy();
+    expect(JSON.parse(reply.result.content[0].text)).toEqual({ ok: true });
   });
 });

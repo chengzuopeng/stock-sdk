@@ -345,15 +345,27 @@ export function startMcpServer(options: McpServerOptions = {}): void {
     );
   }
 
+  const inFlight = new Set<Promise<void>>();
   createLineReader((line) => {
-    void handleLine(line);
+    const task = handleLine(line).finally(() => {
+      inFlight.delete(task);
+    });
+    inFlight.add(task);
   });
 
-  // stdin 关闭（MCP client 断开）→ 释放底层连接池并让 event loop 自然退出
-  // （不强制 process.exit，避免截断未 flush 的响应 / 未完成的请求）
+  // stdin 关闭（MCP client 断开或管道半关闭）→ 等待全部在途请求完成并写出响应后，
+  // 再释放底层连接池并让 event loop 自然退出（避免提前销毁代理池中断在途请求）
+  let closing = false;
   process.stdin.on('end', () => {
+    if (closing) return;
+    closing = true;
     logStderr(`[${label} mcp] stdin closed, exiting`);
-    void Promise.resolve(options.onClose?.()).catch(() => {});
+    void (async () => {
+      while (inFlight.size > 0) {
+        await Promise.allSettled([...inFlight]);
+      }
+      await Promise.resolve(options.onClose?.()).catch(() => {});
+    })();
   });
 
   async function handleLine(line: string): Promise<void> {
