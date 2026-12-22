@@ -326,10 +326,10 @@ describe('StockNodeSDK 多源自动容错与统一 Schema 归一化', () => {
           },
         })
       ),
-      http.get('http://www.cninfo.com.cn/new/data/szse_stock.json', () =>
+      http.get('https://www.cninfo.com.cn/new/data/szse_stock.json', () =>
         HttpResponse.json({ stockList: [{ code: '600519', orgId: 'gssh0600519' }] })
       ),
-      http.post('http://www.cninfo.com.cn/new/hisAnnouncement/query', async ({ request }) => {
+      http.post('https://www.cninfo.com.cn/new/hisAnnouncement/query', async ({ request }) => {
         const body = new URLSearchParams(await request.text());
         expect(body.get('stock')).toBe('600519,gssh0600519');
         expect(body.get('searchkey')).toBe('分红');
@@ -402,10 +402,10 @@ describe('StockNodeSDK 多源自动容错与统一 Schema 归一化', () => {
           },
         })
       ),
-      http.get('http://www.cninfo.com.cn/new/data/szse_stock.json', () =>
+      http.get('https://www.cninfo.com.cn/new/data/szse_stock.json', () =>
         new HttpResponse(null, { status: 503 })
       ),
-      http.post('http://www.cninfo.com.cn/new/hisAnnouncement/query', cninfo)
+      http.post('https://www.cninfo.com.cn/new/hisAnnouncement/query', cninfo)
     );
     const sdk = new StockNodeSDK({ retry: { maxRetries: 0 } });
     await expect(sdk.news.announcements()).resolves.toMatchObject([{ code: '000001' }]);
@@ -867,12 +867,12 @@ describe('StockNodeSDK 多源自动容错与统一 Schema 归一化', () => {
     const bjMidnightEpoch = Date.parse('2026-03-31T00:00:00+08:00');
     let capturedForm = '';
     server.use(
-      http.get('http://www.cninfo.com.cn/new/data/szse_stock.json', () =>
+      http.get('https://www.cninfo.com.cn/new/data/szse_stock.json', () =>
         HttpResponse.json({
           stockList: [{ code: '600519', orgId: 'gssh0600519' }],
         })
       ),
-      http.post('http://www.cninfo.com.cn/new/hisAnnouncement/query', async ({ request }) => {
+      http.post('https://www.cninfo.com.cn/new/hisAnnouncement/query', async ({ request }) => {
         capturedForm = await request.text();
         return HttpResponse.json({
           announcements: [

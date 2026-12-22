@@ -26,6 +26,62 @@ describe('CookieJar', () => {
     jar.clear('xueqiu.com');
     expect(jar.size).toBe(0);
   });
+
+  it('拒绝跨站 Domain 投毒、公共后缀通配与非法 IP Domain', () => {
+    const jar = new CookieJar();
+    // 跨站与后缀欺骗一律拒绝
+    jar.setFromResponse('https://evil.com/', [
+      'sid=poison; Domain=xueqiu.com; Path=/',
+      'sec=poison; Domain=.sec.gov; Path=/',
+    ]);
+    jar.setFromResponse('https://notxueqiu.com/', [
+      'sid=spoof; Domain=xueqiu.com; Path=/',
+    ]);
+    // 单标签顶级域与二级公共后缀一律拒绝
+    jar.setFromResponse('https://www.cninfo.com.cn/new/', [
+      'a=1; Domain=com.cn; Path=/',
+      'b=2; Domain=.cn; Path=/',
+    ]);
+    jar.setFromResponse('https://api.eastmoney.com/', [
+      'c=3; Domain=com; Path=/',
+    ]);
+    // IP 地址主机不得通配后缀
+    jar.setFromResponse('https://127.0.0.1/', [
+      'ip=bad; Domain=0.1; Path=/',
+      'ip_ok=1; Path=/',
+    ]);
+
+    expect(jar.getCookieHeader('https://xueqiu.com/')).toBeUndefined();
+    expect(jar.getCookieHeader('https://data.sec.gov/')).toBeUndefined();
+    expect(jar.getCookieHeader('https://www.cninfo.com.cn/')).toBeUndefined();
+    expect(jar.getCookieHeader('https://api.eastmoney.com/')).toBeUndefined();
+    expect(jar.getCookieHeader('https://127.0.0.1/')).toBe('ip_ok=1');
+    expect(jar.size).toBe(1);
+  });
+
+  it('强制执行 Secure 属性（仅 HTTPS 写入与发送）并忽略空 Max-Age', () => {
+    const jar = new CookieJar();
+    // 非 HTTPS 响应不得写入 Secure Cookie
+    jar.setFromResponse('http://www.cninfo.com.cn/', [
+      'insecure_set=1; Secure; Path=/',
+    ]);
+    expect(jar.getCookieHeader('https://www.cninfo.com.cn/')).toBeUndefined();
+
+    // HTTPS 下写入的 Secure Cookie 不会向 HTTP 明文发送
+    jar.setFromResponse('https://www.cninfo.com.cn/', [
+      'secret=top; Domain=.cninfo.com.cn; Path=/; Secure',
+      'plain=ok; Domain=.cninfo.com.cn; Path=/; Max-Age=',
+    ]);
+    jar.setCookie('https://www.cninfo.com.cn/', 'manual_sec', 'v2', {
+      domain: '.cninfo.com.cn',
+      secure: true,
+    });
+
+    expect(jar.getCookieHeader('https://www.cninfo.com.cn/api')).toBe(
+      'secret=top; plain=ok; manual_sec=v2'
+    );
+    expect(jar.getCookieHeader('http://www.cninfo.com.cn/api')).toBe('plain=ok');
+  });
 });
 
 describe('SessionManager & NodeHttpClient', () => {

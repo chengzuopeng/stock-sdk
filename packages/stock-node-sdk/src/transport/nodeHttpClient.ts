@@ -83,8 +83,8 @@ const DEFAULT_HOST_HEADERS: ReadonlyArray<{
   {
     match: (h) => h.endsWith('cninfo.com.cn'),
     headers: {
-      Referer: 'http://www.cninfo.com.cn/new/commonUrl/pageOfSearch?url=disclosure/list/search',
-      Origin: 'http://www.cninfo.com.cn',
+      Referer: 'https://www.cninfo.com.cn/new/commonUrl/pageOfSearch?url=disclosure/list/search',
+      Origin: 'https://www.cninfo.com.cn',
       'User-Agent': DEFAULT_NODE_UA,
     },
   },
