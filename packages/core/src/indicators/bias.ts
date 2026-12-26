@@ -1,5 +1,5 @@
 import { BIASOptions, BIASResult } from './types';
-import { calcSMA } from './ma';
+import { rawSMA } from './ma';
 import { round } from './round';
 
 
@@ -21,7 +21,7 @@ export function calcBIAS(
   const biasArrays: { [key: string]: (number | null)[] } = {};
 
   for (const period of periods) {
-    const ma = calcSMA(closes, period, decimals);
+    const ma = rawSMA(closes, period);
     const bias: (number | null)[] = [];
 
     for (let i = 0; i < closes.length; i++) {

@@ -1,5 +1,5 @@
 import { MACDOptions, MACDResult } from './types';
-import { calcEMA } from './ma';
+import { rawEMA } from './ma';
 import { round } from './round';
 
 
@@ -12,9 +12,9 @@ export function calcMACD(
 ): MACDResult[] {
   const { short = 12, long = 26, signal = 9, decimals } = options;
 
-  // 计算短期和长期 EMA
-  const emaShort = calcEMA(closes, short, decimals);
-  const emaLong = calcEMA(closes, long, decimals);
+  // 计算短期和长期 EMA（中间值不舍入，否则低价标的的 DIF 会被舍入误差淹没）
+  const emaShort = rawEMA(closes, short);
+  const emaLong = rawEMA(closes, long);
 
   // 计算 DIF
   const dif: (number | null)[] = closes.map((_, i) => {
@@ -23,12 +23,12 @@ export function calcMACD(
   });
 
   // 计算 DEA (DIF 的 EMA)
-  const dea = calcEMA(dif, signal, decimals);
+  const dea = rawEMA(dif, signal);
 
   // 计算 MACD 柱状图
   return closes.map((_, i) => ({
     dif: dif[i] !== null ? round(dif[i]!, decimals) : null,
-    dea: dea[i],
+    dea: dea[i] !== null ? round(dea[i]!, decimals) : null,
     macd:
       dif[i] !== null && dea[i] !== null
         ? round((dif[i]! - dea[i]!) * 2, decimals)
