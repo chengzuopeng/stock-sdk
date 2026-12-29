@@ -68,6 +68,8 @@ const ma = calcMA(closes, { periods: [5, 10, 20], type: 'sma' })
 
 ## calcMACD
 
+`decimals` 只控制输出精度。计算柱值时先将未舍入的 DIF 与 DEA 相减再乘以 2，因此用显示的两条线重算可能与返回的柱值有差异。
+
 指数平滑异同移动平均，输出快线 `dif`、慢线 `dea` 与柱 `macd`。默认 `short=12, long=26, signal=9`。
 
 ```ts
@@ -126,6 +128,8 @@ const wr = calcWR(klines, { periods: [6, 10] })
 ```
 
 ## calcBIAS
+
+计算时使用未舍入的均价。窗口不完整、含缺失值或均价为零时返回 `null`。真实的非零均价即使显示为零也能参与计算。
 
 乖离率，多周期。结果键形如 `bias6`、`bias12`、`bias24`，默认 `periods=[6, 12, 24]`。
 

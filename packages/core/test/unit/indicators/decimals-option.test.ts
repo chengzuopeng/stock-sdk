@@ -82,7 +82,10 @@ describe('indicator decimals option', () => {
     );
     const expectRounded = (actual: number | null, precise: number | null) => {
       if (precise === null) expect(actual).toBeNull();
-      else expect(Math.abs(actual! - precise)).toBeLessThanOrEqual(0.0005 + 1e-9);
+      else {
+        expect(actual).not.toBeNull();
+        expect(Math.abs(actual! - precise)).toBeLessThanOrEqual(0.0005 + 1e-9);
+      }
     };
 
     const macd = calcMACD(lowPrice);
