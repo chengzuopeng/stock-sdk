@@ -219,6 +219,7 @@ export class StockSDK {
           minuteKline: b.getIndustryMinuteKline.bind(b),
         },
         concept: {
+          byStock: b.getStockConcepts.bind(b),
           list: b.getConceptList.bind(b),
           spot: b.getConceptSpot.bind(b),
           constituents: b.getConceptConstituents.bind(b),

@@ -79,6 +79,41 @@ describe('board.byStock / board.concept.byStock — 东财 F10', () => {
     expect(rows.map(r => r.boardName)).toEqual([name]);
   });
 
+  it('NEW_BOARD_CODE 缺失时补全短代码，缺失排名和理由为 null', async () => {
+    const { board } = setup(() => page([{ ...blockchain, NEW_BOARD_CODE: null, BOARD_RANK: null, SELECTED_BOARD_REASON: null }]));
+    expect(await board.getStockConcepts(['000001'])).toEqual([{
+      code: '000001', conceptCode: 'BK0830', name: '区块链', rank: null,
+      reason: null, isPrecise: true, source: 'eastmoney',
+    }]);
+  });
+
+  it('用精准标记而非理由筛选，并发跨方法按股共享请求，返回副本', async () => {
+    const { board, requests } = setup(() => page([bank, blockchain, wine, west]));
+    const [boards, concepts] = await Promise.all([
+      board.getStockBoards(['000001', '600519']),
+      board.getStockConcepts(['sh600519']),
+    ]);
+    expect(concepts).toEqual([{
+      code: '600519', conceptCode: 'BK0590', name: '西部大开发', rank: 37,
+      isPrecise: true, reason: west.SELECTED_BOARD_REASON, source: 'eastmoney',
+    }]);
+    boards[1].boardName = 'changed';
+    concepts[0].name = 'changed';
+    const again = await board.getStockConcepts(['600519', '000001']);
+    expect(again.map(r => r.name)).toEqual(['西部大开发', '区块链']);
+    expect(requests).toHaveLength(1);
+  });
+
+  it('顺序批查仅补充未缓存代码，清空缓存触发重新查询', async () => {
+    const { board, requests, client } = setup(q => page(q.get('filter')?.includes('600519') ? [west] : [bank]));
+    await board.getStockBoards(['000001']);
+    await board.getStockConcepts(['000001', '600519']);
+    expect(requests[1].get('filter')).toBe('(SECUCODE="600519.SH")');
+    clearClientScopedCaches(client);
+    await board.getStockBoards(['000001']);
+    expect(requests).toHaveLength(3);
+  });
+
   it('不同实例缓存隔离，30 分钟到期', async () => {
     const { board, requests } = setup(() => page([bank]));
     const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now());
@@ -149,7 +184,9 @@ describe('board.byStock / board.concept.byStock — 东财 F10', () => {
   it('空数组不请求，非法枚举或错误标的在发请求前报错', async () => {
     const { board, client, requests } = setup(() => page([bank]));
     expect(await board.getStockBoards([])).toEqual([]);
+    expect(await board.getStockConcepts([])).toEqual([]);
     await expect(board.getStockBoards(['000001'], { type: 'bad' as never })).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
+    await expect(board.getStockConcepts(['000001'], { conceptSource: 'bad' as never })).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
     await expect(board.getStockBoards(['000001', 'sh000001'])).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
     await expect(fetchStockBoardDetails(client, ['x'])).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' });
     expect(requests).toHaveLength(0);

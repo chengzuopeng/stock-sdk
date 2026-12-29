@@ -14,6 +14,8 @@ import type {
   ConceptBoardMinuteKline,
   StockBoard,
   StockBoardOptions,
+  StockConcept,
+  StockConceptOptions,
 } from '../types';
 import {
   asyncPool, chunkArray, getClientScopedCache, HttpError, InvalidArgumentError,
@@ -85,6 +87,23 @@ export class BoardService extends BaseService {
       }
       return { ...board };
     }).filter((board) => type === 'all' || board.type === type);
+  }
+
+  /** 按股票查询概念及入选理由，默认东财精准概念，同花顺需显式指定。 */
+  async getStockConcepts(codes: string[], options: StockConceptOptions = {}): Promise<StockConcept[]> {
+    const source = options.conceptSource ?? 'eastmoney';
+    const symbols = stockSymbols(codes);
+    if (source !== 'eastmoney') throw new InvalidArgumentError('conceptSource 必须是 eastmoney 或 ths');
+    const rows = await this.stockDetails(symbols);
+    return rows.filter(({ board }) => board.isPrecise === true).map(({ board, reason }) => ({
+      code: board.code,
+      conceptCode: board.boardCode,
+      name: board.boardName,
+      reason,
+      rank: board.rank,
+      isPrecise: true,
+      source: 'eastmoney',
+    }));
   }
 
   private conceptDirectory() {
