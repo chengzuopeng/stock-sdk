@@ -210,6 +210,7 @@ export class StockSDK {
     return this.memoNs('board', () => {
       const b = this.boardService;
       return {
+        byStock: b.getStockBoards.bind(b),
         industry: {
           list: b.getIndustryList.bind(b),
           spot: b.getIndustrySpot.bind(b),

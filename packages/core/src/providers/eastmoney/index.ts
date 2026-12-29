@@ -4,6 +4,7 @@
 
 // 证券资料
 export { fetchEastmoneyF10, fetchEastmoneyReport } from './f10';
+export { fetchStockBoardDetails, type StockBoardDetail } from './stockBoard';
 
 // A 股 K 线
 export {
