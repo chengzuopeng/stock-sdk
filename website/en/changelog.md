@@ -6,6 +6,12 @@ pageClass: changelog-page
 
 This page records the release history of Stock SDK. v2.0.0 is an **architectural leap** — without adding data sources, it reworks the symbol model, data contract, API surface, request layer, and error system, and adds a CLI / MCP and subpath exports.
 
+## Unreleased
+
+### Fixed
+
+- MACD and BIAS now round only the final values, reducing errors for low-priced instruments. BIAS returns `null` for zero means. MACD crosses preserve the direction before rounding when using SDK indicator objects directly. Historical values, crossover dates and backtest results may change.
+
 ## v2.5.1 (with `stock-node-sdk v0.1.0-beta.4`)
 
 > Released: 2026-12-21 (`stock-sdk`). `stock-node-sdk v0.1.0-beta.4` is pending.

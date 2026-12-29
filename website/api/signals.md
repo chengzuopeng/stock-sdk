@@ -20,6 +20,8 @@ import { calcSignals } from 'stock-sdk/signals'
 
 > 重要：信号侧的周期必须与指标侧实际算出的键一致。例如要识别 5/20 MA 金叉，`addIndicators` 必须算了 `ma5` 与 `ma20`；RSI 同理（信号默认读 `rsi6`）。周期不匹配会抛 `InvalidArgumentError`（而非静默返回空数组）。
 
+**MACD 精度**　直接传入 SDK 计算的指标对象时，交叉判断保留舍入前的方向。经过 JSON 序列化或手工重建后，只能比较现有的 `dif`、`dea`，两者相等时再看柱值 `macd` 的正负。如果三者都不足以判断方向，交叉日期可能变化。跨进程回测建议先计算信号再序列化，或从原始收盘价重新计算指标。
+
 ## 信号类型
 
 `SignalType` 共 14 种，覆盖六类形态：

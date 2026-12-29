@@ -1,7 +1,21 @@
 import { BIASOptions, BIASResult } from './types';
-import { calcSMA } from './ma';
+import { rawSMA } from './ma';
 import { round } from './round';
 
+const ZERO_TOLERANCE = 1e-14;
+
+// 只复核可能被滑窗进出项的浮点残差淹没的均值。用当前窗口的绝对值之和
+// 判断正负抵消，不能用固定价格阈值，否则真实的低价也会被判零。
+function recheckMean(closes: (number | null)[], end: number, period: number): number {
+  let sum = 0;
+  let magnitude = 0;
+  for (let j = end - period + 1; j <= end; j++) {
+    const price = closes[j]!;
+    sum += price;
+    magnitude += Math.abs(price);
+  }
+  return Math.abs(sum) <= ZERO_TOLERANCE * magnitude ? 0 : sum / period;
+}
 
 /**
  * 计算乖离率 BIAS
@@ -21,16 +35,24 @@ export function calcBIAS(
   const biasArrays: { [key: string]: (number | null)[] } = {};
 
   for (const period of periods) {
-    const ma = calcSMA(closes, period, decimals);
+    const ma = rawSMA(closes, period);
     const bias: (number | null)[] = [];
 
+    let scale = 0;
+    let zeros = 0;
     for (let i = 0; i < closes.length; i++) {
-      if (closes[i] === null || ma[i] === null || ma[i] === 0) {
+      const close = closes[i];
+      let mean = ma[i];
+      zeros = close === 0 ? zeros + 1 : 0;
+      if (close !== null) scale = Math.max(scale, Math.abs(close));
+      if (close === null || mean === null || zeros >= period) {
         bias.push(null);
-      } else {
-        const biasValue = ((closes[i]! - ma[i]!) / ma[i]!) * 100;
-        bias.push(round(biasValue, decimals));
+        continue;
       }
+      if (Math.abs(mean) <= ZERO_TOLERANCE * scale) {
+        mean = recheckMean(closes, i, period);
+      }
+      bias.push(mean === 0 ? null : round(((close - mean) / mean) * 100, decimals));
     }
 
     biasArrays[`bias${period}`] = bias;

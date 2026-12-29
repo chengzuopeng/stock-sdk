@@ -68,6 +68,8 @@ const ma = calcMA(closes, { periods: [5, 10, 20], type: 'sma' })
 
 ## calcMACD
 
+`decimals` controls output precision only. The histogram uses twice the difference between the unrounded DIF and DEA. Recomputing it from the displayed lines can give a different value.
+
 MACD — fast line `dif`, slow line `dea`, and the histogram `macd`. Defaults: `short=12, long=26, signal=9`.
 
 ```ts
@@ -126,6 +128,8 @@ const wr = calcWR(klines, { periods: [6, 10] })
 ```
 
 ## calcBIAS
+
+BIAS uses the unrounded mean. An incomplete window, a missing price or a zero mean yields `null`. A small nonzero mean remains valid even when it rounds to zero for display.
 
 Bias ratio, multi-period. Result keys look like `bias6`, `bias12`, `bias24`; default `periods=[6, 12, 24]`.
 

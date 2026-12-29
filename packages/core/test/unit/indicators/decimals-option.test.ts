@@ -75,6 +75,32 @@ describe('indicator decimals option', () => {
     }
   });
 
+  it('decimals 只作用于最终输出,不影响 MACD / BIAS 的中间计算', () => {
+    // 低价标的(如 0.6 元的 ETF):DIF 与 3 位小数的舍入误差同量级
+    const lowPrice = Array.from({ length: 120 }, (_, i) =>
+      Number((0.6 + Math.sin(i / 7) * 0.02 + Math.sin(i / 2) * 0.006).toFixed(3))
+    );
+    const expectRounded = (actual: number | null, precise: number | null) => {
+      if (precise === null) expect(actual).toBeNull();
+      else {
+        expect(actual).not.toBeNull();
+        expect(Math.abs(actual! - precise)).toBeLessThanOrEqual(0.0005 + 1e-9);
+      }
+    };
+
+    const macd = calcMACD(lowPrice);
+    calcMACD(lowPrice, { decimals: 10 }).forEach((precise, i) => {
+      expectRounded(macd[i].dif, precise.dif);
+      expectRounded(macd[i].dea, precise.dea);
+      expectRounded(macd[i].macd, precise.macd);
+    });
+
+    const bias = calcBIAS(lowPrice, { periods: [12] });
+    calcBIAS(lowPrice, { periods: [12], decimals: 10 }).forEach((precise, i) => {
+      expectRounded(bias[i].bias12, precise.bias12);
+    });
+  });
+
   it('decimals 经 addIndicators 透传,period 简写归一不丢该字段', () => {
     const rows = addIndicators(klines, {
       ma: { periods: [5], decimals: 2 },

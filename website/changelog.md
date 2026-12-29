@@ -6,6 +6,12 @@ pageClass: changelog-page
 
 本页记录 Stock SDK 的版本更新历史。v2.0.0 是一次**架构跃迁**——在不扩展数据源的前提下，重做了符号模型、数据契约、API 表面、请求层与错误体系，并新增 CLI / MCP 与 subpath 导出。
 
+## 待发布
+
+### 修复
+
+- MACD 和 BIAS 只在输出时舍入，降低低价标的的计算误差。BIAS 在零均值窗口返回 `null`。直接使用 SDK 指标对象时，MACD 交叉判断保留舍入前的方向。历史指标值、金叉和死叉日期及回测结果可能变化。
+
 ## v2.5.1（含 `stock-node-sdk v0.1.0-beta.4`）
 
 > 发布时间：2026-12-21（`stock-sdk`）。`stock-node-sdk v0.1.0-beta.4` 待发布。

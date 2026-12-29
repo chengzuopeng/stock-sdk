@@ -217,6 +217,8 @@ MCP 在调用 SDK 前校验数组元素和嵌套指标配置。K 线和信号超
 
 ## 信号 / 选股 / 回测
 
+MACD 和 BIAS 仅在输出时舍入。计算 MACD 交叉时，请直接将带指标的 K 线传给 `calcSignals`，避免 JSON 序列化丢失舍入前的方向信息。
+
 ```ts
 import { calcSignals } from 'stock-sdk/signals';
 import { screen, backtest } from 'stock-sdk/screener';

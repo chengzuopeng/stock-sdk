@@ -56,6 +56,41 @@ describe('calcSignals — MACD / KDJ / RSI / BOLL / SAR', () => {
     );
   });
 
+  it('detects low-price MACD crosses at the same bars regardless of display precision', () => {
+    const bars = Array.from({ length: 120 }, (_, i) =>
+      k(i, { close: Number((0.6 + Math.sin(i / 7) * 0.02 + Math.sin(i / 2) * 0.006).toFixed(3)) })
+    );
+    for (const decimals of [0, 3, 10]) {
+      const rows = addIndicators(bars, { macd: { decimals } });
+      const signals = calcSignals(rows, { macd: true });
+      expect(signals.map(({ index, type }) => [index, type])).toEqual([
+        [38, 'macd_golden_cross'],
+        [60, 'macd_death_cross'],
+        [81, 'macd_golden_cross'],
+        [106, 'macd_death_cross'],
+      ]);
+      expect(Object.keys(rows[81].macd!)).toEqual(['dif', 'dea', 'macd']);
+    }
+  });
+
+  it('does not turn floating-point noise on flat closes into MACD crosses', () => {
+    const bars = Array.from({ length: 100 }, (_, i) => k(i, { close: 10.1 }));
+    expect(calcSignals(addIndicators(bars, { macd: true }), { macd: true })).toEqual([]);
+  });
+
+  it('uses supplied MACD data after serialization and skips incomplete bars', () => {
+    const rows = [
+      k(1, { macd: { dif: 0, dea: 0, macd: -0.001 } }),
+      k(2, { macd: { dif: 0, dea: 0, macd: 0.001 } }),
+      k(3, { macd: { dif: 0.001, dea: 0, macd: 0.001 } }),
+      k(4, { macd: { dif: null, dea: null, macd: null } }),
+      k(5, { macd: { dif: -1, dea: 0, macd: -2 } }),
+    ];
+    expect(calcSignals(rows, { macd: true })).toEqual([
+      { type: 'macd_golden_cross', at: 2, index: 1 },
+    ]);
+  });
+
   it('KDJ overbought / oversold + cross', () => {
     const klines = [
       k(1, { kdj: { k: 50, d: 55, j: 40 } }),

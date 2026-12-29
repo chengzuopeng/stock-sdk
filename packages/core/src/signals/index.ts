@@ -5,6 +5,7 @@
  * 金叉/死叉、超买/超卖、布林突破、SAR 反转。纯计算、零网络。
  */
 import type { KlineWithIndicators } from '../indicators';
+import { macdSide } from '../indicators/macdSide';
 import type { AnyHistoryKline } from '../types';
 import type { Signal, SignalOptions } from './types';
 // 注意:必须从 '../core/errors' 叶子导入而非 '../core' barrel ——
@@ -83,14 +84,12 @@ export function calcSignals(klines: Kline[], options: SignalOptions = {}): Signa
 
     // MACD 金叉/死叉（DIF × DEA）
     if (options.macd) {
-      const pd = prev.macd?.dif;
-      const pe = prev.macd?.dea;
-      const cd = cur.macd?.dif;
-      const ce = cur.macd?.dea;
-      if (pd != null && pe != null && cd != null && ce != null) {
-        if (pd <= pe && cd > ce) {
+      const before = macdSide(prev.macd);
+      const after = macdSide(cur.macd);
+      if (before !== null && after !== null) {
+        if (before <= 0 && after > 0) {
           signals.push({ type: 'macd_golden_cross', at, index: i });
-        } else if (pd >= pe && cd < ce) {
+        } else if (before >= 0 && after < 0) {
           signals.push({ type: 'macd_death_cross', at, index: i });
         }
       }

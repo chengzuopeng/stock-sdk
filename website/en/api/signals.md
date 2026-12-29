@@ -20,6 +20,8 @@ There's a single function, `calcSignals`: feed it a stretch of K-lines that **al
 
 > Important: the periods on the signal side must match the keys the indicator side actually produced. To detect a 5/20 MA golden cross, `addIndicators` must have computed `ma5` and `ma20`; same for RSI (signals read `rsi6` by default). A period mismatch throws `InvalidArgumentError` rather than silently returning an empty array.
 
+**MACD precision.** Pass SDK indicator objects directly to preserve the direction before rounding. For JSON or manually constructed data, the signal uses `dif` and `dea`, then the sign of the histogram (`macd`) if the lines tie. When the histogram also rounds to zero, crossover dates may change. For reproducible backtests, compute signals before serialization or rebuild indicators from the original closes.
+
 ## Signal types
 
 `SignalType` has 14 members across six families:

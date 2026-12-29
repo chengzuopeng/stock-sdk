@@ -8,9 +8,7 @@
  * - at the default 3 decimals, to half a unit of the last decimal.
  * TR, OBV and ROC are compared once, at the precision they are returned in.
  *
- * Not compared at the default decimals: MACD, BOLL upper/lower and BIAS. They round
- * intermediate values (the two EMAs, the mean) before using them, so their default
- * output is not the full-precision value rounded once. See #91.
+ * BOLL upper/lower still use a rounded mean, so only their full precision is checked.
  *
  * Not compared at all, because the definition or the seeding differs from TA-Lib's:
  * - ATR: seeded one bar earlier here (TR[0] = high - low); its TR is compared from bar 1.
@@ -210,10 +208,17 @@ describe.each(SAMPLES)('TA-Lib reference: $name', (s) => {
     });
 
     const full = calcMACD(s.close, { short, long, signal, decimals: FULL });
-    const tolerance = RELATIVE_TOLERANCE * s.scale;
-    expectSeries('MACD dif', column(full, (r) => r.dif), dif, tolerance);
-    expectSeries('MACD dea', column(full, (r) => r.dea), dea, tolerance);
-    expectSeries('MACD macd', column(full, (r) => r.macd), bar, tolerance);
+    const byDefault = calcMACD(s.close, { short, long, signal });
+    const expected = { dif, dea, macd: bar };
+    for (const key of ['dif', 'dea', 'macd'] as const) {
+      expectBoth(
+        `MACD ${key}`,
+        column(full, (r) => r[key]),
+        column(byDefault, (r) => r[key]),
+        expected[key],
+        s.scale
+      );
+    }
   });
 
   it('BOLL', () => {
@@ -282,14 +287,16 @@ describe.each(SAMPLES)('TA-Lib reference: $name', (s) => {
   it('BIAS, from SMA', () => {
     const periods = [6, 12, 24];
     const full = calcBIAS(s.close, { periods, decimals: FULL });
+    const byDefault = calcBIAS(s.close, { periods });
     for (const period of periods) {
       const ref = sma(s.close, { timePeriod: period });
       const bias = Array.from(ref.values, (m, i) => ((s.close[ref.begIdx + i] - m) / m) * 100);
-      expectSeries(
+      expectBoth(
         `BIAS(${period})`,
         column(full, (r) => r[`bias${period}`]),
+        column(byDefault, (r) => r[`bias${period}`]),
         aligned(ref, bias, n),
-        RELATIVE_TOLERANCE * 100
+        100
       );
     }
   });

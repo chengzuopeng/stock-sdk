@@ -227,6 +227,22 @@ describe('Indicators - Momentum and Volatility', () => {
       expect(bias[5].bias6).toBeCloseTo(expectedBias, 2);
     });
 
+    it('does not divide by a rolling residue when the mean is zero', () => {
+      for (const window of [
+        [0, 0, 0, 0, 0, 0],
+        [-0.3, -0.2, -0.1, 0.1, 0.2, 0.3],
+      ]) {
+        const rows = calcBIAS([0.3, 0.1, ...window], { periods: [6] });
+        expect(rows[7].bias6).toBeNull();
+      }
+    });
+
+    it('preserves tiny nonzero means, actual zero closes and null gaps', () => {
+      const closes = [0.3, 0.1, 0, 0, 1e-18, 2e-18, null, 1e-18, 0];
+      const bias = calcBIAS(closes, { periods: [2] }).map((row) => row.bias2);
+      expect(bias.slice(3)).toEqual([null, 100, 33.333, null, null, -100]);
+    });
+
     it('should calculate multiple BIAS periods', () => {
       const data = Array.from({ length: 30 }, (_, i) => 100 + i);
       const bias = calcBIAS(data, { periods: [6, 12, 24] });

@@ -96,6 +96,14 @@ export function calcSMA(
   period: number,
   decimals?: number
 ): (number | null)[] {
+  return rawSMA(data, period).map((v) => (v === null ? null : round(v, decimals)));
+}
+
+/** 未舍入的 SMA：供其他指标继续计算，只在最终输出时舍入 */
+export function rawSMA(
+  data: (number | null)[],
+  period: number
+): (number | null)[] {
   const result: (number | null)[] = new Array<number | null>(data.length);
   const win = new SlidingWindowSum(data, period);
 
@@ -103,7 +111,7 @@ export function calcSMA(
     win.advance(i);
     result[i] =
       i >= period - 1 && win.nonNullCount === period
-        ? round(win.value / period, decimals)
+        ? win.value / period
         : null;
   }
 
@@ -121,6 +129,14 @@ export function calcEMA(
   data: (number | null)[],
   period: number,
   decimals?: number
+): (number | null)[] {
+  return rawEMA(data, period).map((v) => (v === null ? null : round(v, decimals)));
+}
+
+/** 未舍入的 EMA：供其他指标继续计算，只在最终输出时舍入 */
+export function rawEMA(
+  data: (number | null)[],
+  period: number
 ): (number | null)[] {
   const result: (number | null)[] = [];
   const alpha = 2 / (period + 1);
@@ -148,17 +164,17 @@ export function calcEMA(
         ema = sum / period;
         initialized = true;
       }
-      result.push(ema !== null ? round(ema, decimals) : null);
+      result.push(ema);
       continue;
     }
 
     // 后续使用 EMA 公式递推
     const value = data[i];
     if (value === null) {
-      result.push(ema !== null ? round(ema, decimals) : null); // 遇到空值，保持上一个 EMA
+      result.push(ema); // 遇到空值，保持上一个 EMA
     } else {
       ema = alpha * value + (1 - alpha) * ema!;
-      result.push(round(ema, decimals));
+      result.push(ema);
     }
   }
 
