@@ -43,6 +43,7 @@ import { inferAShareExchange } from './infer';
 import { FUTURES_EXCHANGES, extractVariety } from './futures';
 import {
   lookupSpecialIndex,
+  lookupSpecialIndexByEastmoneySecid,
   SPECIAL_INDEX_EXCHANGE_MARKET,
   type SpecialIndexInfo,
 } from './specialIndex';
@@ -253,8 +254,10 @@ export function normalizeSymbol(
     const upperRight = right.toUpperCase();
 
     // 特殊指数 secid 回读:仅当前缀与注册表一致时按指数解析('1.930955' 等
-    // 显式其它前缀维持 SECID_MAP 语义,'100.N225' 等未注册码维持解析失败)
-    const dottedSpecialIdx = lookupSpecialIndex(right);
+    // 显式其它前缀维持 SECID_MAP 语义,'100.N225' 等未注册码维持解析失败)。
+    // 兼容东财码与规范码不同的特殊指数(如 100.DJIA / 100.SPX / 100.NDX)。
+    const dottedSpecialIdx =
+      lookupSpecialIndex(right) ?? lookupSpecialIndexByEastmoneySecid(code0);
     if (dottedSpecialIdx && dottedSpecialIdx.secidPrefix === left) {
       return finishSpecialIndex(dottedSpecialIdx);
     }
