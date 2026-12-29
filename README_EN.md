@@ -216,6 +216,8 @@ The SDK ships seven scenario AI Skills as MCP Prompts. `STOCK_SDK_MCP_PROMPTS` s
 
 ## Signals / screener / backtest
 
+MACD and BIAS round only their outputs. Pass enriched bars directly to `calcSignals` to preserve the MACD crossover direction through rounding. Serializing to JSON discards that extra precision.
+
 ```ts
 import { calcSignals } from 'stock-sdk/signals';
 import { screen, backtest } from 'stock-sdk/screener';

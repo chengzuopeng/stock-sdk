@@ -1,5 +1,6 @@
 import { MACDOptions, MACDResult } from './types';
 import { rawEMA } from './ma';
+import { retainMacdSide } from './macdSide';
 import { round } from './round';
 
 
@@ -26,13 +27,18 @@ export function calcMACD(
   const dea = rawEMA(dif, signal);
 
   // 计算 MACD 柱状图
-  return closes.map((_, i) => ({
-    dif: dif[i] !== null ? round(dif[i]!, decimals) : null,
-    dea: dea[i] !== null ? round(dea[i]!, decimals) : null,
-    macd:
-      dif[i] !== null && dea[i] !== null
-        ? round((dif[i]! - dea[i]!) * 2, decimals)
-        : null,
-  }));
+  return dif.map((fast, i) => {
+    const slow = dea[i];
+    const row: MACDResult = {
+      dif: fast === null ? null : round(fast, decimals),
+      dea: slow === null ? null : round(slow, decimals),
+      macd: null,
+    };
+    if (fast !== null && slow !== null) {
+      const delta = fast - slow;
+      row.macd = round(2 * delta, decimals);
+      retainMacdSide(row, delta, Math.max(Math.abs(emaShort[i]!), Math.abs(emaLong[i]!)));
+    }
+    return row;
+  });
 }
-

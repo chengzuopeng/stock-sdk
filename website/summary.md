@@ -13,8 +13,8 @@
 
 | 文件 | 体积 | Gzip |
 | --- | --- | --- |
-| `packages/stock-sdk/dist/index.js` | 3.57 KB | 1.62 KB |
-| `packages/stock-sdk/dist/index.cjs` | 5.15 KB | 1.71 KB |
+| `packages/stock-sdk/dist/index.js` | 3.60 KB | 1.63 KB |
+| `packages/stock-sdk/dist/index.cjs` | 5.18 KB | 1.72 KB |
 
 ## 请求治理能力
 
@@ -196,8 +196,8 @@
 
 | 文件 | 体积 | Gzip |
 | --- | --- | --- |
-| `packages/stock-node-sdk/dist/index.js` | 3.81 KB | 1.71 KB |
-| `packages/stock-node-sdk/dist/index.cjs` | 5.50 KB | 1.81 KB |
+| `packages/stock-node-sdk/dist/index.js` | 3.84 KB | 1.72 KB |
+| `packages/stock-node-sdk/dist/index.cjs` | 5.53 KB | 1.82 KB |
 
 ### 财务与基本面（Node 专属）
 
