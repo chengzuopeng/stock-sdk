@@ -537,6 +537,7 @@ export class StockNodeSDK {
       const r = this.referenceService;
       return {
         shareCapital: r.getShareCapital.bind(r),
+        listingDates: r.getListingDates.bind(r),
         dividendDetail: (
           symbol: string,
           route?: RouteOptions

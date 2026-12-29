@@ -390,6 +390,7 @@ export class StockSDK {
       const r = this.referenceService;
       return {
         shareCapital: r.getShareCapital.bind(r),
+        listingDates: r.getListingDates.bind(r),
         dividendDetail: s.getDividendDetail.bind(s),
         tradingCalendar: s.getTradingCalendar.bind(s),
       };

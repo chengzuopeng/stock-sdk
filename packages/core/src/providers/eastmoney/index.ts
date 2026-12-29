@@ -6,6 +6,7 @@
 export { fetchEastmoneyF10, fetchEastmoneyReport } from './f10';
 export { fetchStockBoardDetails, type StockBoardDetail } from './stockBoard';
 export { fetchShareCapital } from './shareCapital';
+export { fetchListingDates } from './listingDates';
 
 // A 股 K 线
 export {
