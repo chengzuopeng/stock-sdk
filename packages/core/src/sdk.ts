@@ -10,6 +10,7 @@ import type {
 import {
   BoardService,
   ReferenceService,
+  SentimentService,
   ChipService,
   FuturesService,
   IndicatorService,
@@ -62,6 +63,7 @@ export class StockSDK {
   private readonly quoteService: QuoteService;
   private readonly boardService: BoardService;
   private readonly referenceService: ReferenceService;
+  private readonly sentimentService: SentimentService;
   private readonly klineService: KlineService;
   private readonly futuresService: FuturesService;
   private readonly optionsService: OptionsService;
@@ -88,6 +90,7 @@ export class StockSDK {
     this.quoteService = new QuoteService(this.client);
     this.boardService = new BoardService(this.client);
     this.referenceService = new ReferenceService(this.client);
+    this.sentimentService = new SentimentService(this.client);
     this.klineService = new KlineService(this.client, {
       fallback: options.klineFallback,
     });
@@ -204,6 +207,16 @@ export class StockSDK {
         cn: c.getChipDistribution.bind(c),
         hk: c.getHKChipDistribution.bind(c),
         us: c.getUSChipDistribution.bind(c),
+      };
+    });
+  }
+
+  /** A 股市场情绪。榜单按原始平台名次返回。 */
+  get sentiment() {
+    return this.memoNs('sentiment', () => {
+      const s = this.sentimentService;
+      return {
+        popularity: s.getPopularity.bind(s),
       };
     });
   }

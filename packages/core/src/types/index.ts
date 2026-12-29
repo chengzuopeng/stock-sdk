@@ -2,6 +2,7 @@ export * from './quotes';
 export * from './kline';
 export * from './board';
 export * from './reference';
+export * from './sentiment';
 export * from './futures';
 export * from './options';
 export * from './common';
