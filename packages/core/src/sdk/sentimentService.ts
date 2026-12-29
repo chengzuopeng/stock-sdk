@@ -1,6 +1,7 @@
 import { getClientScopedCache, getSdkErrorCode, InvalidArgumentError } from '../core';
 import { fetchPopularity, type PopularityRank } from '../providers/eastmoney/popularity';
 import { getFullQuotes } from '../providers/tencent/quote';
+import { fetchHotStocks } from '../providers/ths/hotStocks';
 import type { FullQuote } from '../types/quotes';
 import type {
   HotBoardItem, HotBoardOptions, HotStockItem, HotStockOptions, PopularityItem, PopularityOptions,
@@ -62,5 +63,19 @@ export class SentimentService extends BaseService {
         quoteSource: quote?.source ?? null,
       };
     });
+  }
+
+  /** 同花顺 A 股小时热股榜前 100 名，默认省略分析原文。 */
+  async getHotStocks(options: HotStockOptions = {}): Promise<HotStockItem[]> {
+    assertPagination(options);
+    const { includeAnalysis = false } = options;
+    if (typeof includeAnalysis !== 'boolean') throw new InvalidArgumentError('includeAnalysis 必须为布尔值');
+    const cache = getClientScopedCache<HotStockItem[]>(this.client, 'ths:hot-stocks', RANKING_CACHE);
+    const rows = await cache.getOrFetch('hour', () => fetchHotStocks(this.client));
+    return pageItems(rows, options, 100).map((item) => ({
+      ...item,
+      conceptTags: [...item.conceptTags],
+      analysis: includeAnalysis ? item.analysis : null,
+    }));
   }
 }

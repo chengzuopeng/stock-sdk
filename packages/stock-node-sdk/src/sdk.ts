@@ -363,6 +363,7 @@ export class StockNodeSDK {
       const s = this.sentimentService;
       return {
         popularity: s.getPopularity.bind(s),
+        hotStocks: s.getHotStocks.bind(s),
       };
     });
   }
