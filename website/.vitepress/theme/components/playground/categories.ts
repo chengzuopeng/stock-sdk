@@ -15,6 +15,7 @@ export const categories: CategorySpec[] = [
   { key: 'board', label: '行业 / 概念板块', icon: 'lucide:layout-grid', color: '#c2410c' },
   { key: 'options', label: '期权', icon: 'lucide:diamond', color: '#9333ea' },
   { key: 'futures', label: '期货', icon: 'lucide:flame', color: '#d97706' },
+  { key: 'sentiment', label: '市场情绪', icon: 'lucide:flame', color: '#e11d48' },
   { key: 'fundFlow', label: '资金流向', icon: 'lucide:arrow-left-right', color: '#0d9488' },
   { key: 'northbound', label: '北向资金', icon: 'lucide:train-front', color: '#2563eb' },
   { key: 'marketEvent', label: '涨停 / 异动', icon: 'lucide:siren', color: '#e11d48' },

@@ -68,6 +68,28 @@ interface Coverage {
   truncated: boolean;
 }
 
+// 个股板块和概念的返回值按股票聚集。截断时每只股票先取一条，再依次分配剩余额度。
+function stockSample(items: unknown[], count: number) {
+  const groups = new Map<string, unknown[]>();
+  for (const row of items) {
+    const code = typeof row === 'object' && row && 'code' in row ? String(row.code) : '';
+    const group = groups.get(code);
+    if (group) group.push(row);
+    else groups.set(code, [row]);
+  }
+  const sample: unknown[] = [];
+  const coverage = new Map<string, { total: number; returned: number }>();
+  for (let i = 0; sample.length < count; i++) {
+    for (const [code, group] of groups) {
+      if (i >= group.length) continue;
+      sample.push(group[i]);
+      coverage.set(code, { total: group.length, returned: i + 1 });
+      if (sample.length === count) break;
+    }
+  }
+  return { sample, coverage: Object.fromEntries(coverage), omittedStocks: groups.size - coverage.size };
+}
+
 /** 只序列化有界的样本，触及字符上限时继续缩小。 */
 function serializeSample(
   items: unknown[],
@@ -105,6 +127,13 @@ function serializeResult(data: unknown, output?: McpOutput, window?: HistoryWind
     const recent = output === 'recentSeries';
     return serializeSample(data, recent, (sample, { start, end, ...counts }) => {
       if (!counts.truncated) return sample;
+      if (output === 'byStock') {
+        return {
+          ...counts,
+          ...stockSample(data, sample.length),
+          note: '按股票轮流取样，coverage 记录各股总数与已返回条数。请减少一次查询的股票数量。',
+        };
+      }
       return {
         ...counts,
         ...(recent ? { start, end } : {}),

@@ -1,6 +1,6 @@
 # stock-node-sdk — Node.js 增强版 API 与多源路由（v0.1.0-beta.4）
 
-> 本文件由 `scripts/generate-llms.ts` 自动生成。`stock-node-sdk` 是 `stock-sdk` 的严格超集（含全部 94 个双端方法 + 20 个 Node 专属方法），内置能力驱动的多源自动容错（`SourceRouter`）、代理池（`ProxyPool`）、`CookieJar`/`SessionManager` 与 `FileCacheStore` 磁盘缓存。
+> 本文件由 `scripts/generate-llms.ts` 自动生成。`stock-node-sdk` 是 `stock-sdk` 的严格超集（含全部 101 个双端方法 + 20 个 Node 专属方法），内置能力驱动的多源自动容错（`SourceRouter`）、代理池（`ProxyPool`）、`CookieJar`/`SessionManager` 与 `FileCacheStore` 磁盘缓存。
 
 ## 快速开始
 
@@ -20,7 +20,7 @@ const notices = await sdk.news.announcements({ symbol: '600519', keyword: '分�
 await sdk.close();
 ```
 
-## 一、Node 专属扩展方法（共 20 个，加上 `stock-sdk` 全部 94 个双端方法 = 114 个）
+## 一、Node 专属扩展方法（共 20 个，加上 `stock-sdk` 全部 101 个双端方法 = 121 个）
 
 - `sdk.financial.indicators(symbol, options?)`（MCP: `get_financial_indicators`）— A/HK/US 个股核心财务指标（EPS/ROE/营收/净利/毛利率） · options: { page?: number, pageSize?: number }
 - `sdk.financial.income(symbol, options?)`（MCP: `get_income_statement`）— A/HK/US 个股利润表（多报告期） · options: { page?: number, pageSize?: number, asOf?: string, period?: enum }

@@ -29,7 +29,7 @@ function fieldValue(field: FormField, raw: string | undefined): unknown {
     const n = Number(v);
     return Number.isFinite(n) ? n : undefined;
   }
-  if (field.type === 'checkbox') return v === 'true' ? true : undefined;
+  if (field.type === 'checkbox') return v === 'true' ? true : v === 'false' ? false : undefined;
   return v;
 }
 

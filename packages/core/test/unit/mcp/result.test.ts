@@ -3,6 +3,29 @@ import { toToolResult, toolErrorResult, MAX_ARRAY_ITEMS, MAX_TEXT_CHARS } from '
 import { SdkError } from '../../../src/core/errors';
 
 describe('mcp/result · toToolResult', () => {
+  it('板块结果未超限时不改变分组，超限时逐股分配并显示实际覆盖', () => {
+    const small = [{ code: '000001' }, { code: '000001' }, { code: '600519' }];
+    expect(JSON.parse(toToolResult(small, 'byStock').content[0].text)).toEqual(small);
+    const large = Array.from({ length: 201 }, () => small[0]).concat(small[2]);
+    const value = JSON.parse(toToolResult(large, 'byStock').content[0].text);
+    expect(value).toMatchObject({
+      truncated: true, total: 202, returned: 200, omittedStocks: 0,
+      coverage: { '000001': { total: 201, returned: 199 }, '600519': { total: 1, returned: 1 } },
+    });
+    expect(value.sample[1]).toEqual(small[2]);
+  });
+
+  it('概念理由触及字符上限时报告没有展示的股票数量', () => {
+    const rows = Array.from({ length: 90 }, (_, i) => ({ code: String(600000 + i), reason: '研'.repeat(2400) }));
+    const result = toToolResult(rows, 'byStock');
+    const text = result.content[0].text;
+    expect(text.length).toBeLessThanOrEqual(MAX_TEXT_CHARS);
+    const value = JSON.parse(text);
+    expect(value.returned).toBeGreaterThan(0);
+    expect(value.omittedStocks).toBeGreaterThan(0);
+    expect(value.omittedStocks + value.returned).toBe(rows.length);
+  });
+
   it('包装为 text content', () => {
     const r = toToolResult({ a: 1 });
     expect(r.content[0].type).toBe('text');

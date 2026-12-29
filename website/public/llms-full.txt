@@ -110,7 +110,7 @@ MCP 的 K 线、信号及基金历史超限时保留最近记录（最多 200 �
 
 ---
 
-## 一、命名空间方法（共 94 个）
+## 一、命名空间方法（共 101 个）
 
 > 形如 `sdk.quotes.cn(codes)` / `sdk.kline.cn(symbol, options?)`；`codes[]` 形态的方法第一个参数为 **string[]**。
 > 标注 **CLI 专属** 的参数/flag 不应传入 SDK options（除非文档明确说明 SDK 消费）。
@@ -265,6 +265,12 @@ MCP 的 K 线、信号及基金历史超限时保留最近记录（最多 200 �
 
 ### `sdk.board`
 
+- **`sdk.board.byStock(codes, options?)`** — 从沪深北 A 股反查东财板块归属。未确认的标签保留为 other。多股结果过长时按股票分配样本。
+    - `codes` (string[], 必填): 代码数组（string[]），如 ['600519', 'sh000001']；单代码可写 ['600519']
+    - `options.type` (all | industry | region | concept | other, 默认 all, SDK / MCP): 板块类型，默认全部
+- **`sdk.board.concept.byStock(codes, options?)`** — 查询 A 股概念及理由。默认东财精准概念，同花顺代码可空，两套口径不混用。理由来自上游原文。
+    - `codes` (string[], 必填): 代码数组（string[]），如 ['600519', 'sh000001']；单代码可写 ['600519']
+    - `options.conceptSource` (eastmoney | ths, 默认 eastmoney, SDK / MCP): 概念来源，eastmoney 东财或 ths 同花顺
 - **`sdk.board.industry.list()`** — 获取行业板块列表（东方财富）：板块代码、名称、最新价、涨跌幅、成交额、领涨股等。无参。
 - **`sdk.board.industry.spot(symbol)`** — 获取指定行业板块的实时行情指标（最新、最高、最低、开盘、成交量额、涨跌幅、振幅、换手率等），返回 `{ item, value }[]`。成分股列表请用 `constituents`；成分股行情亦见 `constituents`（含价格/涨跌幅）。symbol 为行业板块代码（如 BK0475）或名称。
     - `symbol` (位置参数, 必填): 行业板块代码（如 BK0475）或板块名称
@@ -350,6 +356,21 @@ MCP 的 K 线、信号及基金历史超限时保留最近记录（最多 200 �
 - **`sdk.futures.comexInventory(symbol, options?)`** — 获取 COMEX 黄金 / 白银库存历史（东财）：注册库存、合格库存及总量变化。symbol 必填，取 'gold'(黄金) 或 'silver'(白银)。pageSize 仅为单页批量大小（默认 500），接口返回全量历史，过大时会被裁剪。
     - `symbol` (位置参数, 必填 取值 gold | silver): 品种：gold=黄金 / silver=白银
     - `options.pageSize` (number, SDK / MCP): 单页批量大小，默认 500；接口返回全量历史，过大时会被裁剪
+
+### `sdk.sentiment`
+
+- **`sdk.sentiment.popularity(options?)`** — 按东财人气名次返回前 100 名内的股票。默认用腾讯补充当前页报价，缺报价仍返回名次。
+    - `options.page` (number, SDK / MCP): 结果页码，从 1 开始。省略两个分页参数时返回全部结果
+    - `options.pageSize` (number, SDK / MCP): 每页条数，仅传 page 时默认 100
+    - `options.includeQuotes` (boolean, 默认 true, SDK / MCP): 补充腾讯行情，默认开启
+- **`sdk.sentiment.hotStocks(options?)`** — 查询同花顺小时热股、热度值与题材标签。需要上游分析原文时传 includeAnalysis=true 并缩小页大小。
+    - `options.page` (number, SDK / MCP): 结果页码，从 1 开始。省略两个分页参数时返回全部结果
+    - `options.pageSize` (number, SDK / MCP): 每页条数，仅传 page 时默认 100
+    - `options.includeAnalysis` (boolean, 默认 false, SDK / MCP): 附带上游分析原文，默认关闭
+- **`sdk.sentiment.hotBoards(options?)`** — 按热度查同花顺概念或行业榜及关联 ETF。同花顺板块代码不适用于东财 BK 接口。
+    - `options.type` (concept | industry, 默认 concept, SDK / MCP): concept 概念或 industry 行业
+    - `options.page` (number, SDK / MCP): 结果页码，从 1 开始。省略两个分页参数时返回全部结果
+    - `options.pageSize` (number, SDK / MCP): 每页条数，仅传 page 时默认 20
 
 ### `sdk.fundFlow`
 
@@ -494,6 +515,17 @@ MCP 的 K 线、信号及基金历史超限时保留最近记录（最多 200 �
 
 ### `sdk.reference`
 
+- **`sdk.reference.shareCapital(symbol, options?)`** — 按日期查询 A 股总股本、限售股、流通 A 股等（单位为股）和变动原因。默认最新在前，超长结果优先保留最近记录。
+    - `symbol` (位置参数, 必填): 单只股票代码，如 600519 / sh600519
+    - `options.startDate` (string, SDK / MCP): 起始日期 YYYYMMDD
+    - `options.endDate` (string, SDK / MCP): 结束日期 YYYYMMDD
+    - `options.order` (desc | asc, 默认 desc, SDK / MCP): 按日期排序，默认降序
+    - `options.page` (number, SDK / MCP): 结果页码，从 1 开始。省略两个分页参数时返回全部结果
+    - `options.pageSize` (number, SDK / MCP): 每页条数，仅传 page 时默认 200
+- **`sdk.reference.listingDates(options?)`** — 查询单只股票或当前 A 股名录的上市日期。缺失或交易所冲突时日期为空。全市场请按 page 和 pageSize 分页。
+    - `options.symbol` (string, SDK / MCP): 单只股票代码，如 600519 / sh600519
+    - `options.page` (number, SDK / MCP): 结果页码，从 1 开始。省略两个分页参数时返回全部结果
+    - `options.pageSize` (number, SDK / MCP): 每页条数，仅传 page 时默认 100
 - **`sdk.reference.dividendDetail(symbol)`** — 获取 A 股分红配股明细：历年送转、派息（每 10 股派 X 元）、除权除息日、股权登记日等。代码带不带交易所前缀均可（如 600519 / sh600519）。
     - `symbol` (位置参数, 必填): 单只股票代码，如 600519 / sh600519
 - **`sdk.reference.tradingCalendar()`** — 获取 A 股交易日历原始数组（升序 'YYYY-MM-DD' 字符串列表，来自腾讯接口，带 12 小时缓存）。⚠️ 体积大：返回数千个交易日。只需判断某日是否交易日 / 取上一或下一交易日时，优先用 calendar 命名空间下的工具，无需拉全量。
@@ -1361,6 +1393,142 @@ export interface StockConcept {
 /** 默认按东财精准概念查询。两套分类口径不同，不跨源降级。 */
 export interface StockConceptOptions {
   conceptSource?: StockConcept['source'];
+}
+
+// ============================================================
+// packages/core/src/types/reference.ts
+// ============================================================
+import type { TimeMeta } from '../core/time';
+
+/** 股本变动历史。省略分页参数返回整个日期区间。 */
+export interface ShareCapitalOptions {
+  /** 起始日期（含），YYYY-MM-DD 或 YYYYMMDD */
+  startDate?: string;
+  /** 结束日期（含），YYYY-MM-DD 或 YYYYMMDD */
+  endDate?: string;
+  /** 按变动日期排序，默认最新在前 */
+  order?: 'desc' | 'asc';
+  /** 页码，从 1 开始 */
+  page?: number;
+  /** 每页条数，仅指定 page 时默认 200 */
+  pageSize?: number;
+}
+
+/** A 股股本变动，数量均以股为单位。timestamp 对应变动日上海时间零点。 */
+export interface ShareCapitalRecord extends TimeMeta {
+  code: string;
+  /** 变动日期 YYYY-MM-DD */
+  date: string;
+  totalShares: number | null;
+  /** 限售股 */
+  limitedShares: number | null;
+  /** 无限售条件股份，可能包含非 A 股 */
+  unlimitedShares: number | null;
+  /** 流通 A 股 */
+  listedAShares: number | null;
+  /** 东财 FREE_SHARES 字段 */
+  freeShares: number | null;
+  changeReason: string | null;
+  source: 'eastmoney';
+}
+
+/** 上市日期查询。省略 symbol 时按当前 A 股名录顺序返回，省略分页参数返回全部。 */
+export interface ListingDatesOptions {
+  /** 单只沪深北 A 股代码 */
+  symbol?: string;
+  /** 页码，从 1 开始 */
+  page?: number;
+  /** 每页条数，仅指定 page 时默认 100 */
+  pageSize?: number;
+}
+
+/** A 股上市日期。东财未覆盖的当前股票仍保留代码和交易所。 */
+export interface StockListingDate extends TimeMeta {
+  code: string;
+  name: string | null;
+  exchange: 'SSE' | 'SZSE' | 'BSE';
+  /** YYYY-MM-DD，缺失时日期和时间戳均为 null */
+  listDate: string | null;
+  /** 无匹配报表记录时为 null */
+  source: 'eastmoney' | null;
+}
+
+// ============================================================
+// packages/core/src/types/sentiment.ts
+// ============================================================
+import type { QuoteSource } from './quotes';
+
+/** 在上游榜单内分页。页码从 1 开始，未传分页参数时返回整个榜单。 */
+interface RankingPage {
+  page?: number;
+  pageSize?: number;
+}
+
+/** 东方财富人气榜查询选项（前 100 名）。 */
+export interface PopularityOptions extends RankingPage {
+  /** 仅为当前页补充腾讯行情，默认 true。 */
+  includeQuotes?: boolean;
+}
+
+/** 东方财富人气榜记录。未请求行情或行情不可用时仍保留上游名次。 */
+export interface PopularityItem {
+  rank: number;
+  code: string;
+  name: string | null;
+  /** 上游名次变化的比较基准尚未确认，当前返回 null。 */
+  rankChange: number | null;
+  /** 最新价，元。 */
+  price: number | null;
+  /** 涨跌额，元。 */
+  change: number | null;
+  /** 涨跌幅，百分数。 */
+  changePercent: number | null;
+  source: 'eastmoney';
+  quoteSource: QuoteSource | null;
+}
+
+/** 同花顺 A 股小时热股榜查询选项（前 100 名）。 */
+export interface HotStockOptions extends RankingPage {
+  /** 返回同花顺提供的分析原文，默认 false。 */
+  includeAnalysis?: boolean;
+}
+
+/** 同花顺热股榜记录。 */
+export interface HotStockItem {
+  rank: number;
+  code: string;
+  name: string;
+  /** 涨跌幅，百分数。 */
+  changePercent: number | null;
+  hotValue: number | null;
+  popularityTag: string | null;
+  conceptTags: string[];
+  /** 仅在 includeAnalysis 为 true 且上游有此字段时提供。 */
+  analysis: string | null;
+  source: 'ths';
+}
+
+/** 同花顺热门板块查询选项（前 20 名）。 */
+export interface HotBoardOptions extends RankingPage {
+  /** 榜单类型，默认 concept。 */
+  type?: 'concept' | 'industry';
+}
+
+/** 同花顺热门板块及关联 ETF。板块代码使用同花顺编码。 */
+export interface HotBoardItem {
+  rank: number;
+  boardCode: string;
+  boardName: string;
+  type: 'concept' | 'industry';
+  /** 涨跌幅，百分数。 */
+  changePercent: number | null;
+  hotValue: number | null;
+  hotTag: string | null;
+  relatedEtfCode: string | null;
+  relatedEtfName: string | null;
+  /** 关联 ETF 涨跌幅，百分数。 */
+  relatedEtfChangePercent: number | null;
+  source: 'ths';
 }
 
 // ============================================================

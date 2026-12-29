@@ -147,6 +147,8 @@
         "titleZh": "板块与扩展数据",
         "titleEn": "Boards & Extended Data",
         "methods": [
+          "board.byStock",
+          "board.concept.byStock",
           "board.industry.list",
           "board.industry.spot",
           "board.industry.constituents",
@@ -161,11 +163,22 @@
           "quotes.largeOrder",
           "search",
           "reference.tradingCalendar",
+          "reference.shareCapital",
+          "reference.listingDates",
           "calendar.isTradingDay",
           "calendar.nextTradingDay",
           "calendar.prevTradingDay",
           "calendar.marketStatus",
           "reference.dividendDetail"
+        ]
+      },
+      {
+        "titleZh": "市场情绪",
+        "titleEn": "Market Sentiment",
+        "methods": [
+          "sentiment.popularity",
+          "sentiment.hotStocks",
+          "sentiment.hotBoards"
         ]
       },
       {

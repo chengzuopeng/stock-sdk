@@ -61,8 +61,8 @@ export interface SpecPositional {
   default?: string;
 }
 
-/** 时间序列在 MCP 中的输出策略。 */
-export type McpOutput = 'recentSeries' | 'fundHistory';
+/** MCP 对超长结果的采样策略。 */
+export type McpOutput = 'recentSeries' | 'fundHistory' | 'byStock';
 
 /** 一个命名空间方法的完整声明（一处定义，两端派生）。 */
 export interface MethodSpec {
@@ -494,7 +494,15 @@ const SYMBOL_REQ = (desc: string): SpecPositional => ({ name: 'symbol', required
 const CODE_REQ = (desc: string): SpecPositional => ({ name: 'code', required: true, desc });
 const STOCK_SYMBOL_DESC = '单只股票代码，如 600519 / sh600519';
 
-// ---------- 86 个方法定义（85 命名空间方法 + 顶层 search） ----------
+const RESEARCH_CODES = '沪深北 A 股代码数组，如 ["600519", "sz000001", "920953.BJ"]。按输入去重保序，不含指数和基金。';
+function resultPages(size: number): ParamSpec[] {
+  return [
+    { flag: 'page', type: 'number', desc: '结果页码，从 1 开始。省略两个分页参数时返回全部结果' },
+    { flag: 'pageSize', type: 'number', desc: `每页条数，仅传 page 时默认 ${size}` },
+  ];
+}
+
+// ---------- 命名空间方法与顶层 search ----------
 export const METHOD_SPECS: MethodSpec[] = [
   // ===== quotes (8) =====
   {
@@ -824,7 +832,29 @@ export const METHOD_SPECS: MethodSpec[] = [
     positional: [SYMBOL_REQ('美股代码，裸 ticker（AAPL）或 secid（105.AAPL / 106.BABA）均可')],
     params: CHIP_PARAMS,
   },
-  // ===== board (10) =====
+  // ===== board (12) =====
+  {
+    path: ['board', 'byStock'],
+    toolName: 'get_stock_boards',
+    tier: 'core',
+    summary: '个股所属行业、地域、概念及其他标签',
+    mcpDesc: '从沪深北 A 股反查东财板块归属。未确认的标签保留为 other。多股结果过长时按股票分配样本。',
+    argShape: 'codes+options',
+    codesDesc: RESEARCH_CODES,
+    mcpOutput: 'byStock',
+    params: [{ flag: 'type', type: 'enum', enum: ['all', 'industry', 'region', 'concept', 'other'], default: 'all', desc: '板块类型，默认全部' }],
+  },
+  {
+    path: ['board', 'concept', 'byStock'],
+    toolName: 'get_stock_concepts',
+    tier: 'core',
+    summary: '个股概念及入选理由（东财或同花顺）',
+    mcpDesc: '查询 A 股概念及理由。默认东财精准概念，同花顺代码可空，两套口径不混用。理由来自上游原文。',
+    argShape: 'codes+options',
+    codesDesc: RESEARCH_CODES,
+    mcpOutput: 'byStock',
+    params: [{ flag: 'conceptSource', type: 'enum', enum: ['eastmoney', 'ths'], default: 'eastmoney', desc: '概念来源，eastmoney 东财或 ths 同花顺' }],
+  },
   {
     path: ['board', 'industry', 'list'],
     toolName: 'get_industry_list',
@@ -1107,6 +1137,43 @@ export const METHOD_SPECS: MethodSpec[] = [
     argShape: 'symbol+options',
     positional: [{ name: 'symbol', required: true, enum: COMEX_SYMBOLS, desc: '品种：gold=黄金 / silver=白银' }],
     params: [PAGE_SIZE_500],
+  },
+  // ===== sentiment (3) =====
+  {
+    path: ['sentiment', 'popularity'],
+    toolName: 'get_stock_popularity',
+    tier: 'core',
+    summary: '东方财富 A 股人气榜前 100 名',
+    mcpDesc: '按东财人气名次返回前 100 名内的股票。默认用腾讯补充当前页报价，缺报价仍返回名次。',
+    argShape: 'options',
+    params: [
+      ...resultPages(100),
+      { flag: 'includeQuotes', type: 'boolean', default: true, desc: '补充腾讯行情，默认开启' },
+    ],
+  },
+  {
+    path: ['sentiment', 'hotStocks'],
+    toolName: 'get_hot_stocks',
+    tier: 'core',
+    summary: '同花顺 A 股小时热股榜前 100 名',
+    mcpDesc: '查询同花顺小时热股、热度值与题材标签。需要上游分析原文时传 includeAnalysis=true 并缩小页大小。',
+    argShape: 'options',
+    params: [
+      ...resultPages(100),
+      { flag: 'includeAnalysis', type: 'boolean', default: false, desc: '附带上游分析原文，默认关闭' },
+    ],
+  },
+  {
+    path: ['sentiment', 'hotBoards'],
+    toolName: 'get_hot_boards',
+    tier: 'core',
+    summary: '同花顺热门概念或行业前 20 名',
+    mcpDesc: '按热度查同花顺概念或行业榜及关联 ETF。同花顺板块代码不适用于东财 BK 接口。',
+    argShape: 'options',
+    params: [
+      { flag: 'type', type: 'enum', enum: ['concept', 'industry'], default: 'concept', desc: 'concept 概念或 industry 行业' },
+      ...resultPages(20),
+    ],
   },
   // ===== fundFlow (5) =====
   {
@@ -1561,7 +1628,29 @@ export const METHOD_SPECS: MethodSpec[] = [
       { name: 'market', upper: true, enum: SUPPORTED_MARKETS, default: 'A', desc: '市场：A=A股 / HK=港股 / US=美股，默认 A' },
     ],
   },
-  // ===== reference (2) =====
+  // ===== reference (4) =====
+  {
+    path: ['reference', 'shareCapital'],
+    toolName: 'get_share_capital',
+    summary: 'A 股股本变动历史',
+    mcpDesc: '按日期查询 A 股总股本、限售股、流通 A 股等（单位为股）和变动原因。默认最新在前，超长结果优先保留最近记录。',
+    argShape: 'symbol+options',
+    positional: [SYMBOL_REQ(STOCK_SYMBOL_DESC)],
+    mcpOutput: 'recentSeries',
+    params: [
+      START, END,
+      { flag: 'order', type: 'enum', enum: ['desc', 'asc'], default: 'desc', desc: '按日期排序，默认降序' },
+      ...resultPages(200),
+    ],
+  },
+  {
+    path: ['reference', 'listingDates'],
+    toolName: 'get_listing_dates',
+    summary: 'A 股上市日期及交易所',
+    mcpDesc: '查询单只股票或当前 A 股名录的上市日期。缺失或交易所冲突时日期为空。全市场请按 page 和 pageSize 分页。',
+    argShape: 'options',
+    params: [{ flag: 'symbol', type: 'string', desc: STOCK_SYMBOL_DESC }, ...resultPages(100)],
+  },
   {
     path: ['reference', 'dividendDetail'],
     toolName: 'get_dividend_detail',

@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`R7-15②: MCP invoke 的 path / 位置参数 / options 键集快照 > 93 个 MCP 工具的调用契约与快照一致 1`] = `
+exports[`R7-15②: MCP invoke 的 path / 位置参数 / options 键集快照 > 100 个 MCP 工具的调用契约与快照一致 1`] = `
 {
   "get_a_share_code_list": {
     "argCount": 1,
@@ -365,6 +365,26 @@ exports[`R7-15②: MCP invoke 的 path / 位置参数 / options 键集快照 > 9
     "argShape": "codes[]",
     "path": "quotes.hk",
   },
+  "get_hot_boards": {
+    "argCount": 1,
+    "argShape": "options",
+    "optionKeys": [
+      "page",
+      "pageSize",
+      "type",
+    ],
+    "path": "sentiment.hotBoards",
+  },
+  "get_hot_stocks": {
+    "argCount": 1,
+    "argShape": "options",
+    "optionKeys": [
+      "includeAnalysis",
+      "page",
+      "pageSize",
+    ],
+    "path": "sentiment.hotStocks",
+  },
   "get_index_option_kline": {
     "argCount": 1,
     "argShape": "positional",
@@ -446,6 +466,16 @@ exports[`R7-15②: MCP invoke 的 path / 位置参数 / options 键集快照 > 9
       "startDate",
     ],
     "path": "kline.signals",
+  },
+  "get_listing_dates": {
+    "argCount": 1,
+    "argShape": "options",
+    "optionKeys": [
+      "page",
+      "pageSize",
+      "symbol",
+    ],
+    "path": "reference.listingDates",
   },
   "get_margin_account_info": {
     "argCount": 0,
@@ -554,6 +584,26 @@ exports[`R7-15②: MCP invoke 的 path / 位置参数 / options 键集快照 > 9
     ],
     "path": "fundFlow.sectorRank",
   },
+  "get_share_capital": {
+    "argCount": 2,
+    "argShape": "symbol+options",
+    "optionKeys": [
+      "endDate",
+      "order",
+      "page",
+      "pageSize",
+      "startDate",
+    ],
+    "path": "reference.shareCapital",
+  },
+  "get_stock_boards": {
+    "argCount": 2,
+    "argShape": "codes+options",
+    "optionKeys": [
+      "type",
+    ],
+    "path": "board.byStock",
+  },
   "get_stock_changes": {
     "argCount": 2,
     "argShape": "symbol+options",
@@ -562,6 +612,24 @@ exports[`R7-15②: MCP invoke 的 path / 位置参数 / options 键集快照 > 9
       "pageSize",
     ],
     "path": "marketEvent.stockChanges",
+  },
+  "get_stock_concepts": {
+    "argCount": 2,
+    "argShape": "codes+options",
+    "optionKeys": [
+      "conceptSource",
+    ],
+    "path": "board.concept.byStock",
+  },
+  "get_stock_popularity": {
+    "argCount": 1,
+    "argShape": "options",
+    "optionKeys": [
+      "includeQuotes",
+      "page",
+      "pageSize",
+    ],
+    "path": "sentiment.popularity",
   },
   "get_theme_funds": {
     "argCount": 2,

@@ -3,7 +3,7 @@
  *
  * 三类内容：
  * 1. defaults —— 开箱即跑的默认参数值（spec 的 default 只做展示，不注入实参；
- *    playground 要让 85 个方法点开就能跑，必须给 codes/symbol 等填上真实示例）
+ *    playground 要让各方法点开就能跑，必须给 codes/symbol 等填上真实示例）
  * 2. market —— 市场标签修正（derive.ts 的推断覆盖不到的少数方法）
  * 3. custom —— 全站唯一手写特例 kline.withIndicators（MCP 侧同样是手写工具，
  *    原因相同：指标参数是嵌套对象，与扁平表单的派生模型不匹配）
@@ -19,6 +19,11 @@ export const EXCLUDED_IDS = new Set(['batch.raw']);
 
 /** 市场标签修正（推断不准的方法） */
 export const MARKET_OVERRIDES: Record<string, MarketKey[]> = {
+  'board.byStock': ['a', 'board'],
+  'board.concept.byStock': ['a', 'board'],
+  'sentiment.hotBoards': ['a', 'board'],
+  'reference.shareCapital': ['a'],
+  'reference.listingDates': ['a'],
   'reference.dividendDetail': ['a'],
   'reference.tradingCalendar': ['all'],
   'kline.withIndicators': ['a', 'hk', 'us'],
@@ -33,6 +38,13 @@ const dt7 = recentRange(7);
  * 用 placeholder 引导先查列表接口）。
  */
 export const DEFAULT_VALUES: Record<string, Record<string, string>> = {
+  'board.byStock': { codes: '600519,000001' },
+  'board.concept.byStock': { codes: '300750', conceptSource: 'eastmoney' },
+  'sentiment.popularity': { pageSize: '20', includeQuotes: 'true' },
+  'sentiment.hotStocks': { pageSize: '20' },
+  'sentiment.hotBoards': { type: 'concept' },
+  'reference.shareCapital': { symbol: '000333', pageSize: '20' },
+  'reference.listingDates': { symbol: '600519' },
   // ===== quotes =====
   'quotes.cn': { codes: 'sh600519,sz000858,sh000001' },
   'quotes.cnSimple': { codes: 'sh600519,sz000858,sh000001' },

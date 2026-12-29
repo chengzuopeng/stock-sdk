@@ -758,7 +758,7 @@ onUnmounted(() => {
                   <input
                     type="checkbox"
                     :checked="paramValues[field.key] === 'true'"
-                    @change="paramValues[field.key] = ($event.target as HTMLInputElement).checked ? 'true' : ''"
+                    @change="paramValues[field.key] = ($event.target as HTMLInputElement).checked ? 'true' : 'false'"
                   />
                   <span class="param-checkbox__mark"></span>
                 </label>

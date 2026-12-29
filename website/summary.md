@@ -87,6 +87,8 @@
 
 ### 板块与扩展数据
 
+- `board.byStock`
+- `board.concept.byStock`
 - `board.industry.list`
 - `board.industry.spot`
 - `board.industry.constituents`
@@ -101,11 +103,19 @@
 - `quotes.largeOrder`
 - `search`
 - `reference.tradingCalendar`
+- `reference.shareCapital`
+- `reference.listingDates`
 - `calendar.isTradingDay`
 - `calendar.nextTradingDay`
 - `calendar.prevTradingDay`
 - `calendar.marketStatus`
 - `reference.dividendDetail`
+
+### 市场情绪
+
+- `sentiment.popularity`
+- `sentiment.hotStocks`
+- `sentiment.hotBoards`
 
 ### 期货与期权
 
