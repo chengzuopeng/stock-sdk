@@ -91,11 +91,11 @@ The CLI outputs JSON by default (pipe-friendly). See the [CLI overview](/en/cli/
 
 ## MCP
 
-Start the built-in MCP server for AI tools like Cursor / Claude / Codex (`stock-node-sdk@beta mcp` is recommended on Node.js for all 113 tools and multi-source failover):
+Start the built-in MCP server for AI tools like Cursor / Claude / Codex (`stock-node-sdk@beta mcp` is recommended on Node.js for all 120 tools and multi-source failover):
 
 ```bash
-npx stock-node-sdk@beta mcp   # Node Enhanced (Beta, 113 tools + automatic failover)
-npx stock-sdk mcp             # Zero-dep Base (93 tools)
+npx stock-node-sdk@beta mcp   # Node Enhanced (Beta, 120 tools + automatic failover)
+npx stock-sdk mcp             # Zero-dep Base (100 tools)
 ```
 
 The MCP protocol is a hand-written minimal implementation (`stdio + tools`) that works out of the box. See [MCP installation](/en/mcp/installation) for per-client configuration.

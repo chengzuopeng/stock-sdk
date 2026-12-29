@@ -1,6 +1,6 @@
 # MCP Installation
 
-Both `stock-sdk` (93 tools, zero-dep) and `stock-node-sdk` (113 tools, multi-source failover + financials/news/announcements) run over **stdio** via `stock-sdk mcp` or `stock-node-sdk mcp`.
+Both `stock-sdk` (100 tools, zero-dep) and `stock-node-sdk` (120 tools, multi-source failover + financials/news/announcements) run over **stdio** via `stock-sdk mcp` or `stock-node-sdk mcp`.
 
 The examples below launch via `npx` (`stock-node-sdk` is recommended for AI clients; swap to `stock-sdk` if you want the zero-dependency edition):
 
@@ -11,7 +11,7 @@ The examples below launch via `npx` (`stock-node-sdk` is recommended for AI clie
 }
 ```
 
-By default, the high-frequency `core` tool tier is enabled. To expose all tools (93 in `stock-sdk` / 104 in `stock-node-sdk`), set `STOCK_SDK_MCP_TOOLS=full`. `stock-node-sdk mcp` also accepts `--cache-dir`, `--proxy`, `--source`, and `--overseas=false`:
+By default, the high-frequency `core` tool tier is enabled. To expose all tools (100 in `stock-sdk` / 120 in `stock-node-sdk`), set `STOCK_SDK_MCP_TOOLS=full`. `stock-node-sdk mcp` also accepts `--cache-dir`, `--proxy`, `--source`, and `--overseas=false`:
 
 ```jsonc
 {

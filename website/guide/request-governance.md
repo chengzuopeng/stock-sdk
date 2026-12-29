@@ -40,7 +40,7 @@ const sdk = new StockSDK({
 })
 ```
 
-已知的 provider 名称：`tencent` / `eastmoney` / `sina` / `linkdiary`（未识别归 `unknown`）。`providerPolicies` 的 key 即这些名称。
+双端常用的 `providerPolicies` 键有 `tencent`、`eastmoney`、`sina`、`ths` 和 `linkdiary`。同花顺个股概念和热榜共用 `ths` 策略。无法识别的主机使用 `unknown`。
 
 ## 超时
 

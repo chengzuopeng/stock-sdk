@@ -22,8 +22,8 @@
 
 | 包名 | 运行环境 | 依赖 | 核心定位与能力 | 文档 |
 |---|---|---|---|---|
-| **[`stock-sdk`](./packages/stock-sdk)** | 浏览器 + Node.js 18+ | **0 依赖** | 轻量双端通用版：94 个命名空间方法（行情/K 线/板块/资金流/期货/期权/基金/筹码）、14 项技术指标/信号/选股回测、94 命令 CLI & 93 工具 MCP | [快速开始](https://stock-sdk.linkdiary.cn/guide/getting-started) |
-| **[`stock-node-sdk`](./packages/stock-node-sdk)** | Node.js 18.17+ 服务端 | 仅 `undici` | **Node 多源高可用增强版（`stock-sdk` 严格超集）**：能力驱动 `SourceRouter` 多源自动容错（A/HK/US 行情 3 源、K 线/批量/分红/快讯/公告双源）、`ProxyPool` 代理池 / `CookieJar` / `FileCacheStore` 磁盘缓存；新增 **`financial`（财报/业绩）**、**`news`（7×24 快讯/巨潮公告）**、**`corporate`（股东）**、**`bond`（可转债）**；114 命令 CLI（`--source`/`--proxy`/`--cache-dir`）& 113 工具 MCP | [Node 增强版指南](https://stock-sdk.linkdiary.cn/guide/node-sdk) |
+| **[`stock-sdk`](./packages/stock-sdk)** | 浏览器 + Node.js 18+ | **0 依赖** | 轻量双端通用版：101 个公共方法（行情/K 线/板块/资金流/期货/期权/基金/筹码）、14 项技术指标/信号/选股回测、101 命令 CLI & 100 工具 MCP | [快速开始](https://stock-sdk.linkdiary.cn/guide/getting-started) |
+| **[`stock-node-sdk`](./packages/stock-node-sdk)** | Node.js 18.17+ 服务端 | 仅 `undici` | **Node 多源高可用增强版（`stock-sdk` 严格超集）**：能力驱动 `SourceRouter` 多源自动容错（A/HK/US 行情 3 源、K 线/批量/分红/快讯/公告双源）、`ProxyPool` 代理池 / `CookieJar` / `FileCacheStore` 磁盘缓存；新增 **`financial`（财报/业绩）**、**`news`（7×24 快讯/巨潮公告）**、**`corporate`（股东）**、**`bond`（可转债）**；121 命令 CLI（`--source`/`--proxy`/`--cache-dir`）& 120 工具 MCP | [Node 增强版指南](https://stock-sdk.linkdiary.cn/guide/node-sdk) |
 
 ## 📖 官网文档
 
@@ -75,7 +75,7 @@
 - ✅ **subpath 按需导出**：`{indicators,signals,symbols,screener,cache,errors}`（及 `stock-node-sdk/router`），纯计算不拖入网络层
 - ✅ **统一错误与请求治理**：对外只抛带标准 `code` 的 `SdkError`；provider 级重试 / 限流 / 熔断 + 可注入 `fetchImpl` / `signal` / `hooks`
 - ✅ **Node 数据扩展**覆盖交易所日历、逐标的报价补齐、SEC 时点财报、A 股历史日终、公司行动、宏观序列和参考汇率。 [Node API](https://stock-sdk.linkdiary.cn/api/node-extensions)
-- ✅ **内置 CLI 与零依赖 MCP server**：`stock-sdk`（94 命令 / 93 工具）与 `stock-node-sdk`（114 命令 / 113 工具，支持 `--source` / `--proxy` / `--cache-dir`）
+- ✅ **内置 CLI 与零依赖 MCP server**：`stock-sdk`（101 命令 / 100 工具）与 `stock-node-sdk`（121 命令 / 120 工具，支持 `--source` / `--proxy` / `--cache-dir`）
 
 ---
 
@@ -147,9 +147,32 @@ await sdk.close();
 
 ---
 
+## A 股研究与市场情绪
+
+从个股反查板块与入选理由，查询股本变动和上市日期，或对比东财人气榜与同花顺小时热榜。不同平台的概念代码不能混用。
+
+```ts
+import { StockSDK } from 'stock-sdk'
+
+const sdk = new StockSDK()
+const codes = ['600519', 'sz000001', '300750.SZ']
+const [boards, concepts] = await Promise.all([
+  sdk.board.byStock(codes),
+  sdk.board.concept.byStock(codes),
+])
+const ths = await sdk.board.concept.byStock(['300750'], { conceptSource: 'ths' })
+const changes = await sdk.reference.shareCapital('000333', { pageSize: 5 })
+const dates = await sdk.reference.listingDates({ symbol: '600519' })
+const popularity = await sdk.sentiment.popularity({ pageSize: 20 })
+const stocks = await sdk.sentiment.hotStocks({ pageSize: 20 })
+const industries = await sdk.sentiment.hotBoards({ type: 'industry' })
+```
+
+[board](https://stock-sdk.linkdiary.cn/api/board) / [reference](https://stock-sdk.linkdiary.cn/api/reference) / [sentiment](https://stock-sdk.linkdiary.cn/api/sentiment)
+
 ## 命令行（CLI）
 
-两个包均自带命令行工具（`stock-sdk` 94 条命令；`stock-node-sdk` 114 条命令，额外支持 `--source` / `--proxy` / `--cache-dir`）：
+两个包均自带命令行工具（`stock-sdk` 101 条命令；`stock-node-sdk` 121 条命令，额外支持 `--source` / `--proxy` / `--cache-dir`）：
 
 ```bash
 # 基础版 CLI（零依赖）
@@ -171,11 +194,11 @@ npx stock-node-sdk@beta news announcements --symbol 600519 --keyword 分红
 
 ## 🤖 AI / MCP 集成
 
-内置零依赖 MCP server，一条命令启动（**AI 客户端跑在 Node 端，推荐直接使用 `stock-node-sdk@beta mcp` 获取 113 个全量工具 + 多源容错 + 财报/快讯/公告能力**；若偏好零依赖极简版则用 `stock-sdk mcp`）：
+内置零依赖 MCP server，一条命令启动（**AI 客户端跑在 Node 端，推荐直接使用 `stock-node-sdk@beta mcp` 获取 120 个全量工具 + 多源容错 + 财报/快讯/公告能力**；若偏好零依赖极简版则用 `stock-sdk mcp`）：
 
 ```bash
-npx stock-node-sdk@beta mcp   # Node 增强版（Beta，113 工具 + 多源自动容错，支持 --cache-dir / --proxy / --source）
-npx stock-sdk mcp             # 零依赖基础版（93 工具）
+npx stock-node-sdk@beta mcp   # Node 增强版（Beta，120 工具 + 多源自动容错，支持 --cache-dir / --proxy / --source）
+npx stock-sdk mcp             # 零依赖基础版（100 工具）
 ```
 
 接入 Cursor / Claude Desktop / Codex / Gemini 等（配置 `mcpServers`）：
@@ -338,7 +361,8 @@ Node 增强版的 A 股历史 K 线在批量调用时按数据源限速和冷却
 | `sdk.batch` | `.cn` / `.hk` / `.us` / `.byCodes` / `.raw` |
 | `sdk.kline` | `.cn` / `.cnMinute` / `.hk` / `.hkMinute` / `.us` / `.usMinute` / `.withIndicators` / `.signals` |
 | `sdk.chips` | `.cn` / `.hk` / `.us`（筹码分布：获利比例 / 平均成本 / 成本区间 / 筹码峰） |
-| `sdk.board` | `.industry.*` / `.concept.*`（`list` / `spot` / `constituents` / `kline` / `minuteKline`） |
+| `sdk.sentiment` | `.popularity` / `.hotStocks` / `.hotBoards` |
+| `sdk.board` | `.byStock` / `.concept.byStock` / `.industry.*` / `.concept.*`（`list` / `spot` / `constituents` / `kline` / `minuteKline`） |
 | `sdk.options` | `.index.*` / `.etf.*` / `.commodity.*` / `.cffex.*` / `.lhb` |
 | `sdk.futures` | `.kline` / `.globalSpot` / `.globalKline` / `.inventory` / `.comexInventory` … |
 | `sdk.fundFlow` | `.individual` / `.market` / `.rank` / `.sectorRank`（排名均支持 `page` / `pageSize` 分页） / `.sectorHistory` |
@@ -348,7 +372,7 @@ Node 增强版的 A 股历史 K 线在批量调用时按数据源限速和冷却
 | `sdk.blockTrade` / `sdk.margin` | 大宗交易 / 融资融券 |
 | `sdk.fund` | `.dividendList` / `.navHistory` / `.rankHistory` / `.profile` / `.theme.*`（`getThemeList` / `getThemeFunds`） |
 | `sdk.calendar` | `.isTradingDay` / `.nextTradingDay` / `.prevTradingDay` / `.marketStatus` |
-| `sdk.reference` | `.dividendDetail`（Node 版东财/新浪双源） / `.tradingCalendar` |
+| `sdk.reference` | `.shareCapital` / `.listingDates` / `.dividendDetail`（Node 版东财/新浪双源） / `.tradingCalendar` |
 | 顶层 | `sdk.search(keyword)` |
 | `sdk.financial` *(Node 专属)* | `.indicators` / `.income` / `.balance` / `.cashflow` / `.forecast` / `.express` |
 | `sdk.news` *(Node 专属)* | `.flash`（东财/新浪 7×24 双源） / `.announcements`（东财/巨潮双源） |

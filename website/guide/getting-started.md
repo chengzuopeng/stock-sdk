@@ -132,6 +132,19 @@ await sdk.northbound.summary()            // 北向资金概况
 await sdk.dragonTiger.detail('2026-06-06') // 龙虎榜
 ```
 
+## 从人气榜查询个股入选理由
+
+先取得东财人气榜前五名，再批量查概念。一只股票可能有多个概念或没有匹配项，用代码关联即可。[市场情绪](/api/sentiment)和[板块归属](/api/board)各自缓存。
+
+```ts
+const top = await sdk.sentiment.popularity({ pageSize: 5 })
+const concepts = await sdk.board.concept.byStock(top.map(row => row.code))
+const results = top.map(row => ({
+  ...row,
+  concepts: concepts.filter(item => item.code === row.code),
+}))
+```
+
 ## 错误处理
 
 v2 对外只抛 `SdkError`，带稳定的 `code` 字段，便于按类型分支处理：

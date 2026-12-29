@@ -1,11 +1,6 @@
 # board · 行业 / 概念板块
 
-`sdk.board` 下分两个子命名空间，结构完全对称：
-
-- `sdk.board.industry` —— 行业板块
-- `sdk.board.concept` —— 概念板块
-
-两者方法名一致：`list` / `spot` / `constituents` / `kline` / `minuteKline`。除 `list()` 外，其余方法第一个参数是**板块代码或板块名称**（如 `'BK1027'` 或 `'半导体'`），SDK 内部维护名称到代码的映射。
+用 `sdk.board.byStock` 反查个股所属板块，用 `sdk.board.concept.byStock` 查入选理由。`industry` 和 `concept` 都支持东财板块的 `list`、`spot`、`constituents`、`kline` 和 `minuteKline`。这五个方法中，除 `list` 外均接受板块代码或名称。
 
 ```ts
 import { StockSDK } from 'stock-sdk'
@@ -19,9 +14,66 @@ const industries = await sdk.board.industry.list()
 const stocks = await sdk.board.concept.constituents('半导体')
 ```
 
+## sdk.board.byStock(codes, options?)
+
+传入沪深北股票代码数组，返回 `StockBoard[]`。同一股票的多种写法去重，按首次出现的顺序分组。`type` 可选 `all`（默认）、`industry`、`region`、`concept`、`other`。未能确认分类的标签（例如风险提示）保留为 `other`。如果此前已查过概念目录，还会参考缓存中的板块代码识别概念。
+
+## sdk.board.concept.byStock(codes, options?)
+
+返回 `StockConcept[]`。默认按东财 `IS_PRECISE=1` 筛选，只有理由而没有精准标记的条目不会入选。指定 `conceptSource: 'ths'` 时解析同花顺的全部概念表，包括没有概念代码的记录。两种分类不自动切换。同花顺代码不能直接用于东财 BK 板块查询。
+
+两种东财查询按股票合并在途请求，并在当前 SDK 实例共享 30 分钟缓存。同花顺使用独立的 30 分钟缓存。调用 `sdk.clearCaches()` 可刷新。
+
+```ts
+const codes = ['600519', 'sz000001', '300750.SZ']
+const [boards, concepts] = await Promise.all([
+  sdk.board.byStock(codes),
+  sdk.board.concept.byStock(codes),
+])
+const ths = await sdk.board.concept.byStock(['300750'], { conceptSource: 'ths' })
+```
+
+```ts
+/** 个股所属板块。无法确认归类的东财标签保留为 other。 */
+export interface StockBoard {
+  code: string;
+  name: string;
+  boardCode: string;
+  boardName: string;
+  type: 'industry' | 'region' | 'concept' | 'other';
+  rawType: string | null;
+  rank: number | null;
+  isPrecise: boolean | null;
+  source: 'eastmoney';
+}
+
+/** 按板块类型筛选个股归属，默认返回全部。 */
+export interface StockBoardOptions {
+  type?: 'all' | StockBoard['type'];
+}
+
+/** 同一只股票在各数据源的概念分类与入选理由。 */
+export interface StockConcept {
+  code: string;
+  /** 东财 BK 代码或同花顺概念指数代码。无指数代码的同花顺概念为 null。 */
+  conceptCode: string | null;
+  name: string;
+  reason: string | null;
+  rank: number | null;
+  /** 东财精准概念为 true，同花顺未提供对应标记。 */
+  isPrecise: boolean | null;
+  source: 'eastmoney' | 'ths';
+}
+
+/** 默认按东财精准概念查询。两套分类口径不同，不跨源降级。 */
+export interface StockConceptOptions {
+  conceptSource?: StockConcept['source'];
+}
+```
+
 ## 方法表
 
-> `industry` 与 `concept` 子命名空间方法完全相同，下表以 `board.industry.*` 示意，`board.concept.*` 同理。
+> 下表列出行业和概念板块共有的五个方法。
 
 | 方法 | 说明 |
 |---|---|

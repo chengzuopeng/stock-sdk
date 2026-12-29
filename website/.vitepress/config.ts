@@ -82,6 +82,7 @@ const zhApiSidebar = {
     {
       text: '资金面',
       items: [
+        { text: 'sentiment · 市场情绪', link: '/api/sentiment' },
         { text: 'fundFlow · 资金流向', link: '/api/fund-flow' },
         { text: 'northbound · 北向资金', link: '/api/northbound' },
         { text: 'marketEvent · 涨停 / 异动', link: '/api/market-event' },
@@ -95,7 +96,7 @@ const zhApiSidebar = {
       items: [
         { text: 'fund · 基金扩展', link: '/api/fund' },
         { text: 'calendar · 交易日历', link: '/api/calendar' },
-        { text: 'reference · 分红 / 日历', link: '/api/reference' },
+        { text: 'reference · 参考数据', link: '/api/reference' },
         { text: 'search · 搜索', link: '/api/search' },
       ],
     },
@@ -215,6 +216,7 @@ const enApiSidebar = {
     {
       text: 'Capital Flow',
       items: [
+        { text: 'sentiment', link: '/en/api/sentiment' },
         { text: 'fundFlow', link: '/en/api/fund-flow' },
         { text: 'northbound', link: '/en/api/northbound' },
         { text: 'marketEvent', link: '/en/api/market-event' },

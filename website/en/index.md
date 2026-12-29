@@ -46,7 +46,7 @@ features:
       src: /icons/terminal.svg
       wrap: true
     title: CLI & MCP
-    details: stock-sdk (94 cmds / 93 tools) and stock-node-sdk (105 cmds / 104 tools with --source / --proxy / --cache-dir) for terminals and AI agents.
+    details: stock-sdk (101 cmds / 100 tools) and stock-node-sdk (121 cmds / 120 tools with --source / --proxy / --cache-dir) for terminals and AI agents.
 ---
 
 <div class="home-quick">

@@ -1,6 +1,6 @@
 # Command reference
 
-The CLI has two command layers: **high-frequency aliases** (single-token, enhanced) and **namespace direct** (reach any method). This page lists each alias's usage and gives a quick-reference table of all 93 namespaced methods.
+The CLI has two command layers: **high-frequency aliases** (single-token, enhanced) and **namespace direct** (reach any method). This page lists each alias's usage and gives a quick-reference table of all 100 namespaced methods.
 
 > Global options (`--format` / `--pretty` / `--timeout` / `--quiet` / `--help` / `--version`), parsing rules and exit codes are covered in the [CLI overview](/en/cli/).
 
@@ -203,9 +203,23 @@ Run `stock-sdk fundFlow rank --help`, `stock-sdk fundFlow sectorRank --help`, or
 
 Commands validate their declared options. Commands that declare options reject unknown flags, as do commands that take only positional arguments.
 
+### A-share research and market sentiment
+
+Use `--conceptSource ths` to select Tonghuashun concepts. The Node CLI global `--source` flag only affects routed methods. Specify boolean values with `=`.
+
+```sh
+stock-sdk board byStock 600519 000001 --type industry
+stock-sdk board concept byStock 600519 --conceptSource ths
+stock-sdk reference shareCapital 000333 --start 20250101 --pageSize 10
+stock-sdk reference listingDates --symbol 000001
+stock-sdk sentiment popularity --includeQuotes=false --pageSize 20
+stock-sdk sentiment hotStocks --includeAnalysis=true --pageSize 3
+stock-sdk sentiment hotBoards --type industry
+```
+
 ### Namespace method quick-reference
 
-The table below covers all **94** dual-runtime methods in `stock-sdk` plus **20** Node-exclusive methods in `stock-node-sdk` (114 total). See the [API docs](/en/api/) and [Node Extensions](/en/api/node-extensions) for full semantics.
+The table below covers all **101** dual-runtime methods in `stock-sdk` plus **20** Node-exclusive methods in `stock-node-sdk` (121 total). See the [API docs](/en/api/) and [Node Extensions](/en/api/node-extensions) for full semantics.
 
 | Namespace | Methods (`stock-sdk` / `stock-node-sdk <ns> <method>`) |
 |---|---|
@@ -214,7 +228,7 @@ The table below covers all **94** dual-runtime methods in `stock-sdk` plus **20*
 | `batch` (5) | `cn` · `hk` · `us` · `byCodes` · `raw` |
 | `kline` (8) | `cn` · `cnMinute` · `hk` · `hkMinute` · `us` · `usMinute` · `withIndicators` · `signals` |
 | `chips` (3) | `cn` · `hk` · `us` |
-| `board` (10) | `industry list/spot/constituents/kline/minuteKline` · `concept list/spot/constituents/kline/minuteKline` |
+| `board` (12) | `byStock` / `concept byStock` / `industry list/spot/constituents/kline/minuteKline` / `concept list/spot/constituents/kline/minuteKline` |
 | `options` (11) | `index spot/kline` · `etf months/expireDay/minute/dailyKline/fiveDayMinute` · `commodity spot/kline` · `cffex quotes` · `lhb` |
 | `futures` (6) | `kline` · `globalSpot` · `globalKline` · `inventorySymbols` · `inventory` · `comexInventory` |
 | `fundFlow` (5) | `individual` · `market` · `rank` · `sectorRank` · `sectorHistory` |
@@ -225,7 +239,8 @@ The table below covers all **94** dual-runtime methods in `stock-sdk` plus **20*
 | `margin` (2) | `accountInfo` · `targetList` |
 | `fund` (6) | `dividendList` · `navHistory` · `rankHistory` · `profile` · `theme getThemeList/getThemeFunds` |
 | `calendar` (4) | `isTradingDay` · `nextTradingDay` · `prevTradingDay` · `marketStatus` |
-| `reference` (2) | `dividendDetail` · `tradingCalendar` |
+| `reference` (4) | `shareCapital` / `listingDates` / `dividendDetail` / `tradingCalendar` |
+| `sentiment` (3) | `popularity` / `hotStocks` / `hotBoards` |
 | top-level | `search <keyword>` |
 | `financial` (6, *Node only*) | `indicators` · `income` · `balance` · `cashflow` · `forecast` · `express` |
 | `news` (2, *Node only*) | `flash` · `announcements` |

@@ -26,14 +26,14 @@ Multi-source, high-availability financial market data SDK for **Node.js 18.17+**
   - Built-in `CookieJar` + `SessionManager` (deduplicated warmup + 401/403 refresh replay);
   - `ProxyPool` powered by `undici.ProxyAgent` with round-robin rotation and failure cooldown;
   - `FileCacheStore` cleans up recognized cache entries only. Financial and corporate data are cached by their effective source policy.
-- **Expanded Financial Data Domains**: Inherits all 94 dual-runtime methods from `stock-sdk` and adds 20 Node-exclusive methods:
+- **Expanded Financial Data Domains**: Inherits all 101 dual-runtime methods from `stock-sdk` and adds 20 Node-exclusive methods:
   - **`financial`**: `indicators` / `income` / `balance` / `cashflow` / `forecast` / `express`
   - **`news`**: `flash` (24/7 market flashes) / `announcements` (corporate disclosures & PDF URLs)
   - **`corporate`**: `topHolders` / `holderCount`
   - **`bond`**: `convertibleList`
   - `calendar.sessions`, `batch.cnDaily`, `reference.securities`, and `reference.indexWeights` expose sessions, historical closes, and reference data.
   - `corporate.actions`, `corporate.adjustmentFactors`, `macro.fx`, `macro.series`, and `kline.usBars` expose actions, factors, ECB rates, FRED vintages, and Alpaca bars.
-- **Enhanced CLI & MCP Server**: `stock-node-sdk` CLI (114 commands + `--source` / `--proxy` / `--cache-dir`) & `stock-node-sdk mcp` (113 tools).
+- **Enhanced CLI & MCP Server**: `stock-node-sdk` CLI (121 commands + `--source` / `--proxy` / `--cache-dir`) & `stock-node-sdk mcp` (120 tools).
 
 `withMeta()` exposes quote coverage per symbol. US statements can use SEC `asOf` filing dates. Enable Tushare Pro, FRED, or Alpaca with the constructor or `TUSHARE_TOKEN`, `FRED_API_KEY`, and `APCA_API_KEY_ID` / `APCA_API_SECRET_KEY`. [API details](https://stock-sdk.linkdiary.cn/en/api/node-extensions)
 
@@ -99,15 +99,39 @@ import { SdkError, getSdkErrorCode } from 'stock-node-sdk/errors';
 import { startMcpServer, NODE_MCP_TOOLS } from 'stock-node-sdk/mcp';
 ```
 
+## A-share research and sentiment
+
+Look up board membership and selection reasons, review share capital and listing dates, or compare popularity rankings. Eastmoney and Tonghuashun use distinct concept codes.
+
+```ts
+import { StockNodeSDK } from 'stock-node-sdk'
+
+const sdk = new StockNodeSDK()
+const codes = ['600519', 'sz000001', '300750.SZ']
+const [boards, concepts] = await Promise.all([
+  sdk.board.byStock(codes),
+  sdk.board.concept.byStock(codes),
+])
+const ths = await sdk.board.concept.byStock(['300750'], { conceptSource: 'ths' })
+const changes = await sdk.reference.shareCapital('000333', { pageSize: 5 })
+const dates = await sdk.reference.listingDates({ symbol: '600519' })
+const popularity = await sdk.sentiment.popularity({ pageSize: 20 })
+const stocks = await sdk.sentiment.hotStocks({ pageSize: 20 })
+const industries = await sdk.sentiment.hotBoards({ type: 'industry' })
+await sdk.close()
+```
+
+[board](https://stock-sdk.linkdiary.cn/en/api/board) / [reference](https://stock-sdk.linkdiary.cn/en/api/reference) / [sentiment](https://stock-sdk.linkdiary.cn/en/api/sentiment)
+
 ## CLI & MCP Server
 
 ```bash
-# CLI (114 commands, plus --source / --proxy / --cache-dir)
+# CLI (121 commands, plus --source / --proxy / --cache-dir)
 npx stock-node-sdk@beta quotes cn 600519 --source sina --pretty
 npx stock-node-sdk@beta financial indicators 600519 --pageSize 4 --cache-dir ./.stock-cache --pretty
 npx stock-node-sdk@beta news flash --pageSize 10
 
-# MCP Server (113 tools with multi-source failover)
+# MCP Server (120 tools with multi-source failover)
 npx stock-node-sdk@beta mcp --cache-dir ./.stock-cache
 ```
 

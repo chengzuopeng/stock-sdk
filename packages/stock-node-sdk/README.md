@@ -26,14 +26,14 @@
   - 内置 `CookieJar` + `SessionManager`（并发去重预热与 401/403 自动刷新重放）；
   - 基于 `undici.ProxyAgent` 的代理池轮换与失败节点冷却（`ProxyPool`）；
   - 内置 `FileCacheStore` 仅清理可识别的缓存条目。财务和公司治理接口的缓存按生效的锁源策略区分。
-- **覆盖更全的金融数据域**：完整继承 `stock-sdk` 全部 94 个方法（A/HK/US 行情、K 线、板块、资金流、期货、期权、基金、技术指标、信号、选股回测），并新增 20 个 Node 专属方法：
+- **覆盖更全的金融数据域**：完整继承 `stock-sdk` 全部 101 个方法（A/HK/US 行情、K 线、板块、资金流、期货、期权、基金、技术指标、信号、选股回测），并新增 20 个 Node 专属方法：
   - **`financial`**：`indicators` / `income` / `balance` / `cashflow` / `forecast` / `express`
   - **`news`**：`flash`（7×24 快讯）/ `announcements`（上市公司公告与 PDF 原文）
   - **`corporate`**：`topHolders`（十大流通股东）/ `holderCount`（股东户数）
   - **`bond`**：`convertibleList`（可转债条款列表）
   - `calendar.sessions`、`batch.cnDaily`、`reference.securities` 和 `reference.indexWeights` 提供交易时段、历史日终和证券参考数据。
   - `corporate.actions`、`corporate.adjustmentFactors`、`macro.fx`、`macro.series` 和 `kline.usBars` 提供公司行动、复权因子、参考汇率、宏观序列和美股日线。
-- **增强版 CLI 与 MCP Server**：`stock-node-sdk` CLI（114 命令 + `--source` / `--proxy` / `--cache-dir`）与 `stock-node-sdk mcp`（113 工具）。
+- **增强版 CLI 与 MCP Server**：`stock-node-sdk` CLI（121 命令 + `--source` / `--proxy` / `--cache-dir`）与 `stock-node-sdk mcp`（120 工具）。
 
 `withMeta()` 可查看逐标的报价覆盖情况。美股三大表支持用 `asOf` 取 SEC 申报版本。Tushare Pro、FRED、Alpaca 使用构造凭据或 `TUSHARE_TOKEN`、`FRED_API_KEY`、`APCA_API_KEY_ID` / `APCA_API_SECRET_KEY` 启用。 [接口说明](https://stock-sdk.linkdiary.cn/api/node-extensions)
 
@@ -103,16 +103,40 @@ import { SdkError, getSdkErrorCode } from 'stock-node-sdk/errors';
 import { startMcpServer, NODE_MCP_TOOLS } from 'stock-node-sdk/mcp';
 ```
 
+## A 股研究与市场情绪
+
+从个股反查板块与入选理由，查询股本变动和上市日期，或对比东财人气榜与同花顺小时热榜。不同平台的概念代码不能混用。
+
+```ts
+import { StockNodeSDK } from 'stock-node-sdk'
+
+const sdk = new StockNodeSDK()
+const codes = ['600519', 'sz000001', '300750.SZ']
+const [boards, concepts] = await Promise.all([
+  sdk.board.byStock(codes),
+  sdk.board.concept.byStock(codes),
+])
+const ths = await sdk.board.concept.byStock(['300750'], { conceptSource: 'ths' })
+const changes = await sdk.reference.shareCapital('000333', { pageSize: 5 })
+const dates = await sdk.reference.listingDates({ symbol: '600519' })
+const popularity = await sdk.sentiment.popularity({ pageSize: 20 })
+const stocks = await sdk.sentiment.hotStocks({ pageSize: 20 })
+const industries = await sdk.sentiment.hotBoards({ type: 'industry' })
+await sdk.close()
+```
+
+[board](https://stock-sdk.linkdiary.cn/api/board) / [reference](https://stock-sdk.linkdiary.cn/api/reference) / [sentiment](https://stock-sdk.linkdiary.cn/api/sentiment)
+
 ## CLI 与 MCP Server
 
 ```bash
-# CLI（114 条命令，额外支持 --source / --proxy / --cache-dir）
+# CLI（121 条命令，额外支持 --source / --proxy / --cache-dir）
 npx stock-node-sdk@beta quotes cn 600519 --source sina --pretty
 npx stock-node-sdk@beta financial indicators 600519 --pageSize 4 --cache-dir ./.stock-cache --pretty
 npx stock-node-sdk@beta news flash --pageSize 10
 npx stock-node-sdk@beta news announcements --symbol 600519 --keyword 分红
 
-# MCP Server（113 个全量工具，默认多源容错）
+# MCP Server（120 个全量工具，默认多源容错）
 npx stock-node-sdk@beta mcp --cache-dir ./.stock-cache
 ```
 

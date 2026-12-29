@@ -28,6 +28,8 @@ const k = await sdk.options.etf.dailyKline('10004336') // 二级命名空间
 |---|---|---|
 | `sdk.kline` | A/HK/US 历史 K 线、分钟 K 线、带指标 K 线、指标信号 | [kline](/api/kline) |
 | `sdk.chips` | A/HK/US 筹码分布：获利比例 / 平均成本 / 90-70 成本区间与集中度 / 筹码峰 | [chips](/api/chips) |
+| `sdk.board.byStock` / `sdk.board.concept.byStock` | 个股板块归属和概念入选理由 | [board](/api/board) |
+| `sdk.sentiment` | 东财人气榜、同花顺热股和热门板块 | [sentiment](/api/sentiment) |
 | `sdk.board.industry` · `sdk.board.concept` | 行业 / 概念板块：列表、行情、成分股、K线、分时 | [board](/api/board) |
 
 ## 衍生品
@@ -54,7 +56,7 @@ const k = await sdk.options.etf.dailyKline('10004336') // 二级命名空间
 |---|---|---|
 | `sdk.fund` | 公募基金扩展：分红列表 / 净值历史 / 排名历史 / 深度资料 / 主题基金 | [fund](/api/fund) |
 | `sdk.calendar` | 交易日历：是否交易日 / 下一交易日 / 上一交易日 / 市场状态 | [calendar](/api/calendar) |
-| `sdk.reference` | 参考数据：分红明细 / A股交易日历 | [reference](/api/reference) |
+| `sdk.reference` | 股本变动、上市日期、分红和交易日历 | [reference](/api/reference) |
 | `sdk.search(keyword)` | 股票搜索（顶层快捷方法） | [search](/api/search) |
 
 ## Node 专属扩展（`stock-node-sdk`）

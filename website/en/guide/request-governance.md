@@ -40,7 +40,7 @@ const sdk = new StockSDK({
 })
 ```
 
-Known provider names: `tencent` / `eastmoney` / `sina` / `linkdiary` (unrecognized hosts map to `unknown`). The keys of `providerPolicies` are exactly these names.
+Common `providerPolicies` keys include `tencent`, `eastmoney`, `sina`, `ths` and `linkdiary`. Tonghuashun concepts and rankings share the `ths` policy. Unrecognized hosts use `unknown`.
 
 ## Timeout
 

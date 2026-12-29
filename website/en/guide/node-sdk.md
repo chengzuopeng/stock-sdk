@@ -14,7 +14,7 @@ Use `stock-sdk` when you want zero dependencies and direct browser execution; sw
 | HTTP Transport | Browser-safe GET / JSONP / `<script>` | Full `GET`/`POST`, per-host `Referer`/`Origin`, `CookieJar`, `SessionManager`, `ProxyPool` |
 | Persistent Cache | In-memory | In-memory + built-in **`FileCacheStore`** |
 | Exclusive Domains | — | **`financial`**, **`news`**, **`corporate`**, **`bond`** |
-| CLI / MCP | `stock-sdk` (94 commands / 93 tools) | `stock-node-sdk` (114 commands / 113 tools) |
+| CLI / MCP | `stock-sdk` (101 commands / 100 tools) | `stock-node-sdk` (121 commands / 120 tools) |
 
 ## Installation & Quick Start
 
@@ -122,7 +122,7 @@ npx stock-node-sdk@beta quotes cn 600519 --source sina --pretty
 npx stock-node-sdk@beta financial indicators 600519 --pageSize 4 --cache-dir ./.stock-cache --pretty
 npx stock-node-sdk@beta news flash --pageSize 10
 
-# MCP Server (113 tools, also accepts --source / --proxy / --cache-dir)
+# MCP Server (120 tools, also accepts --source / --proxy / --cache-dir)
 npx stock-node-sdk@beta mcp --cache-dir ./.stock-cache
 ```
 

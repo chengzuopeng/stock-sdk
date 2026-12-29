@@ -31,7 +31,7 @@
 - 技术指标计算、指标信号识别、链式选股器、本地回测
 - 筹码分布(A/HK/US,东财 CYQ 算法本地计算:获利比例/平均成本/成本区间/筹码峰)
 - 统一符号模型（多写法容错解析）
-- 内置 CLI（`stock-sdk` 94 命令 / `stock-node-sdk` 114 命令）与 MCP server（`stock-sdk mcp` 93 工具 / `stock-node-sdk mcp` 113 工具）
+- 内置 CLI（`stock-sdk` 101 命令 / `stock-node-sdk` 121 命令）与 MCP server（`stock-sdk mcp` 100 工具 / `stock-node-sdk mcp` 120 工具）
 - MCP 文档与 AI 集成支持（`llms.txt` / `llms-full.txt` / `llms-node.txt`）
 
 项目坚持以下原则：
@@ -80,7 +80,7 @@ packages/
 │       ├── spec/            # methods.ts（双端 SSOT）+ nodeMethods.ts（Node 专属 SSOT）+ prompts.ts
 │       ├── cli/             # 可扩展 CLI 运行器
 │       ├── mcp/             # 可扩展零依赖 MCP server
-│       ├── providers/       # 双端通用源（tencent / eastmoney / sina）
+│       ├── providers/       # 双端通用源（tencent / eastmoney / sina / ths）
 │       ├── sdk/             # 领域 Service 类
 │       ├── types/           # 公共类型（含 financial / news / corporate）
 │       ├── sdk.ts           # StockSDK 门面类
@@ -95,7 +95,7 @@ packages/
     │   ├── adapters/        # 多源适配器（A/HK/US 行情/K 线/分红多源、海外 CNBC/Nasdaq/SEC、7×24 快讯、三地公告、财报、股东、转债）
     │   ├── services/        # FinancialService / NewsService / CorporateService / BondService
     │   ├── sdk.ts           # StockNodeSDK 门面（StockSDK 严格超集 + withMeta 溯源 + registerAdapter）
-    │   ├── cli.ts / mcp.ts  # 114 命令 CLI 与 113 工具 MCP server
+    │   ├── cli.ts / mcp.ts  # 121 命令 CLI 与 120 工具 MCP server
     │   └── index.ts
     └── test/                # 单元测试 + dist-smoke + RUN_INTEGRATION 真实上游实测
 
@@ -170,7 +170,7 @@ export async function getQuotes(codes: string[]): Promise<Quote[]> {
 
 本项目是 **provider 取数 → service 业务编排 → 门面统一暴露** 的三层结构，新增接口按此顺序：
 
-1. **provider 层**：确认数据源（`tencent` / `eastmoney` / `sina`），在对应目录新建或扩展模块。provider 只负责"发请求 + 解析"，复用 `RequestClient`，不要绕过重试 / 限流 / 熔断；在 provider 的 `index.ts` 补导出。
+1. **provider 层**：确认数据源（`tencent` / `eastmoney` / `sina` / `ths`），在对应目录新建或扩展模块。provider 只负责"发请求 + 解析"，复用 `RequestClient`，不要绕过重试 / 限流 / 熔断；在 provider 的 `index.ts` 补导出。
 2. **类型**：在 `src/types/` 下对应领域模块补充公共类型（行情进 `quotes.ts`、龙虎榜进 `dragonTiger.ts`…），并在 `src/types/index.ts` 导出。
 3. **service 层**：在 `src/sdk/` 选对应领域的 `xxxService.ts` 添加方法（找不到归属再新建 service 并在 `src/sdk/index.ts` 导出）。service 通过构造注入的 `RequestClient` 调用 provider。
 4. **门面**：在 `src/sdk.ts` 对应命名空间 getter 中挂载方法（薄委托）；**不要在门面里写业务逻辑**。v2 仅保留顶层 `search()` 作为快捷入口。
@@ -195,7 +195,7 @@ export async function getQuotes(codes: string[]): Promise<Quote[]> {
 
    | 状态 | Host |
    |------|------|
-   | ✅ 已验证可用 | 腾讯 `qt.gtimg.cn` / `web.ifzq.gtimg.cn` / `smartbox.gtimg.cn`；东财 `push2*.eastmoney.com`（含 push2his / push2ex）、`datacenter-web.eastmoney.com`、`futsseapi.eastmoney.com`、`fund.eastmoney.com`（pingzhongdata 等）；新浪 `stock.finance.sina.com.cn` |
+   | ✅ 已验证可用 | 腾讯 `qt.gtimg.cn` / `web.ifzq.gtimg.cn` / `smartbox.gtimg.cn`；东财 `push2*.eastmoney.com`（含 push2his / push2ex）、`datacenter-web.eastmoney.com`、`futsseapi.eastmoney.com`、`fund.eastmoney.com`（pingzhongdata 等）；新浪 `stock.finance.sina.com.cn`；同花顺 `basic.10jqka.com.cn` / `dq.10jqka.com.cn`；东财 `datacenter.eastmoney.com` / `emappdata.eastmoney.com` |
    | ❌ 已知封锁 | `fundmobapi.eastmoney.com`（天天基金 App 专用，反爬；非 App 客户端仅返回"网络繁忙"业务错误或 404，`fund.theme.getHotThemes` 因此下线） |
    | 💀 已下线 | `fundgz.1234567.com.cn`（基金实时估值；2026-07 起全量返回 HTML 错误页而非 JSONP，`fund.estimate` 因此在 v2.4.1 移除。注意它是 **HTTP 200 + HTML**，不是 4xx，判活必须看 content-type） |
 
@@ -417,6 +417,8 @@ stock-sdk mcp
 
 | 方法 | 说明 |
 |------|------|
+| `board.byStock(codes, options?)` | 沪深北个股反查东财行业、地域、概念及其他标签 |
+| `board.concept.byStock(codes, options?)` | 东财精准概念及理由，conceptSource 可切换 ths |
 | `board.industry.list()` | 行业板块列表 |
 | `board.industry.spot(symbol)` | 行业板块实时指标 |
 | `board.industry.constituents(symbol)` | 行业板块成分股 |
@@ -448,6 +450,8 @@ stock-sdk mcp
 |------|------|
 | `quotes.fundFlow(codes)` | 资金流向（简版） |
 | `quotes.largeOrder(codes)` | 盘口大单占比 |
+| `reference.shareCapital(symbol, options?)` | 股本变动历史（股），日期筛选及分页 |
+| `reference.listingDates(options?)` | 单股或当前 A 股名录的上市日期，缺失为 null |
 | `reference.tradingCalendar()` | A 股交易日历（原始数组） |
 | `reference.dividendDetail(symbol)` | 分红派送详情 |
 | `calendar.isTradingDay(date?)` | 是否 A 股交易日 |
@@ -482,6 +486,14 @@ stock-sdk mcp
 | `options.commodity.spot(variety, contract)` | 商品期权 T 型报价 |
 | `options.commodity.kline(symbol)` | 商品期权日 K 线 |
 | `options.lhb(symbol, date)` | 期权龙虎榜 |
+
+### 市场情绪
+
+| 方法 | 说明 |
+|------|------|
+| `sentiment.popularity(options?)` | 东财前 100 人气榜，默认腾讯补价 |
+| `sentiment.hotStocks(options?)` | 同花顺小时热榜，可选分析原文 |
+| `sentiment.hotBoards(options?)` | 同花顺前 20 热门概念或行业，含可用的关联 ETF |
 
 ### 资金流向（深度）
 
