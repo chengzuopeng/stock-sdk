@@ -22,8 +22,8 @@ This pnpm monorepo shares a single core (`@stock-sdk/core`) and publishes two AP
 
 | Package | Runtime | Dependencies | Best For & Highlights | Docs |
 |---|---|---|---|---|
-| **[`stock-sdk`](./packages/stock-sdk)** | Browser + Node.js 18+ | **Zero** | Lightweight dual-runtime SDK: 94 namespaced methods (quotes/K-line/boards/fund flow/futures/options/funds/chips), 14 technical indicators, signals, screener & backtest, 94-cmd CLI & 93-tool MCP | [Get Started](https://stock-sdk.linkdiary.cn/en/guide/getting-started) |
-| **[`stock-node-sdk`](./packages/stock-node-sdk)** | Node.js 18.17+ Server | `undici` only | **Multi-source high-availability Node edition (strict superset of `stock-sdk`)**: capability-aware `SourceRouter` failover (3-source CN/HK/US quotes; dual-source K-line/batch/dividends/news/announcements), `ProxyPool` / `CookieJar` / `FileCacheStore`; exclusive **`financial`**, **`news`** (24/7 flashes & CNINFO announcements), **`corporate`**, **`bond`** namespaces; 114-cmd CLI (`--source`/`--proxy`/`--cache-dir`) & 113-tool MCP | [Node Enhanced Guide](https://stock-sdk.linkdiary.cn/en/guide/node-sdk) |
+| **[`stock-sdk`](./packages/stock-sdk)** | Browser + Node.js 18+ | **Zero** | Lightweight dual-runtime SDK: 101 public methods (quotes/K-line/boards/fund flow/futures/options/funds/chips), 14 technical indicators, signals, screener & backtest, 101-cmd CLI & 100-tool MCP | [Get Started](https://stock-sdk.linkdiary.cn/en/guide/getting-started) |
+| **[`stock-node-sdk`](./packages/stock-node-sdk)** | Node.js 18.17+ Server | `undici` only | **Multi-source high-availability Node edition (strict superset of `stock-sdk`)**: capability-aware `SourceRouter` failover (3-source CN/HK/US quotes; dual-source K-line/batch/dividends/news/announcements), `ProxyPool` / `CookieJar` / `FileCacheStore`; exclusive **`financial`**, **`news`** (24/7 flashes & CNINFO announcements), **`corporate`**, **`bond`** namespaces; 121-cmd CLI (`--source`/`--proxy`/`--cache-dir`) & 120-tool MCP | [Node Enhanced Guide](https://stock-sdk.linkdiary.cn/en/guide/node-sdk) |
 
 ## 📖 Official docs
 
@@ -75,7 +75,7 @@ Whether you're building a **frontend dashboard** or running **Node.js data servi
 - ✅ **Subpath exports**: `{indicators,signals,symbols,screener,cache,errors}` (plus `stock-node-sdk/router`) — pure-compute imports stay tree-shake friendly
 - ✅ **Unified error system & request governance**: throws `SdkError` with stable `code`; per-provider retry / rate-limit / circuit-breaker + `fetchImpl` / `signal` / `hooks`
 - ✅ **Node data extensions** include exchange sessions, per-symbol coverage, SEC filing-date queries, A-share historical snapshots, company actions, macro series, and reference FX. [Node API](https://stock-sdk.linkdiary.cn/en/api/node-extensions)
-- ✅ **Built-in CLI & zero-dependency MCP server**: `stock-sdk` (94 cmds / 93 tools) and `stock-node-sdk` (114 cmds / 113 tools, with `--source` / `--proxy` / `--cache-dir`)
+- ✅ **Built-in CLI & zero-dependency MCP server**: `stock-sdk` (101 cmds / 100 tools) and `stock-node-sdk` (121 cmds / 120 tools, with `--source` / `--proxy` / `--cache-dir`)
 
 ---
 
@@ -146,9 +146,32 @@ await sdk.close();
 
 ---
 
+## A-share research and sentiment
+
+Look up board membership and selection reasons, review share capital and listing dates, or compare popularity rankings. Eastmoney and Tonghuashun use distinct concept codes.
+
+```ts
+import { StockSDK } from 'stock-sdk'
+
+const sdk = new StockSDK()
+const codes = ['600519', 'sz000001', '300750.SZ']
+const [boards, concepts] = await Promise.all([
+  sdk.board.byStock(codes),
+  sdk.board.concept.byStock(codes),
+])
+const ths = await sdk.board.concept.byStock(['300750'], { conceptSource: 'ths' })
+const changes = await sdk.reference.shareCapital('000333', { pageSize: 5 })
+const dates = await sdk.reference.listingDates({ symbol: '600519' })
+const popularity = await sdk.sentiment.popularity({ pageSize: 20 })
+const stocks = await sdk.sentiment.hotStocks({ pageSize: 20 })
+const industries = await sdk.sentiment.hotBoards({ type: 'industry' })
+```
+
+[board](https://stock-sdk.linkdiary.cn/en/api/board) / [reference](https://stock-sdk.linkdiary.cn/en/api/reference) / [sentiment](https://stock-sdk.linkdiary.cn/en/api/sentiment)
+
 ## Command line (CLI)
 
-Both packages ship a CLI (`stock-sdk` has 94 commands; `stock-node-sdk` has 114 commands plus `--source`, `--proxy`, and `--cache-dir`):
+Both packages ship a CLI (`stock-sdk` has 101 commands; `stock-node-sdk` has 121 commands plus `--source`, `--proxy`, and `--cache-dir`):
 
 ```bash
 # Base CLI (zero dependencies)
@@ -170,11 +193,11 @@ The CLI defaults to JSON output and accepts `--format table|csv`, `--pretty`, an
 
 ## 🤖 AI / MCP integration
 
-Built-in zero-dependency MCP server — start with one command (**for AI clients running on Node.js, `stock-node-sdk mcp` is recommended for all 113 tools, multi-source failover, financials, news & announcements**; use `stock-sdk mcp` if you want the zero-dependency edition):
+Built-in zero-dependency MCP server — start with one command (**for AI clients running on Node.js, `stock-node-sdk mcp` is recommended for all 120 tools, multi-source failover, financials, news & announcements**; use `stock-sdk mcp` if you want the zero-dependency edition):
 
 ```bash
-npx stock-node-sdk@beta mcp   # Node Enhanced (Beta, 113 tools + multi-source failover, supports --cache-dir / --proxy / --source)
-npx stock-sdk mcp        # Zero-dep Base (93 tools)
+npx stock-node-sdk@beta mcp   # Node Enhanced (Beta, 120 tools + multi-source failover, supports --cache-dir / --proxy / --source)
+npx stock-sdk mcp        # Zero-dep Base (100 tools)
 ```
 
 Wire it into Cursor / Claude Desktop / Codex / Gemini, etc. (`mcpServers` config):
@@ -337,7 +360,8 @@ The Node edition applies per-source rate limits and cooldowns to bulk A-share hi
 | `sdk.batch` | `.cn` / `.hk` / `.us` / `.byCodes` / `.raw` |
 | `sdk.kline` | `.cn` / `.cnMinute` / `.hk` / `.hkMinute` / `.us` / `.usMinute` / `.withIndicators` / `.signals` |
 | `sdk.chips` | `.cn` / `.hk` / `.us` (chip distribution: profit ratio / avg cost / cost ranges / chip peak) |
-| `sdk.board` | `.industry.*` / `.concept.*` (`list` / `spot` / `constituents` / `kline` / `minuteKline`) |
+| `sdk.sentiment` | `.popularity` / `.hotStocks` / `.hotBoards` |
+| `sdk.board` | `.byStock` / `.concept.byStock` / `.industry.*` / `.concept.*` (`list` / `spot` / `constituents` / `kline` / `minuteKline`) |
 | `sdk.options` | `.index.*` / `.etf.*` / `.commodity.*` / `.cffex.*` / `.lhb` |
 | `sdk.futures` | `.kline` / `.globalSpot` / `.globalKline` / `.inventory` / `.comexInventory` … |
 | `sdk.fundFlow` | `.individual` / `.market` / `.rank` / `.sectorRank` (both rankings support `page` / `pageSize`) / `.sectorHistory` |
@@ -347,7 +371,7 @@ The Node edition applies per-source rate limits and cooldowns to bulk A-share hi
 | `sdk.blockTrade` / `sdk.margin` | block trades / margin trading |
 | `sdk.fund` | `.dividendList` / `.navHistory` / `.rankHistory` / `.profile` / `.theme.*` (`getThemeList` / `getThemeFunds`) |
 | `sdk.calendar` | `.isTradingDay` / `.nextTradingDay` / `.prevTradingDay` / `.marketStatus` |
-| `sdk.reference` | `.dividendDetail` (dual-source Eastmoney/Sina in Node edition) / `.tradingCalendar` |
+| `sdk.reference` | `.shareCapital` / `.listingDates` / `.dividendDetail` (dual-source Eastmoney/Sina in Node edition) / `.tradingCalendar` |
 | top-level | `sdk.search(keyword)` |
 | `sdk.financial` *(Node only)* | `.indicators` / `.income` / `.balance` / `.cashflow` / `.forecast` / `.express` |
 | `sdk.news` *(Node only)* | `.flash` (Eastmoney/Sina 24/7) / `.announcements` (Eastmoney/CNINFO) |

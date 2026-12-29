@@ -17,7 +17,6 @@ import type {
   PerformanceListOptions,
 } from '@stock-sdk/core/types';
 import type { NodeHttpClient } from '../transport/nodeHttpClient';
-import { fetchEastmoneyF10 } from './eastmoneyF10';
 import { reportingCurrency, reportingMetadata } from './financialCurrency';
 
 export interface SymbolFinancialInput {
@@ -131,7 +130,7 @@ async function hkCurrenciesIfNeeded(
   });
   try {
     return await cache.getOrFetch(code, async () => {
-      const result = await fetchEastmoneyF10(client, {
+      const result = await eastmoney.fetchEastmoneyF10(client, {
         reportName: 'RPT_CUSTOM_HKSK_APPFN_CASHFLOW_SUMMARY',
         columns: 'SECUCODE,SECURITY_CODE,SECURITY_NAME_ABBR,START_DATE,REPORT_DATE,FISCAL_YEAR,CURRENCY,ACCOUNT_STANDARD,REPORT_TYPE',
         filter: `(SECUCODE="${code}.HK")`, source: 'F10',

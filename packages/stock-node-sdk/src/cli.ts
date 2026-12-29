@@ -133,7 +133,7 @@ executeCliProcess(process.argv.slice(2), {
       (tracked.__cliRouteCount ?? 0) === 0 &&
       (tracked.__cliHttpCount ?? 0) > 0
     ) {
-      process.stderr.write('stock-node-sdk: 提示: 当前命令固定使用单一数据源，--source 未生效\n');
+      process.stderr.write('stock-node-sdk: 提示: 当前命令未使用多源路由，--source 未生效\n');
     }
     await tracked.close();
   },

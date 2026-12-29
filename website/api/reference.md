@@ -1,13 +1,89 @@
 # reference · 参考数据
 
-`sdk.reference` 命名空间收纳「参考型 / 基础型」数据：A 股分红派送详情、A 股交易日历原始数组。
+`sdk.reference` 提供分红明细、交易日历、股本变动与上市日期。
 
 | 方法 | 说明 |
 |---|---|
+| `sdk.reference.shareCapital(symbol, options?)` | 个股股本变动历史，单位为股 |
+| `sdk.reference.listingDates(options?)` | A 股上市日期及交易所 |
 | `sdk.reference.dividendDetail(symbol)` | A 股个股分红派送历史明细 |
 | `sdk.reference.tradingCalendar()` | A 股交易日历（原始日期数组） |
 
 > `dividendDetail` 关注「单只股票的完整分红送转记录」；如需「全市场基金分红」请用 [`sdk.fund.dividendList()`](./fund.md)。
+
+## sdk.reference.shareCapital(symbol, options?)
+
+返回 `ShareCapitalRecord[]`，默认最新在前。日期支持 YYYYMMDD 和 YYYY-MM-DD，包含首尾两天。SDK 取齐上游各页后，再按区间筛选、排序和分页。传 `order: 'asc'` 可按日期升序查询。数量单位为股，缺值保留 `null`。流通 A 股和限售股相加未必等于总股本。
+
+## sdk.reference.listingDates(options?)
+
+返回 `StockListingDate[]`。不传 `symbol` 时按当前 `codes.cn()` 名录的顺序返回。缺少记录或交易所不一致时保留代码，日期为空。单股优先查询东财，未匹配再检查当前名录。两边均无记录时返回空数组。当前在市名单无法还原历史退市股票池。
+
+两个方法都默认返回全部匹配结果。传 `page` 或 `pageSize` 开启分页，页码从 1 开始。只传页码时，股本每页 200 条，上市日期每页 100 条。时间戳使用上海时区零点。股本和上市报表的实例缓存分别为 6 小时和 24 小时。
+
+```ts
+const latest = await sdk.reference.shareCapital('000333', { pageSize: 1 })
+const history = await sdk.reference.shareCapital('600519', {
+  startDate: '2020-01-01', endDate: '2025-12-31', order: 'asc'
+})
+const listing = await sdk.reference.listingDates({ symbol: '000001' })
+const page = await sdk.reference.listingDates({ page: 1, pageSize: 50 })
+```
+
+```ts
+/** 股本变动历史。省略分页参数返回整个日期区间。 */
+export interface ShareCapitalOptions {
+  /** 起始日期（含），YYYY-MM-DD 或 YYYYMMDD */
+  startDate?: string;
+  /** 结束日期（含），YYYY-MM-DD 或 YYYYMMDD */
+  endDate?: string;
+  /** 按变动日期排序，默认最新在前 */
+  order?: 'desc' | 'asc';
+  /** 页码，从 1 开始 */
+  page?: number;
+  /** 每页条数，仅指定 page 时默认 200 */
+  pageSize?: number;
+}
+
+/** A 股股本变动，数量均以股为单位。timestamp 对应变动日上海时间零点。 */
+export interface ShareCapitalRecord extends TimeMeta {
+  code: string;
+  /** 变动日期 YYYY-MM-DD */
+  date: string;
+  totalShares: number | null;
+  /** 限售股 */
+  limitedShares: number | null;
+  /** 无限售条件股份，可能包含非 A 股 */
+  unlimitedShares: number | null;
+  /** 流通 A 股 */
+  listedAShares: number | null;
+  /** 东财 FREE_SHARES 字段 */
+  freeShares: number | null;
+  changeReason: string | null;
+  source: 'eastmoney';
+}
+
+/** 上市日期查询。省略 symbol 时按当前 A 股名录顺序返回，省略分页参数返回全部。 */
+export interface ListingDatesOptions {
+  /** 单只沪深北 A 股代码 */
+  symbol?: string;
+  /** 页码，从 1 开始 */
+  page?: number;
+  /** 每页条数，仅指定 page 时默认 100 */
+  pageSize?: number;
+}
+
+/** A 股上市日期。东财未覆盖的当前股票仍保留代码和交易所。 */
+export interface StockListingDate extends TimeMeta {
+  code: string;
+  name: string | null;
+  exchange: 'SSE' | 'SZSE' | 'BSE';
+  /** YYYY-MM-DD，缺失时日期和时间戳均为 null */
+  listDate: string | null;
+  /** 无匹配报表记录时为 null */
+  source: 'eastmoney' | null;
+}
+```
 
 ## sdk.reference.dividendDetail
 

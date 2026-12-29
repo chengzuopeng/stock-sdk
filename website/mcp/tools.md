@@ -34,6 +34,20 @@
 | 公司治理 *(仅 `stock-node-sdk`)* | `sdk.corporate.topHolders` / `holderCount` | 十大流通股东与股东户数 |
 | 可转债 *(仅 `stock-node-sdk`)* | `sdk.bond.convertibleList` | 可转债发行与基础条款列表 |
 
+## 个股研究和市场情绪
+
+| 工具 | 工具集 | 入参示例 |
+|---|---|---|
+| `get_stock_boards` | core | `{"codes":["000001","600519"],"type":"industry"}` |
+| `get_stock_concepts` | core | `{"codes":["300750"],"conceptSource":"ths"}` |
+| `get_share_capital` | full | `{"symbol":"000333","startDate":"20250101","pageSize":10}` |
+| `get_listing_dates` | full | `{"symbol":"600519"}` |
+| `get_stock_popularity` | core | `{"pageSize":20,"includeQuotes":false}` |
+| `get_hot_stocks` | core | `{"pageSize":5,"includeAnalysis":true}` |
+| `get_hot_boards` | core | `{"type":"industry"}` |
+
+设置 `STOCK_SDK_MCP_TOOLS=full` 可启用两个参考数据工具。板块和概念结果过长时按股票轮流取样，`coverage` 标注已展示股票的总条数和返回条数，`omittedStocks` 表示未展示的股票数量。股本历史超限时保留最近记录。上市日期和较长的热股分析建议缩小每页条数。
+
 ## 工具调用语义
 
 - 股票代码使用字符串，例如 `"600519"` 或 `"AAPL"`。服务器按 `inputSchema` 校验数组元素与嵌套指标字段，错误会指出字段路径，例如 `codes[0]` 或 `indicators.ma.periods[0]`。

@@ -91,11 +91,11 @@ CLI 默认输出 JSON（管道友好），详见 [CLI 命令总览](/cli/)。
 
 ## MCP
 
-启动内置 MCP server，供 Cursor / Claude / Codex 等 AI 工具接入（AI 客户端运行在 Node 端，推荐用 `stock-node-sdk@beta mcp` 获得 113 个全量工具与多源容错）：
+启动内置 MCP server，供 Cursor / Claude / Codex 等 AI 工具接入（AI 客户端运行在 Node 端，推荐用 `stock-node-sdk@beta mcp` 获得 120 个全量工具与多源容错）：
 
 ```bash
-npx stock-node-sdk@beta mcp   # Node 增强版（Beta，113 工具 + 多源自动容错）
-npx stock-sdk mcp             # 零依赖基础版（93 工具）
+npx stock-node-sdk@beta mcp   # Node 增强版（Beta，120 工具 + 多源自动容错）
+npx stock-sdk mcp             # 零依赖基础版（100 工具）
 ```
 
 MCP 协议为零依赖手写的最小实现（`stdio + tools`），开箱即用。各 AI 客户端的接入配置见 [MCP 安装配置](/mcp/installation)。

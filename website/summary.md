@@ -5,7 +5,7 @@
 ## 项目定位
 
 - 包名：`stock-sdk`
-- 当前版本：`2.5.1`
+- 当前版本：`2.6.0`
 - 定位：面向浏览器与 Node.js 的全栈股票/财经数据 SDK 家族：提供零依赖双端版 stock-sdk 与多源高可用 Node 增强版 stock-node-sdk，支持多市场行情、K 线、指标、期货、期权、财报、快讯公告与 AI / MCP 集成
 - 核心卖点：一仓双包：stock-sdk（零依赖 · 浏览器 + Node.js）& stock-node-sdk（Node 多源容错 · 财报/快讯/公告）| 完整 TypeScript 类型 | CLI & MCP
 
@@ -38,6 +38,7 @@
 - `tencent`：腾讯财经链路，主要用于实时行情、代码列表、搜索与交易日历。
 - `eastmoney`：东方财富链路，主要用于 K 线、板块、分红、期货与部分期权数据。
 - `sina`：新浪链路，主要用于 ETF 期权分钟数据、A 股备源行情与快讯/分红。
+- `ths`：同花顺个股概念和入选理由、小时热股榜、热门概念及行业榜。
 - `cninfo`：巨潮资讯官方披露链路（Node 端），用于 A 股上市公司官方公告检索。
 - `hkexnews`：港交所披露易官方链路（Node 端），用于港股上市公司公告检索。
 - `cnbc`：CNBC 海外行情与图表链路（Node 端），用于港/美股跨区容灾备源。
@@ -86,6 +87,8 @@
 
 ### 板块与扩展数据
 
+- `board.byStock`
+- `board.concept.byStock`
 - `board.industry.list`
 - `board.industry.spot`
 - `board.industry.constituents`
@@ -100,11 +103,19 @@
 - `quotes.largeOrder`
 - `search`
 - `reference.tradingCalendar`
+- `reference.shareCapital`
+- `reference.listingDates`
 - `calendar.isTradingDay`
 - `calendar.nextTradingDay`
 - `calendar.prevTradingDay`
 - `calendar.marketStatus`
 - `reference.dividendDetail`
+
+### 市场情绪
+
+- `sentiment.popularity`
+- `sentiment.hotStocks`
+- `sentiment.hotBoards`
 
 ### 期货与期权
 

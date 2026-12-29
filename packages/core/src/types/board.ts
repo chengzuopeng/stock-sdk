@@ -132,3 +132,39 @@ export type ConceptBoardConstituent = IndustryBoardConstituent;
 export type ConceptBoardKline = IndustryBoardKline;
 export type ConceptBoardMinuteTimeline = IndustryBoardMinuteTimeline;
 export type ConceptBoardMinuteKline = IndustryBoardMinuteKline;
+
+/** 个股所属板块。无法确认归类的东财标签保留为 other。 */
+export interface StockBoard {
+  code: string;
+  name: string;
+  boardCode: string;
+  boardName: string;
+  type: 'industry' | 'region' | 'concept' | 'other';
+  rawType: string | null;
+  rank: number | null;
+  isPrecise: boolean | null;
+  source: 'eastmoney';
+}
+
+/** 按板块类型筛选个股归属，默认返回全部。 */
+export interface StockBoardOptions {
+  type?: 'all' | StockBoard['type'];
+}
+
+/** 同一只股票在各数据源的概念分类与入选理由。 */
+export interface StockConcept {
+  code: string;
+  /** 东财 BK 代码或同花顺概念指数代码。无指数代码的同花顺概念为 null。 */
+  conceptCode: string | null;
+  name: string;
+  reason: string | null;
+  rank: number | null;
+  /** 东财精准概念为 true，同花顺未提供对应标记。 */
+  isPrecise: boolean | null;
+  source: 'eastmoney' | 'ths';
+}
+
+/** 默认按东财精准概念查询。两套分类口径不同，不跨源降级。 */
+export interface StockConceptOptions {
+  conceptSource?: StockConcept['source'];
+}

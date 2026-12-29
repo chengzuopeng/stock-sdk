@@ -28,6 +28,8 @@ const k = await sdk.options.etf.dailyKline('10004336') // nested namespace
 |---|---|---|
 | `sdk.kline` | A/HK/US history K-line, minute K-line, K-line with indicators, indicator signals | [kline](/en/api/kline) |
 | `sdk.chips` | A/HK/US chip distribution: profit ratio / avg cost / 90-70 cost ranges & concentration / chip peak | [chips](/en/api/chips) |
+| `sdk.board.byStock` / `sdk.board.concept.byStock` | A-share board membership and selection reasons | [board](/en/api/board) |
+| `sdk.sentiment` | Eastmoney popularity and Tonghuashun stock and board rankings | [sentiment](/en/api/sentiment) |
 | `sdk.board.industry` · `sdk.board.concept` | Industry / concept boards: list, spot, constituents, kline, minute | [board](/en/api/board) |
 
 ## Derivatives
@@ -54,7 +56,7 @@ const k = await sdk.options.etf.dailyKline('10004336') // nested namespace
 |---|---|---|
 | `sdk.fund` | Mutual fund extensions: dividend list / NAV history / rank history / deep profile / theme funds | [fund](/en/api/fund) |
 | `sdk.calendar` | Trading calendar: is-trading-day / next / prev / market status | [calendar](/en/api/calendar) |
-| `sdk.reference` | Reference data: dividend detail / A-share trading calendar | [reference](/en/api/reference) |
+| `sdk.reference` | Share capital, listing dates, dividends and calendar | [reference](/en/api/reference) |
 | `sdk.search(keyword)` | Stock search (top-level shortcut) | [search](/en/api/search) |
 
 ## Node-Exclusive Extensions (`stock-node-sdk`)

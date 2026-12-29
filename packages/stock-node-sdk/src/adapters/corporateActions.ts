@@ -6,7 +6,6 @@ import type { DividendDetail } from '@stock-sdk/core/types';
 import type { CorporateActionsOptions, DividendAction, RepurchaseAction, ShareChangeAction } from '../dataTypes';
 import { isoDate } from '../dateRange';
 import type { NodeHttpClient } from '../transport/nodeHttpClient';
-import { fetchEastmoneyF10 } from './eastmoneyF10';
 
 export interface ActionInput {
   symbol: string;
@@ -70,21 +69,15 @@ async function fetchBuybacks(client: NodeHttpClient, symbol: string): Promise<Re
 
 async function fetchShareChanges(client: NodeHttpClient, symbol: string): Promise<ShareChangeAction[]> {
   const { code } = normalizeSymbol(symbol, { market: 'CN' });
-  const rows = await fetchEastmoneyF10(client, {
-    reportName: 'RPT_F10_EH_EQUITY', columns: 'SECUCODE,SECURITY_CODE,END_DATE,TOTAL_SHARES,CHANGE_REASON',
-    filter: `(SECUCODE="${symbol}")`, sortTypes: '-1', sortColumns: 'END_DATE', source: 'HSF10',
-  });
-  const byDate = new Map<string, ShareChangeAction>();
-  for (const row of rows) {
-    const effectiveDate = isoDate(text(row.END_DATE)?.slice(0, 10));
-    const totalShares = toNumberSafe(row.TOTAL_SHARES);
-    if (row.SECUCODE !== symbol || !effectiveDate || totalShares === null || byDate.has(effectiveDate)) continue;
-    byDate.set(effectiveDate, {
+  const rows = await eastmoney.fetchShareCapital(client, symbol);
+  const result: ShareChangeAction[] = [];
+  for (const { date, totalShares, changeReason } of rows) {
+    if (totalShares === null) continue;
+    result.push({
       type: 'shareChange', code, symbol, name: '', source: 'eastmoney',
-      announcementDate: null, effectiveDate, totalShares, previousShares: null, reason: text(row.CHANGE_REASON),
+      announcementDate: null, effectiveDate: date, totalShares, previousShares: null, reason: changeReason,
     });
   }
-  const result = [...byDate.values()].sort((a, b) => (b.effectiveDate ?? '').localeCompare(a.effectiveDate ?? ''));
   return result.map((row, index) => ({ ...row, previousShares: result[index + 1]?.totalShares ?? null }));
 }
 

@@ -250,6 +250,8 @@ const TYPE_FILES: string[] = [
   'packages/core/src/types/quotes.ts',
   'packages/core/src/types/kline.ts',
   'packages/core/src/types/board.ts',
+  'packages/core/src/types/reference.ts',
+  'packages/core/src/types/sentiment.ts',
   'packages/core/src/types/options.ts',
   'packages/core/src/types/futures.ts',
   'packages/core/src/types/fund.ts',

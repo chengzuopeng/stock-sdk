@@ -14,7 +14,7 @@
 | HTTP 能力 | 浏览器安全 GET / JSONP / `<script>` | 完整 `GET`/`POST`、按源默认 `Referer`/`Origin`、`CookieJar`、`SessionManager`、`ProxyPool` |
 | 持久化缓存 | 内存缓存 | 内存 + 内置 **`FileCacheStore`** 本地磁盘缓存 |
 | 专属数据域 | — | **`financial`**（财务指标/三大表/预告/快报）、**`news`**（7×24 快讯/公告）、**`corporate`**（股东）、**`bond`**（可转债） |
-| CLI / MCP | `stock-sdk`（94 命令 / 93 工具） | `stock-node-sdk`（114 命令 / 113 工具） |
+| CLI / MCP | `stock-sdk`（101 命令 / 100 工具） | `stock-node-sdk`（121 命令 / 120 工具） |
 
 ## 安装与快速开始
 
@@ -145,7 +145,7 @@ npx stock-node-sdk@beta financial indicators 600519 --pageSize 4 --cache-dir ./.
 npx stock-node-sdk@beta news flash --pageSize 10
 npx stock-node-sdk@beta news announcements --symbol 600519 --keyword 分红
 
-# MCP Server（113 个全量工具，同样支持 --source / --proxy / --cache-dir）
+# MCP Server（120 个全量工具，同样支持 --source / --proxy / --cache-dir）
 npx stock-node-sdk@beta mcp --cache-dir ./.stock-cache
 ```
 

@@ -11,6 +11,8 @@ import {
 } from '@stock-sdk/core/router';
 import {
   BoardService,
+  ReferenceService,
+  SentimentService,
   ChipService,
   DataService,
   DragonTigerService,
@@ -119,6 +121,8 @@ export class StockNodeSDK {
   private readonly nodeCalendarService: NodeCalendarService;
   private readonly nodeDataService: NodeDataService;
   private readonly boardService: BoardService;
+  private readonly referenceService: ReferenceService;
+  private readonly sentimentService: SentimentService;
   private readonly klineService: KlineService;
   private readonly futuresService: FuturesService;
   private readonly optionsService: OptionsService;
@@ -175,6 +179,8 @@ export class StockNodeSDK {
     this.nodeQuoteService = new NodeQuoteService(this.router);
     this.nodeDataService = new NodeDataService(this.router);
     this.boardService = new BoardService(this.client);
+    this.referenceService = new ReferenceService(this.client);
+    this.sentimentService = new SentimentService(this.client);
     // Node 版默认开启 strictCapabilities: true（杜绝新浪不复权冒充 qfq/hfq）并共享统一多源 router
     this.klineService = new KlineService(
       this.client,
@@ -351,11 +357,24 @@ export class StockNodeSDK {
     });
   }
 
+  /** A 股市场情绪。榜单按原始平台名次返回。 */
+  get sentiment() {
+    return this.memoNs('sentiment', () => {
+      const s = this.sentimentService;
+      return {
+        popularity: s.getPopularity.bind(s),
+        hotStocks: s.getHotStocks.bind(s),
+        hotBoards: s.getHotBoards.bind(s),
+      };
+    });
+  }
+
   /** 板块（行业 / 概念） */
   get board() {
     return this.memoNs('board', () => {
       const b = this.boardService;
       return {
+        byStock: b.getStockBoards.bind(b),
         industry: {
           list: b.getIndustryList.bind(b),
           spot: b.getIndustrySpot.bind(b),
@@ -364,6 +383,7 @@ export class StockNodeSDK {
           minuteKline: b.getIndustryMinuteKline.bind(b),
         },
         concept: {
+          byStock: b.getStockConcepts.bind(b),
           list: b.getConceptList.bind(b),
           spot: b.getConceptSpot.bind(b),
           constituents: b.getConceptConstituents.bind(b),
@@ -529,7 +549,10 @@ export class StockNodeSDK {
   get reference() {
     return this.memoNs('reference', () => {
       const s = this.quoteService;
+      const r = this.referenceService;
       return {
+        shareCapital: r.getShareCapital.bind(r),
+        listingDates: r.getListingDates.bind(r),
         dividendDetail: (
           symbol: string,
           route?: RouteOptions

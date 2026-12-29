@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { renderCommandHelp } from '../../../src/cli/help';
 import {
   allMethodPaths,
   collectBooleanFlags,
@@ -7,6 +8,12 @@ import {
 } from '../../../src/cli/manifest';
 
 describe('findCommand — 命名空间 vs 别名歧义', () => {
+  it('个股板块和概念查询帮助包含必填的股票代码列表', () => {
+    for (const path of [['board', 'byStock'], ['board', 'concept', 'byStock']]) {
+      expect(renderCommandHelp(findCommand(path)!.spec)).toContain(path.join(' ') + ' <codes>...');
+    }
+  });
+
   it('`kline cn 600519` 走命名空间 kline.cn（≥2 段优先）', () => {
     const m = findCommand(['kline', 'cn', '600519']);
     expect(m?.spec.path).toEqual(['kline', 'cn']);
@@ -52,11 +59,11 @@ describe('findCommand — 命名空间 vs 别名歧义', () => {
 });
 
 describe('manifest 完整性', () => {
-  it('93 个命名空间方法 + 顶层 search', () => {
-    expect(namespaceMethodCount()).toBe(93);
+  it('100 个命名空间方法 + 顶层 search', () => {
+    expect(namespaceMethodCount()).toBe(100);
     const paths = allMethodPaths();
     expect(paths).toContain('search');
-    expect(paths.length).toBe(94);
+    expect(paths.length).toBe(101);
   });
 
   it('collectBooleanFlags 含全局、声明布尔与全部布尔指标 flag', () => {

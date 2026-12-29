@@ -113,6 +113,29 @@ console.log(`${all.length} stocks`);
 
 ---
 
+## A-share research and sentiment
+
+Look up board membership and selection reasons, review share capital and listing dates, or compare popularity rankings. Eastmoney and Tonghuashun use distinct concept codes.
+
+```ts
+import { StockSDK } from 'stock-sdk'
+
+const sdk = new StockSDK()
+const codes = ['600519', 'sz000001', '300750.SZ']
+const [boards, concepts] = await Promise.all([
+  sdk.board.byStock(codes),
+  sdk.board.concept.byStock(codes),
+])
+const ths = await sdk.board.concept.byStock(['300750'], { conceptSource: 'ths' })
+const changes = await sdk.reference.shareCapital('000333', { pageSize: 5 })
+const dates = await sdk.reference.listingDates({ symbol: '600519' })
+const popularity = await sdk.sentiment.popularity({ pageSize: 20 })
+const stocks = await sdk.sentiment.hotStocks({ pageSize: 20 })
+const industries = await sdk.sentiment.hotBoards({ type: 'industry' })
+```
+
+[board](https://stock-sdk.linkdiary.cn/en/api/board) / [reference](https://stock-sdk.linkdiary.cn/en/api/reference) / [sentiment](https://stock-sdk.linkdiary.cn/en/api/sentiment)
+
 ## Command line (CLI)
 
 After install you get the `stock-sdk` command (or use `npx`):
@@ -292,7 +315,8 @@ Coverage varies by market — this table helps you quickly check whether the SDK
 | `sdk.batch` | `.cn` / `.hk` / `.us` / `.byCodes` / `.raw` |
 | `sdk.kline` | `.cn` / `.cnMinute` / `.hk` / `.hkMinute` / `.us` / `.usMinute` / `.withIndicators` / `.signals` |
 | `sdk.chips` | `.cn` / `.hk` / `.us` (chip distribution: profit ratio / avg cost / cost ranges / chip peak) |
-| `sdk.board` | `.industry.*` / `.concept.*` (`list` / `spot` / `constituents` / `kline` / `minuteKline`) |
+| `sdk.sentiment` | `.popularity` / `.hotStocks` / `.hotBoards` |
+| `sdk.board` | `.byStock` / `.concept.byStock` / `.industry.*` / `.concept.*` (`list` / `spot` / `constituents` / `kline` / `minuteKline`) |
 | `sdk.options` | `.index.*` / `.etf.*` / `.commodity.*` / `.cffex.*` / `.lhb` |
 | `sdk.futures` | `.kline` / `.globalSpot` / `.globalKline` / `.inventory` / `.comexInventory` … |
 | `sdk.fundFlow` | `.individual` / `.market` / `.rank` / `.sectorRank` (both rankings support `page` / `pageSize`) / `.sectorHistory` |
@@ -302,7 +326,7 @@ Coverage varies by market — this table helps you quickly check whether the SDK
 | `sdk.blockTrade` / `sdk.margin` | block trades / margin trading |
 | `sdk.fund` | `.dividendList` / `.navHistory` / `.rankHistory` / `.profile` / `.theme.*` (`getThemeList` / `getThemeFunds`) |
 | `sdk.calendar` | `.isTradingDay` / `.nextTradingDay` / `.prevTradingDay` / `.marketStatus` |
-| `sdk.reference` | `.dividendDetail` / `.tradingCalendar` |
+| `sdk.reference` | `.shareCapital` / `.listingDates` / `.dividendDetail` / `.tradingCalendar` |
 | top-level | `sdk.search(keyword)` |
 
 `sdk.quotes.fundFlow(codes)` provides Eastmoney-sourced real-time A-share fund-flow snapshots, including main/small-order inflow, outflow, net amount, and ratios. Use `sdk.fundFlow.*` for history, rankings, and sector flows.

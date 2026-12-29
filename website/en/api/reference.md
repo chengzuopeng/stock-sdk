@@ -1,13 +1,70 @@
 # reference · Reference Data
 
-The `sdk.reference` namespace collects "reference / foundational" data: A-share per-stock dividend details and the A-share trading calendar (raw array).
+Use `sdk.reference` for dividends, the trading calendar, share capital and listing dates.
 
 | Method | Description |
 |---|---|
+| `sdk.reference.shareCapital(symbol, options?)` | Share capital history in shares |
+| `sdk.reference.listingDates(options?)` | A-share listing dates |
 | `sdk.reference.dividendDetail(symbol)` | A-share per-stock dividend & bonus history |
 | `sdk.reference.tradingCalendar()` | A-share trading calendar (raw date array) |
 
 > `dividendDetail` focuses on "the full dividend/bonus record of a single stock"; for "whole-market fund dividends" use [`sdk.fund.dividendList()`](./fund.md).
+
+## sdk.reference.shareCapital(symbol, options?)
+
+Returns `ShareCapitalRecord[]` with the most recent change first. Both bounds are inclusive and accept YYYYMMDD or YYYY-MM-DD. The SDK fetches all advertised pages before filtering, sorting and slicing the result. Use `order: 'asc'` for oldest first. Missing values remain `null`. Listed A shares plus restricted shares need not equal total shares.
+
+## sdk.reference.listingDates(options?)
+
+Returns `StockListingDate[]`. Omit `symbol` to follow the current `codes.cn()` directory in order. Missing data or an exchange conflict leaves the listing date null. A single-symbol query checks Eastmoney directly and consults the directory if there is no match. An unknown symbol with no data yields an empty array. The current directory is unsuitable for reconstructing a historical universe with delistings.
+
+Both APIs return all matching rows unless `page` or `pageSize` is specified. Pages start at 1. With only `page`, the sizes are 200 and 100 respectively. Dates use Shanghai time. Per-instance caches last 6 hours for share capital and 24 hours for the listing report.
+
+```ts
+const latest = await sdk.reference.shareCapital('000333', { pageSize: 1 })
+const history = await sdk.reference.shareCapital('600519', {
+  startDate: '2020-01-01', endDate: '2025-12-31', order: 'asc'
+})
+const listing = await sdk.reference.listingDates({ symbol: '000001' })
+const page = await sdk.reference.listingDates({ page: 1, pageSize: 50 })
+```
+
+```ts
+export interface ShareCapitalOptions {
+  startDate?: string;
+  endDate?: string;
+  order?: 'desc' | 'asc';
+  page?: number;
+  pageSize?: number;
+}
+
+export interface ShareCapitalRecord extends TimeMeta {
+  code: string;
+  date: string;
+  totalShares: number | null;
+  limitedShares: number | null;
+  unlimitedShares: number | null;
+  listedAShares: number | null;
+  freeShares: number | null;
+  changeReason: string | null;
+  source: 'eastmoney';
+}
+
+export interface ListingDatesOptions {
+  symbol?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface StockListingDate extends TimeMeta {
+  code: string;
+  name: string | null;
+  exchange: 'SSE' | 'SZSE' | 'BSE';
+  listDate: string | null;
+  source: 'eastmoney' | null;
+}
+```
 
 ## sdk.reference.dividendDetail
 

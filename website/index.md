@@ -46,7 +46,7 @@ features:
       src: /icons/terminal.svg
       wrap: true
     title: CLI 与 MCP
-    details: stock-sdk（94 命令 / 93 工具）与 stock-node-sdk（105 命令 / 104 工具，支持 --source / --proxy / --cache-dir）一键终端取数或接入 AI。
+    details: stock-sdk（101 命令 / 100 工具）与 stock-node-sdk（121 命令 / 120 工具，支持 --source / --proxy / --cache-dir）一键终端取数或接入 AI。
 ---
 
 <div class="home-quick">

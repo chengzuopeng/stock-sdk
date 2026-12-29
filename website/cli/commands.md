@@ -1,6 +1,6 @@
 # 命令清单
 
-CLI 有两层命令：**高频别名**（单 token、带增强）与**命名空间直达**（点到任意方法）。本页逐条列出别名用法，并给出全部 93 个命名空间方法的速查表。
+CLI 有两层命令：**高频别名**（单 token、带增强）与**命名空间直达**（点到任意方法）。本页逐条列出别名用法，并给出全部 100 个命名空间方法的速查表。
 
 > 全局选项（`--format` / `--pretty` / `--timeout` / `--quiet` / `--help` / `--version`）、参数解析规则与退出码见 [CLI 概览](/cli/)。
 
@@ -203,9 +203,23 @@ stock-sdk marketEvent stockChanges all --page 2 --pageSize 100
 
 CLI 校验命令声明的选项。只收位置参数的命令和明确列出选项的命令都会拒绝未知选项。
 
+### A 股研究与市场情绪
+
+用 `--conceptSource ths` 指定同花顺概念。Node CLI 的全局 `--source` 只影响走路由的方法。布尔值可用等号显式指定。
+
+```sh
+stock-sdk board byStock 600519 000001 --type industry
+stock-sdk board concept byStock 600519 --conceptSource ths
+stock-sdk reference shareCapital 000333 --start 20250101 --pageSize 10
+stock-sdk reference listingDates --symbol 000001
+stock-sdk sentiment popularity --includeQuotes=false --pageSize 20
+stock-sdk sentiment hotStocks --includeAnalysis=true --pageSize 3
+stock-sdk sentiment hotBoards --type industry
+```
+
 ### 命名空间方法速查
 
-下表覆盖 `stock-sdk` 全部 **94 个**方法以及 `stock-node-sdk` 新增的 **20 个** Node 专属方法（共 114 个）。方法语义与返回字段以 [API 文档](/api/)与 [Node 专属扩展](/api/node-extensions)为准——这里只给可直达的命令 token。
+下表覆盖 `stock-sdk` 全部 **101 个**方法以及 `stock-node-sdk` 新增的 **20 个** Node 专属方法（共 121 个）。方法语义与返回字段以 [API 文档](/api/)与 [Node 专属扩展](/api/node-extensions)为准——这里只给可直达的命令 token。
 
 | 命名空间 | 方法（`stock-sdk` / `stock-node-sdk <ns> <method>`） |
 |---|---|
@@ -214,7 +228,7 @@ CLI 校验命令声明的选项。只收位置参数的命令和明确列出选�
 | `batch`（5） | `cn` · `hk` · `us` · `byCodes` · `raw` |
 | `kline`（8） | `cn` · `cnMinute` · `hk` · `hkMinute` · `us` · `usMinute` · `withIndicators` · `signals` |
 | `chips`（3） | `cn` · `hk` · `us` |
-| `board`（10） | `industry list/spot/constituents/kline/minuteKline` · `concept list/spot/constituents/kline/minuteKline` |
+| `board`（12） | `byStock` / `concept byStock` / `industry list/spot/constituents/kline/minuteKline` / `concept list/spot/constituents/kline/minuteKline` |
 | `options`（11） | `index spot/kline` · `etf months/expireDay/minute/dailyKline/fiveDayMinute` · `commodity spot/kline` · `cffex quotes` · `lhb` |
 | `futures`（6） | `kline` · `globalSpot` · `globalKline` · `inventorySymbols` · `inventory` · `comexInventory` |
 | `fundFlow`（5） | `individual` · `market` · `rank` · `sectorRank` · `sectorHistory` |
@@ -225,7 +239,8 @@ CLI 校验命令声明的选项。只收位置参数的命令和明确列出选�
 | `margin`（2） | `accountInfo` · `targetList` |
 | `fund`（6） | `dividendList` · `navHistory` · `rankHistory` · `profile` · `theme getThemeList/getThemeFunds` |
 | `calendar`（4） | `isTradingDay` · `nextTradingDay` · `prevTradingDay` · `marketStatus` |
-| `reference`（2） | `dividendDetail` · `tradingCalendar` |
+| `reference`（4） | `shareCapital` / `listingDates` / `dividendDetail` / `tradingCalendar` |
+| `sentiment`（3） | `popularity` / `hotStocks` / `hotBoards` |
 | 顶层 | `search <keyword>` |
 | `financial`（6，*Node 专属*） | `indicators` · `income` · `balance` · `cashflow` · `forecast` · `express` |
 | `news`（2，*Node 专属*） | `flash` · `announcements` |

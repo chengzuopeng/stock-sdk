@@ -132,6 +132,19 @@ await sdk.northbound.summary()             // northbound capital summary
 await sdk.dragonTiger.detail('2026-06-06') // dragon-tiger list
 ```
 
+## Research stocks on the popularity list
+
+Fetch five stocks by Eastmoney popularity, then look up their selection reasons in a single batch. Join by code because each stock can have several concepts or none. [Rankings](/en/api/sentiment) and [board membership](/en/api/board) use separate caches.
+
+```ts
+const top = await sdk.sentiment.popularity({ pageSize: 5 })
+const concepts = await sdk.board.concept.byStock(top.map(row => row.code))
+const results = top.map(row => ({
+  ...row,
+  concepts: concepts.filter(item => item.code === row.code),
+}))
+```
+
 ## Error handling
 
 v2 only throws `SdkError`, carrying a stable `code` field so you can branch by type:

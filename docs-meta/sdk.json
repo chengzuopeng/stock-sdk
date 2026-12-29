@@ -29,6 +29,7 @@
       "tencent",
       "eastmoney",
       "sina",
+      "ths",
       "cninfo",
       "hkexnews",
       "cnbc",
@@ -94,6 +95,7 @@
       "tencent": "腾讯财经链路，主要用于实时行情、代码列表、搜索与交易日历。",
       "eastmoney": "东方财富链路，主要用于 K 线、板块、分红、期货与部分期权数据。",
       "sina": "新浪链路，主要用于 ETF 期权分钟数据、A 股备源行情与快讯/分红。",
+      "ths": "同花顺个股概念和入选理由、小时热股榜、热门概念及行业榜。",
       "cninfo": "巨潮资讯官方披露链路（Node 端），用于 A 股上市公司官方公告检索。",
       "hkexnews": "港交所披露易官方链路（Node 端），用于港股上市公司公告检索。",
       "cnbc": "CNBC 海外行情与图表链路（Node 端），用于港/美股跨区容灾备源。",
@@ -147,6 +149,8 @@
         "titleZh": "板块与扩展数据",
         "titleEn": "Boards & Extended Data",
         "methods": [
+          "board.byStock",
+          "board.concept.byStock",
           "board.industry.list",
           "board.industry.spot",
           "board.industry.constituents",
@@ -161,11 +165,22 @@
           "quotes.largeOrder",
           "search",
           "reference.tradingCalendar",
+          "reference.shareCapital",
+          "reference.listingDates",
           "calendar.isTradingDay",
           "calendar.nextTradingDay",
           "calendar.prevTradingDay",
           "calendar.marketStatus",
           "reference.dividendDetail"
+        ]
+      },
+      {
+        "titleZh": "市场情绪",
+        "titleEn": "Market Sentiment",
+        "methods": [
+          "sentiment.popularity",
+          "sentiment.hotStocks",
+          "sentiment.hotBoards"
         ]
       },
       {

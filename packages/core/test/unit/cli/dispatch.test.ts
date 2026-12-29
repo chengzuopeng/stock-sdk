@@ -21,6 +21,30 @@ function call(
 }
 
 describe('dispatch — argShape 实参组装', () => {
+  it('board concept byStock 保留代码数组和显式同花顺口径', async () => {
+    const { fn, done } = call(['board', 'concept', 'byStock', '000001', '600519'], { conceptSource: 'ths' },
+      f => ({ board: { concept: { byStock: f } } }));
+    await done;
+    expect(fn).toHaveBeenCalledWith(['000001', '600519'], { conceptSource: 'ths' });
+  });
+
+  it('股本日期和分页参数映射到 SDK 字段', async () => {
+    const { fn, done } = call(['reference', 'shareCapital', '000333'],
+      { start: '20240101', end: '20251231', page: '2', pageSize: '5', order: 'asc' },
+      f => ({ reference: { shareCapital: f } }));
+    await done;
+    expect(fn).toHaveBeenCalledWith('000333', {
+      startDate: '20240101', endDate: '20251231', page: 2, pageSize: 5, order: 'asc',
+    });
+  });
+
+  it('sentiment popularity 允许显式关闭补价', async () => {
+    const { fn, done } = call(['sentiment', 'popularity'], { includeQuotes: 'false' },
+      f => ({ sentiment: { popularity: f } }));
+    await done;
+    expect(fn).toHaveBeenCalledWith({ includeQuotes: false });
+  });
+
   it('symbol+options：kline cn 600519 --period weekly', async () => {
     const { fn, done } = call(['kline', 'cn', '600519'], { period: 'weekly' }, (f) => ({
       kline: { cn: f },

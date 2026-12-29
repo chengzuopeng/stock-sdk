@@ -1,5 +1,7 @@
 export { QuoteService } from './quoteService';
 export { BoardService } from './boardService';
+export { ReferenceService } from './referenceService';
+export { SentimentService } from './sentimentService';
 export { KlineService } from './klineService';
 export { FuturesService } from './futuresService';
 export { OptionsService } from './optionsService';

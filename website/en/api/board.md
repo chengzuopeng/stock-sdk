@@ -1,11 +1,6 @@
 # board · Industry / Concept Boards
 
-`sdk.board` splits into two perfectly symmetric sub-namespaces:
-
-- `sdk.board.industry` — industry boards
-- `sdk.board.concept` — concept boards
-
-Both expose the same methods: `list` / `spot` / `constituents` / `kline` / `minuteKline`. Except for `list()`, the first argument is a **board code or board name** (e.g. `'BK1027'` or `'半导体'`); the SDK maintains the name-to-code mapping internally.
+Use `sdk.board.byStock` to look up a stock’s boards and `sdk.board.concept.byStock` for selection reasons. For Eastmoney board data, `industry` and `concept` share `list`, `spot`, `constituents`, `kline` and `minuteKline`. Except for `list`, these five methods take a board code or name.
 
 ```ts
 import { StockSDK } from 'stock-sdk'
@@ -19,9 +14,60 @@ const industries = await sdk.board.industry.list()
 const stocks = await sdk.board.concept.constituents('半导体')
 ```
 
+## sdk.board.byStock(codes, options?)
+
+Returns `StockBoard[]` for mainland equities. Pass an array of stock codes. Results follow the first occurrence of each normalized code. Filter by `type` using `all` (default), `industry`, `region`, `concept` or `other`. Unclassified labels such as risk warnings remain `other`. A previously fetched concept directory can identify additional concepts.
+
+## sdk.board.concept.byStock(codes, options?)
+
+Returns `StockConcept[]`. By default, only Eastmoney entries with `IS_PRECISE=1` qualify, even if other rows have reasons. Select `conceptSource: 'ths'` for Tonghuashun instead. The SDK reads all concept tables, including entries without a code. The two providers use different classification systems. Do not pass Tonghuashun codes to Eastmoney BK endpoints.
+
+The two Eastmoney methods share a 30-minute, per-instance cache and coalesce concurrent lookups. Tonghuashun uses a separate 30-minute cache. Use `sdk.clearCaches()` to refresh.
+
+```ts
+const codes = ['600519', 'sz000001', '300750.SZ']
+const [boards, concepts] = await Promise.all([
+  sdk.board.byStock(codes),
+  sdk.board.concept.byStock(codes),
+])
+const ths = await sdk.board.concept.byStock(['300750'], { conceptSource: 'ths' })
+```
+
+```ts
+export interface StockBoard {
+  code: string;
+  name: string;
+  boardCode: string;
+  boardName: string;
+  type: 'industry' | 'region' | 'concept' | 'other';
+  rawType: string | null;
+  rank: number | null;
+  isPrecise: boolean | null;
+  source: 'eastmoney';
+}
+
+export interface StockBoardOptions {
+  type?: 'all' | StockBoard['type'];
+}
+
+export interface StockConcept {
+  code: string;
+  conceptCode: string | null;
+  name: string;
+  reason: string | null;
+  rank: number | null;
+  isPrecise: boolean | null;
+  source: 'eastmoney' | 'ths';
+}
+
+export interface StockConceptOptions {
+  conceptSource?: StockConcept['source'];
+}
+```
+
 ## Methods
 
-> `industry` and `concept` share identical methods. The table below uses `board.industry.*`; `board.concept.*` behaves the same.
+> The following five methods work on both industry and concept boards.
 
 | Method | Description |
 |---|---|

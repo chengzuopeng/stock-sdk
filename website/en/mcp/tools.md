@@ -34,6 +34,20 @@
 | Corporate *(`stock-node-sdk` only)* | `sdk.corporate.topHolders` / `holderCount` | Top 10 tradable shareholders & shareholder count trends |
 | Bonds *(`stock-node-sdk` only)* | `sdk.bond.convertibleList` | Convertible bond list & key terms |
 
+## Stock research and market sentiment
+
+| Tool | Tier | Example arguments |
+|---|---|---|
+| `get_stock_boards` | core | `{"codes":["000001","600519"],"type":"industry"}` |
+| `get_stock_concepts` | core | `{"codes":["300750"],"conceptSource":"ths"}` |
+| `get_share_capital` | full | `{"symbol":"000333","startDate":"20250101","pageSize":10}` |
+| `get_listing_dates` | full | `{"symbol":"600519"}` |
+| `get_stock_popularity` | core | `{"pageSize":20,"includeQuotes":false}` |
+| `get_hot_stocks` | core | `{"pageSize":5,"includeAnalysis":true}` |
+| `get_hot_boards` | core | `{"type":"industry"}` |
+
+Use `STOCK_SDK_MCP_TOOLS=full` to include both reference tools. Large board results are sampled round-robin. `coverage` gives total and returned rows per displayed symbol. `omittedStocks` counts symbols with no space in the sample. Long share capital histories retain the most recent records. Use smaller pages for listing dates and long analyses.
+
 ## Tool call semantics
 
 - Pass stock codes as strings such as `"600519"` or `"AAPL"`. The server validates array entries and nested indicator fields against `inputSchema`. Errors identify the field path, such as `codes[0]` or `indicators.ma.periods[0]`.

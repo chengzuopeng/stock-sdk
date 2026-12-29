@@ -9,6 +9,8 @@ import type {
 
 import {
   BoardService,
+  ReferenceService,
+  SentimentService,
   ChipService,
   FuturesService,
   IndicatorService,
@@ -60,6 +62,8 @@ export class StockSDK {
   private readonly client: RequestClient;
   private readonly quoteService: QuoteService;
   private readonly boardService: BoardService;
+  private readonly referenceService: ReferenceService;
+  private readonly sentimentService: SentimentService;
   private readonly klineService: KlineService;
   private readonly futuresService: FuturesService;
   private readonly optionsService: OptionsService;
@@ -85,6 +89,8 @@ export class StockSDK {
     this.client = new RequestClient(options);
     this.quoteService = new QuoteService(this.client);
     this.boardService = new BoardService(this.client);
+    this.referenceService = new ReferenceService(this.client);
+    this.sentimentService = new SentimentService(this.client);
     this.klineService = new KlineService(this.client, {
       fallback: options.klineFallback,
     });
@@ -205,11 +211,24 @@ export class StockSDK {
     });
   }
 
+  /** A 股市场情绪。榜单按原始平台名次返回。 */
+  get sentiment() {
+    return this.memoNs('sentiment', () => {
+      const s = this.sentimentService;
+      return {
+        popularity: s.getPopularity.bind(s),
+        hotStocks: s.getHotStocks.bind(s),
+        hotBoards: s.getHotBoards.bind(s),
+      };
+    });
+  }
+
   /** 板块（行业 / 概念） */
   get board() {
     return this.memoNs('board', () => {
       const b = this.boardService;
       return {
+        byStock: b.getStockBoards.bind(b),
         industry: {
           list: b.getIndustryList.bind(b),
           spot: b.getIndustrySpot.bind(b),
@@ -218,6 +237,7 @@ export class StockSDK {
           minuteKline: b.getIndustryMinuteKline.bind(b),
         },
         concept: {
+          byStock: b.getStockConcepts.bind(b),
           list: b.getConceptList.bind(b),
           spot: b.getConceptSpot.bind(b),
           constituents: b.getConceptConstituents.bind(b),
@@ -382,7 +402,10 @@ export class StockSDK {
   get reference() {
     return this.memoNs('reference', () => {
       const s = this.quoteService;
+      const r = this.referenceService;
       return {
+        shareCapital: r.getShareCapital.bind(r),
+        listingDates: r.getListingDates.bind(r),
         dividendDetail: s.getDividendDetail.bind(s),
         tradingCalendar: s.getTradingCalendar.bind(s),
       };
