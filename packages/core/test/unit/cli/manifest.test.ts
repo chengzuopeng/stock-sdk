@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { renderCommandHelp } from '../../../src/cli/help';
 import {
   allMethodPaths,
   collectBooleanFlags,
@@ -7,6 +8,12 @@ import {
 } from '../../../src/cli/manifest';
 
 describe('findCommand — 命名空间 vs 别名歧义', () => {
+  it('个股板块和概念查询帮助包含必填的股票代码列表', () => {
+    for (const path of [['board', 'byStock'], ['board', 'concept', 'byStock']]) {
+      expect(renderCommandHelp(findCommand(path)!.spec)).toContain(path.join(' ') + ' <codes>...');
+    }
+  });
+
   it('`kline cn 600519` 走命名空间 kline.cn（≥2 段优先）', () => {
     const m = findCommand(['kline', 'cn', '600519']);
     expect(m?.spec.path).toEqual(['kline', 'cn']);

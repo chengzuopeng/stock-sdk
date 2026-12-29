@@ -83,7 +83,8 @@ export function renderMcpHelp(binName = 'stock-sdk', extraFlagsHint?: string): s
 export function renderCommandHelp(spec: CommandSpec, binName = 'stock-sdk'): string {
   const name = spec.alias?.[0] ?? spec.path.join(' ');
   const lines: string[] = [`${name} —— ${spec.summary}`, ''];
-  const pos = (spec.positional ?? [])
+  const codes = !spec.positional?.length && (spec.argShape === 'codes[]' || spec.argShape === 'codes+options');
+  const pos = codes ? '<codes>...' : (spec.positional ?? [])
     .map((p) => {
       const inner = p.required ? `<${p.name}>` : `[${p.name}]`;
       return p.variadic ? `${inner}...` : inner;

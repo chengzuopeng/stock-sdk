@@ -171,6 +171,11 @@ describe('board.byStock / board.concept.byStock — 东财 F10', () => {
     expect(requests).toHaveLength(4);
   });
 
+  it('上游重复返回同一页时即使条数碰巧相等，也不能标为完整结果', async () => {
+    const { board } = setup(() => page([bank], 2, 2));
+    await expect(board.getStockBoards(['000001'])).rejects.toMatchObject({ code: 'UPSTREAM_ERROR' });
+  });
+
   it('单股 HTTP 200 业务码 9201 返回空集', async () => {
     const { board } = setup(() => HttpResponse.json({ code: 9201, success: false, result: null }));
     expect(await board.getStockBoards(['000000'])).toEqual([]);

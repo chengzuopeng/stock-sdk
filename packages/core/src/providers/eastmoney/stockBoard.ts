@@ -70,11 +70,20 @@ export async function fetchStockBoardDetails(
     source: 'HSF10',
   });
   const requested = new Set(symbols);
+  const seen = new Set<string>();
   return rows.map((row) => {
     const symbol = text(row.SECUCODE);
     if (!symbol || !requested.has(symbol)) {
       throw new SdkError({ code: 'PARSE_ERROR', provider: 'eastmoney', message: 'F10 板块响应与请求股票不匹配' });
     }
-    return parseBoard(row, symbol);
+    const detail = parseBoard(row, symbol);
+    const key = symbol + ':' + detail.board.boardCode;
+    if (seen.has(key)) {
+      throw new SdkError({
+        code: 'UPSTREAM_ERROR', provider: 'eastmoney', message: '个股板块响应存在重复记录',
+      });
+    }
+    seen.add(key);
+    return detail;
   });
 }
