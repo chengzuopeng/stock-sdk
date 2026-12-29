@@ -22,6 +22,7 @@ import {
   UpstreamError, type RequestClient,
 } from '../core';
 import { fetchStockBoardDetails, type StockBoardDetail } from '../providers/eastmoney/stockBoard';
+import { fetchThsStockConcepts } from '../providers/ths/stockConcept';
 import { BaseService } from './baseService';
 import { normalizeResearchStock } from './researchUtils';
 
@@ -93,6 +94,13 @@ export class BoardService extends BaseService {
   async getStockConcepts(codes: string[], options: StockConceptOptions = {}): Promise<StockConcept[]> {
     const source = options.conceptSource ?? 'eastmoney';
     const symbols = stockSymbols(codes);
+    if (source === 'ths') {
+      const cache = getClientScopedCache<StockConcept[]>(this.client, 'ths:stock-concept', STOCK_BOARD_CACHE);
+      const tasks = symbols.map((symbol) => () =>
+        cache.getOrFetch(symbol, () => fetchThsStockConcepts(this.client, symbol.slice(0, 6)))
+      );
+      return (await asyncPool(tasks, 2, true)).flat().map((row) => ({ ...row }));
+    }
     if (source !== 'eastmoney') throw new InvalidArgumentError('conceptSource 必须是 eastmoney 或 ths');
     const rows = await this.stockDetails(symbols);
     return rows.filter(({ board }) => board.isPrecise === true).map(({ board, reason }) => ({
