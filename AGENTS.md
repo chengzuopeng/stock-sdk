@@ -33,8 +33,8 @@
 
 ## 当前项目结构
 
-- `packages/core/src` 包含 SDK、提供商、类型、方法声明、CLI 和 MCP。`packages/core/test` 包含离线与上游测试。
-- `packages/stock-sdk` 是唯一发布包，包含公开入口、构建配置和产物测试。
+- `src` 包含 SDK、提供商、类型、方法声明、CLI 和 MCP。`test` 包含离线与上游测试。
+- 根目录 `package.json` 定义 npm 包和导出。`tsup.config.ts` 从 `src` 直接构建主入口、子路径和 CLI。`test/dist-smoke.test.ts` 与 `pnpm test:pack` 校验交付产物。
 - `website` 是中英文文档和浏览器 Playground，`scripts` 负责文档生成和打包验证。
 
 ### Subpath 导出
@@ -113,7 +113,7 @@ export async function getQuotes(codes: string[]): Promise<Quote[]> {
 7. **计数测试同步**：`test/unit/spec/consistency.test.ts`（方法 / MCP 工具总数）与 `test/unit/cli/manifest.test.ts`（命名空间方法数）中的硬编码计数需随方法增删更新。这是有意设置的门禁——强迫改动者确认两端规模，不要想办法绕过。
 8. **Playground 必填参数预置**：新方法若有必填参数（codes / 必填 positional / required param），必须在 `website/.vitepress/theme/components/playground/overrides.ts` 的 `DEFAULT_VALUES` 预置开箱即跑的示例值；参数天然时效无法预置的（如期权合约代码），在 `PLACEHOLDER_OVERRIDES` 写"先查 XX 接口"的引导文案。两者都没有 = 用户点开是个空表单。
 9. **导出**：在 `src/index.ts`（及对应 subpath 入口）导出新增的对外方法 / 类型 / 配置类型。
-10. **重新生成派生文档**：跑 `pnpm docs:meta`（更新 `website/summary.md` 与 `llms*.txt`，均为生成物、勿手改），随后 `pnpm docs:check` 必须通过。
+10. **重新生成派生文档**：跑 `pnpm docs:meta`（更新 `website/summary.md`、`website/en/summary.md` 与 `llms*.txt`，均为生成物、勿手改），随后 `pnpm docs:check` 必须通过。
 11. 按下方清单补测试、README、website 中英文文档；完成后执行下方检查清单。
 
 > 浏览器专用数据源（如基金扩展走天天基金 `<script>` 注入、无 CORS 头）：复用 `src/core/jsVars.ts` 的双端取数与 `src/core/scriptMutex.ts` 的注入互斥，**不要**自己写 `document.createElement('script')`。
@@ -220,7 +220,7 @@ pnpm test:integration
 pnpm docs:check
 ```
 
-`docs:meta` 会顺带执行 `pnpm gen:llms`，更新 `website/summary.md`、`website/public/llms.txt` 与 `llms-full.txt`（供 AI / MCP 消费）；这些均为生成物，**不要手改**。
+`docs:meta` 会顺带执行 `pnpm gen:llms`，更新 `website/summary.md`、`website/en/summary.md`、`website/public/llms.txt` 与 `llms-full.txt`（供 AI / MCP 消费）；这些均为生成物，**不要手改**。
 
 必要时执行：
 
@@ -244,6 +244,7 @@ Playground 已组件化，且**从 `src/spec/methods.ts` 派生**（与 CLI / MC
 □ pnpm typecheck 通过
 □ pnpm build 成功
 □ pnpm test 通过
+□ pnpm test:pack 从隔离目录验证发布包。改动浏览器能力时，在构建文档后运行 pnpm test:browser
 □ 新 / 改 provider 端点已实测真实上游（RUN_INTEGRATION 或 curl，证据贴 PR）
 □ README.md / README_EN.md 已更新
 □ website/ 中文文档已更新，website/en/ 已同步

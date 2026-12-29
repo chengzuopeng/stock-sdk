@@ -20,14 +20,14 @@ import {
   BOOL_INDICATORS,
   type MethodSpec,
   type ParamSpec,
-} from '../packages/core/src/spec/methods.ts';
-import { PROMPT_SPECS } from '../packages/core/src/spec/prompts.ts';
+} from '../src/spec/methods.ts';
+import { PROMPT_SPECS } from '../src/spec/prompts.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..');
 const r = (p: string) => resolve(root, p);
 
-const pkg = JSON.parse(readFileSync(r('packages/stock-sdk/package.json'), 'utf8')) as { version: string };
+const pkg = JSON.parse(readFileSync(r('package.json'), 'utf8')) as { version: string };
 const SITE = 'https://stock-sdk.linkdiary.cn';
 
 const INDICATOR_FLAGS = new Set<string>([...PERIOD_INDICATORS, ...BOOL_INDICATORS]);
@@ -196,15 +196,15 @@ function renderMethodCatalog(): { text: string; count: number } {
 
 // ---------- 2. 纯计算 subpath 导出 ----------
 const SUBPATHS: { sub: string; index?: string; source?: string; desc: string; extra?: string }[] = [
-  { sub: 'indicators', index: 'packages/core/src/indicators/index.ts', desc: '技术指标纯函数（输入 K 线数组，输出指标值）' },
-  { sub: 'signals', index: 'packages/core/src/signals/index.ts', desc: '信号层（金叉 / 死叉 / 超买 / 超卖等）' },
-  { sub: 'symbols', index: 'packages/core/src/symbols/index.ts', desc: '符号解析（normalizeSymbol 等，不发请求）' },
-  { sub: 'screener', index: 'packages/core/src/screener/index.ts', desc: '声明式选股器 + 本地回测引擎' },
-  { sub: 'cache', index: 'packages/core/src/cache/index.ts', desc: '缓存层（MemoryCache / cacheThrough 等）' },
-  { sub: 'errors', index: 'packages/core/src/errors/index.ts', desc: '统一错误体系（SdkError 及子类、错误码工具）' },
+  { sub: 'indicators', index: 'src/indicators/index.ts', desc: '技术指标纯函数（输入 K 线数组，输出指标值）' },
+  { sub: 'signals', index: 'src/signals/index.ts', desc: '信号层（金叉 / 死叉 / 超买 / 超卖等）' },
+  { sub: 'symbols', index: 'src/symbols/index.ts', desc: '符号解析（normalizeSymbol 等，不发请求）' },
+  { sub: 'screener', index: 'src/screener/index.ts', desc: '声明式选股器 + 本地回测引擎' },
+  { sub: 'cache', index: 'src/cache/index.ts', desc: '缓存层（MemoryCache / cacheThrough 等）' },
+  { sub: 'errors', index: 'src/errors/index.ts', desc: '统一错误体系（SdkError 及子类、错误码工具）' },
   {
     sub: 'mcp',
-    source: 'packages/core/src/mcp/server.ts',
+    source: 'src/mcp/server.ts',
     desc: 'MCP server 可编程入口（`startMcpServer` / `dispatchMessage` 等；CLI 用 `stock-sdk mcp` 启动 stdio）',
     extra:
       '导出：`startMcpServer`, `dispatchMessage`, `McpServerOptions`, `DispatchContext`（详见 `stock-sdk/mcp` 类型定义）',
@@ -244,27 +244,27 @@ function renderSubpaths(): string {
 
 // ---------- 3. 数据结构（TypeScript 类型定义） ----------
 const TYPE_FILES: string[] = [
-  'packages/core/src/types/common.ts',
-  'packages/core/src/types/quotes.ts',
-  'packages/core/src/types/kline.ts',
-  'packages/core/src/types/board.ts',
-  'packages/core/src/types/reference.ts',
-  'packages/core/src/types/sentiment.ts',
-  'packages/core/src/types/options.ts',
-  'packages/core/src/types/futures.ts',
-  'packages/core/src/types/fund.ts',
-  'packages/core/src/types/fundFlow.ts',
-  'packages/core/src/types/northbound.ts',
-  'packages/core/src/types/dragonTiger.ts',
-  'packages/core/src/types/blockTrade.ts',
-  'packages/core/src/types/margin.ts',
-  'packages/core/src/types/marketEvent.ts',
-  'packages/core/src/core/request.ts',
-  'packages/core/src/indicators/types.ts',
-  'packages/core/src/signals/types.ts',
-  'packages/core/src/symbols/types.ts',
-  'packages/core/src/screener/screener.ts',
-  'packages/core/src/screener/backtest.ts',
+  'src/types/common.ts',
+  'src/types/quotes.ts',
+  'src/types/kline.ts',
+  'src/types/board.ts',
+  'src/types/reference.ts',
+  'src/types/sentiment.ts',
+  'src/types/options.ts',
+  'src/types/futures.ts',
+  'src/types/fund.ts',
+  'src/types/fundFlow.ts',
+  'src/types/northbound.ts',
+  'src/types/dragonTiger.ts',
+  'src/types/blockTrade.ts',
+  'src/types/margin.ts',
+  'src/types/marketEvent.ts',
+  'src/core/request.ts',
+  'src/indicators/types.ts',
+  'src/signals/types.ts',
+  'src/symbols/types.ts',
+  'src/screener/screener.ts',
+  'src/screener/backtest.ts',
 ];
 
 function renderDataStructures(): string {
@@ -346,7 +346,7 @@ ${renderSkills()}
 ### 数据延迟与请求治理
 
 - 数据来自腾讯 / 东财等**公开接口**，非交易所实时撮合，通常有**数十秒到数分钟延迟**，不适合高频交易。
-- \`new StockSDK({ retry, providerPolicies, fetchImpl, signal, hooks, klineFallback, ... })\` — 构造参数为 \`StockSDKOptions\`：\`RequestClientOptions\`（定义见第三节 \`packages/core/src/core/request.ts\`）加上 \`klineFallback\`（A 股 K 线在东方财富失败时是否切换腾讯 / 新浪备用源，默认 \`true\`；\`false\` 时只请求东方财富）。
+- \`new StockSDK({ retry, providerPolicies, fetchImpl, signal, hooks, klineFallback, ... })\` — 构造参数为 \`StockSDKOptions\`：\`RequestClientOptions\`（定义见第三节 \`src/core/request.ts\`）加上 \`klineFallback\`（A 股 K 线在东方财富失败时是否切换腾讯 / 新浪备用源，默认 \`true\`；\`false\` 时只请求东方财富）。
 
 ---`;
 }
@@ -356,8 +356,8 @@ const { text: methodCatalog, count } = renderMethodCatalog();
 
 const full = `# stock-sdk · 完整 API 参考（为 AI / LLM 工具生成）
 
-> 本文件由 \`scripts/generate-llms.ts\` 从 \`packages/core/src/spec/methods.ts\`（CLI / MCP / Playground 的
-> 单一事实源）与 \`packages/core/src/types\` 自动生成，目的是让 AI 工具**一次性读取** \`stock-sdk\` 的全部
+> 本文件由 \`scripts/generate-llms.ts\` 从 \`src/spec/methods.ts\`（CLI / MCP / Playground 的
+> 单一事实源）与 \`src/types\` 自动生成，目的是让 AI 工具**一次性读取** \`stock-sdk\` 的全部
 > 命名空间方法、参数与返回数据结构。**请勿手改本文件**——改 spec / types 后重新生成。
 >
 > 版本：v${pkg.version} · 文档站：${SITE} · npm: \`npm i stock-sdk\`
@@ -373,7 +373,7 @@ A 股 / 港股 / 美股 / 公募基金 / 期货 / 期权，采用**命名空间*
 \`\`\`ts
 import { StockSDK } from 'stock-sdk';
 
-const sdk = new StockSDK(/* options?: StockSDKOptions — RequestClientOptions（第三节 packages/core/src/core/request.ts）+ klineFallback */);
+const sdk = new StockSDK(/* options?: StockSDKOptions — RequestClientOptions（第三节 src/core/request.ts）+ klineFallback */);
 
 // 命名空间方法：sdk.<namespace>.<method>(...)
 const quotes = await sdk.quotes.cn(['600519']);        // A 股实时行情（codes 为 string[]）

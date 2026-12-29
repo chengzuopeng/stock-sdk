@@ -6,14 +6,13 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const dir = 'packages/stock-sdk';
 const temp = mkdtempSync(join(tmpdir(), 'stock-sdk-consumer-'));
 const run = (command, args, input) =>
   execFileSync(command, args, { cwd: temp, encoding: 'utf8', timeout: 90000, input });
 
 try {
   const [packed] = JSON.parse(
-    execFileSync('npm', ['pack', '--ignore-scripts', '--json', '--pack-destination', temp], { cwd: dir })
+    execFileSync('npm', ['pack', '--ignore-scripts', '--json', '--pack-destination', temp])
   );
   assert.equal(packed.name, 'stock-sdk');
   for (const { path } of packed.files) {

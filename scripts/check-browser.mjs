@@ -4,9 +4,8 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { chromium, firefox, webkit } from 'playwright';
 
-const sdkDir = 'packages/stock-sdk';
 const site = 'website/.vitepress/dist';
-const { version } = JSON.parse(readFileSync(sdkDir + '/package.json', 'utf8'));
+const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
 const cdn = 'https://unpkg.com/stock-sdk@' + version + '/dist/';
 const base = readFileSync(site + '/index.html', 'utf8').includes('"/stock-sdk/assets/')
   ? '/stock-sdk/' : '/';
@@ -22,7 +21,7 @@ async function serve(route) {
     return route.fulfill({ status: 404 });
   }
   if (url.href.startsWith(cdn)) {
-    const file = sdkDir + '/dist/' + url.pathname.split('/').pop();
+    const file = 'dist/' + url.pathname.split('/').pop();
     return route.fulfill({ path: file, contentType: 'text/javascript', headers: cors });
   }
   if (url.hostname === 'qt.gtimg.cn') {

@@ -13,8 +13,8 @@
 
 | 文件 | 体积 | Gzip |
 | --- | --- | --- |
-| `packages/stock-sdk/dist/index.js` | 3.60 KB | 1.63 KB |
-| `packages/stock-sdk/dist/index.cjs` | 5.18 KB | 1.72 KB |
+| `dist/index.js` | 3.60 KB | 1.63 KB |
+| `dist/index.cjs` | 5.18 KB | 1.71 KB |
 
 ## 请求治理能力
 

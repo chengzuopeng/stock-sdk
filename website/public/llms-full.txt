@@ -1,7 +1,7 @@
 # stock-sdk · 完整 API 参考（为 AI / LLM 工具生成）
 
-> 本文件由 `scripts/generate-llms.ts` 从 `packages/core/src/spec/methods.ts`（CLI / MCP / Playground 的
-> 单一事实源）与 `packages/core/src/types` 自动生成，目的是让 AI 工具**一次性读取** `stock-sdk` 的全部
+> 本文件由 `scripts/generate-llms.ts` 从 `src/spec/methods.ts`（CLI / MCP / Playground 的
+> 单一事实源）与 `src/types` 自动生成，目的是让 AI 工具**一次性读取** `stock-sdk` 的全部
 > 命名空间方法、参数与返回数据结构。**请勿手改本文件**——改 spec / types 后重新生成。
 >
 > 版本：v2.6.0 · 文档站：https://stock-sdk.linkdiary.cn · npm: `npm i stock-sdk`
@@ -17,7 +17,7 @@ A 股 / 港股 / 美股 / 公募基金 / 期货 / 期权，采用**命名空间*
 ```ts
 import { StockSDK } from 'stock-sdk';
 
-const sdk = new StockSDK(/* options?: StockSDKOptions — RequestClientOptions（第三节 packages/core/src/core/request.ts）+ klineFallback */);
+const sdk = new StockSDK(/* options?: StockSDKOptions — RequestClientOptions（第三节 src/core/request.ts）+ klineFallback */);
 
 // 命名空间方法：sdk.<namespace>.<method>(...)
 const quotes = await sdk.quotes.cn(['600519']);        // A 股实时行情（codes 为 string[]）
@@ -104,7 +104,7 @@ MCP 的 K 线、信号及基金历史超限时保留最近记录（最多 200 �
 ### 数据延迟与请求治理
 
 - 数据来自腾讯 / 东财等**公开接口**，非交易所实时撮合，通常有**数十秒到数分钟延迟**，不适合高频交易。
-- `new StockSDK({ retry, providerPolicies, fetchImpl, signal, hooks, klineFallback, ... })` — 构造参数为 `StockSDKOptions`：`RequestClientOptions`（定义见第三节 `packages/core/src/core/request.ts`）加上 `klineFallback`（A 股 K 线在东方财富失败时是否切换腾讯 / 新浪备用源，默认 `true`；`false` 时只请求东方财富）。
+- `new StockSDK({ retry, providerPolicies, fetchImpl, signal, hooks, klineFallback, ... })` — 构造参数为 `StockSDKOptions`：`RequestClientOptions`（定义见第三节 `src/core/request.ts`）加上 `klineFallback`（A 股 K 线在东方财富失败时是否切换腾讯 / 新浪备用源，默认 `true`；`false` 时只请求东方财富）。
 
 ---
 
@@ -596,7 +596,7 @@ MCP server 可编程入口（`startMcpServer` / `dispatchMessage` 等；CLI 用 
 
 ```ts
 // ============================================================
-// packages/core/src/types/common.ts
+// src/types/common.ts
 // ============================================================
 /**
  * 标准化的搜索结果资产分类
@@ -681,7 +681,7 @@ export interface DividendDetail {
 }
 
 // ============================================================
-// packages/core/src/types/quotes.ts
+// src/types/quotes.ts
 // ============================================================
 import type { MarketTz } from '../core/time';
 import type { ProviderName } from '../core';
@@ -960,7 +960,7 @@ export type Quote<Source extends QuoteSource = ProviderName> =
   | FundQuote;
 
 // ============================================================
-// packages/core/src/types/kline.ts
+// src/types/kline.ts
 // ============================================================
 import type { MarketTz } from '../core/time';
 
@@ -1220,7 +1220,7 @@ export interface USMinuteTimeline extends Omit<MinuteTimeline, 'tz'> {
 }
 
 // ============================================================
-// packages/core/src/types/board.ts
+// src/types/board.ts
 // ============================================================
 /**
  * 行业板块列表项
@@ -1394,7 +1394,7 @@ export interface StockConceptOptions {
 }
 
 // ============================================================
-// packages/core/src/types/reference.ts
+// src/types/reference.ts
 // ============================================================
 import type { TimeMeta } from '../core/time';
 
@@ -1452,7 +1452,7 @@ export interface StockListingDate extends TimeMeta {
 }
 
 // ============================================================
-// packages/core/src/types/sentiment.ts
+// src/types/sentiment.ts
 // ============================================================
 import type { QuoteSource } from './quotes';
 
@@ -1530,7 +1530,7 @@ export interface HotBoardItem {
 }
 
 // ============================================================
-// packages/core/src/types/options.ts
+// src/types/options.ts
 // ============================================================
 /**
  * 中金所股指期权产品
@@ -1657,7 +1657,7 @@ export interface OptionLHBItem {
 }
 
 // ============================================================
-// packages/core/src/types/futures.ts
+// src/types/futures.ts
 // ============================================================
 /**
  * 国内期货交易所
@@ -1733,7 +1733,7 @@ export interface ComexInventory {
 }
 
 // ============================================================
-// packages/core/src/types/fund.ts
+// src/types/fund.ts
 // ============================================================
 /**
  * 公募基金扩展数据类型
@@ -2174,7 +2174,7 @@ export interface ThemeFundItemList {
 }
 
 // ============================================================
-// packages/core/src/types/fundFlow.ts
+// src/types/fundFlow.ts
 // ============================================================
 /**
  * 资金流向相关数据类型
@@ -2311,7 +2311,7 @@ export interface MarketFundFlow {
 }
 
 // ============================================================
-// packages/core/src/types/northbound.ts
+// src/types/northbound.ts
 // ============================================================
 /**
  * 沪深港通 / 北向资金 数据类型
@@ -2462,7 +2462,7 @@ export interface NorthboundIndividualItem {
 }
 
 // ============================================================
-// packages/core/src/types/dragonTiger.ts
+// src/types/dragonTiger.ts
 // ============================================================
 /**
  * 龙虎榜数据类型
@@ -2624,7 +2624,7 @@ export interface DragonTigerDateOptions {
 }
 
 // ============================================================
-// packages/core/src/types/blockTrade.ts
+// src/types/blockTrade.ts
 // ============================================================
 /**
  * 大宗交易数据类型
@@ -2717,7 +2717,7 @@ export interface BlockTradeDateOptions {
 }
 
 // ============================================================
-// packages/core/src/types/margin.ts
+// src/types/margin.ts
 // ============================================================
 /**
  * 融资融券数据类型
@@ -2772,7 +2772,7 @@ export interface MarginTargetItem {
 }
 
 // ============================================================
-// packages/core/src/types/marketEvent.ts
+// src/types/marketEvent.ts
 // ============================================================
 import type { MarketTz } from '../core/time';
 
@@ -3038,7 +3038,7 @@ export interface UnusualFluctuationOptions {
 }
 
 // ============================================================
-// packages/core/src/core/request.ts
+// src/core/request.ts
 // ============================================================
 /**
  * HTTP 请求客户端（带重试机制、限流、熔断和 host fallback）
@@ -3806,7 +3806,7 @@ export class RequestClient {
 }
 
 // ============================================================
-// packages/core/src/indicators/types.ts
+// src/indicators/types.ts
 // ============================================================
 // ========== 输入类型 ==========
 export interface OHLCV {
@@ -4051,7 +4051,7 @@ export interface KCResult {
 }
 
 // ============================================================
-// packages/core/src/signals/types.ts
+// src/signals/types.ts
 // ============================================================
 /**
  * 指标信号层类型（v2 B1）
@@ -4102,7 +4102,7 @@ export interface SignalOptions {
 }
 
 // ============================================================
-// packages/core/src/symbols/types.ts
+// src/symbols/types.ts
 // ============================================================
 /**
  * 统一符号模型类型（v2 A1）
@@ -4181,7 +4181,7 @@ export interface NormalizedSymbol {
 export type SymbolInput = string | SymbolRef;
 
 // ============================================================
-// packages/core/src/screener/screener.ts
+// src/screener/screener.ts
 // ============================================================
 /**
  * 选股器（v2 B2）—— 纯本地链式筛选，输入任意行情/数据数组，无网络。
@@ -4274,7 +4274,7 @@ export function screen<T>(items: readonly T[]): ScreenerBuilder<T> {
 }
 
 // ============================================================
-// packages/core/src/screener/backtest.ts
+// src/screener/backtest.ts
 // ============================================================
 /**
  * 轻量回测引擎（v2 B2）—— 纯本地、单标的、多头。

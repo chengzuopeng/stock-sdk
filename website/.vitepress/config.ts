@@ -8,7 +8,7 @@ const base = process.env.DOCS_BASE || '/'
 
 // 构建期读取真实版本号，注入 themeConfig 供 HeroMeta 等组件使用（避免硬编码失真）
 const sdkVersion = (
-  JSON.parse(readFileSync(resolve(__dirname, '../../packages/stock-sdk/package.json'), 'utf-8')) as {
+  JSON.parse(readFileSync(resolve(__dirname, '../../package.json'), 'utf-8')) as {
     version: string
   }
 ).version
@@ -467,8 +467,8 @@ export default defineConfig({
   vite: {
     resolve: {
       alias: {
-        // 开发模式下将 'stock-sdk-local' 指向本地 packages/stock-sdk/src（LiveTicker dogfooding 用）
-        'stock-sdk-local': resolve(__dirname, '../../packages/stock-sdk/src'),
+        // 开发模式下将 'stock-sdk-local' 指向本地 src（LiveTicker dogfooding 用）
+        'stock-sdk-local': resolve(__dirname, '../../src'),
       },
     },
     server: {

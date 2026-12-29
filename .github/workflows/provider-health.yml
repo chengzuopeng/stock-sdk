@@ -6,8 +6,8 @@ on:
     - cron: '0 2 * * *'
   pull_request:
     paths:
-      - 'packages/core/src/providers/tencent/kline.ts'
-      - 'packages/core/test/integration/providers/tencent/kline.int.test.ts'
+      - 'src/providers/tencent/kline.ts'
+      - 'test/integration/providers/tencent/kline.int.test.ts'
       - '.github/workflows/provider-health.yml'
   workflow_dispatch:
 
@@ -45,4 +45,4 @@ jobs:
 
       - name: Validate Tencent adjustment on the PR
         if: github.event_name == 'pull_request'
-        run: RUN_INTEGRATION=1 pnpm exec vitest run packages/core/test/integration/providers/tencent/kline.int.test.ts
+        run: RUN_INTEGRATION=1 pnpm exec vitest run test/integration/providers/tencent/kline.int.test.ts

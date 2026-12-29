@@ -291,7 +291,6 @@
   ],
   "docExpectations": {
     "parityIgnore": [
-      "summary.md",
       "mcp/",
       "playground/"
     ]
