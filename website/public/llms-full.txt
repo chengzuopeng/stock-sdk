@@ -5,13 +5,11 @@
 > 命名空间方法、参数与返回数据结构。**请勿手改本文件**——改 spec / types 后重新生成。
 >
 > 版本：v2.6.0 · 文档站：https://stock-sdk.linkdiary.cn · npm: `npm i stock-sdk`
-> Node.js 多源高可用增强版 `stock-node-sdk`（v0.1.0-beta.4，严格超集 + 财报/快讯/公告/股东/可转债）请另见 https://stock-sdk.linkdiary.cn/llms-node.txt
 
 ## 这是什么
 
-`stock-sdk` 是同仓 Monorepo 中的**零依赖**双端股票行情 SDK（浏览器 + Node.js 18+），覆盖
+`stock-sdk` 可在浏览器直接运行，无需后端或 Python，零运行时依赖，覆盖
 A 股 / 港股 / 美股 / 公募基金 / 期货 / 期权，采用**命名空间**模型并自带 CLI 与内置 MCP server。
-同仓另发布 Node.js 服务端增强版 `stock-node-sdk`（多源自动容错、代理池、磁盘缓存与财报/快讯/公告）。
 本文件分四部分：速览、命名空间方法清单、纯计算 subpath 导出、数据结构类型定义。
 
 ## 用法
@@ -510,7 +508,7 @@ MCP 的 K 线、信号及基金历史超限时保留最近记录（最多 200 �
     - `date` (位置参数, 可选): 基准日期 YYYY-MM-DD 或 YYYYMMDD；不传为今天
 - **`sdk.calendar.prevTradingDay(date?)`** — 返回给定日期之前最近的一个 A 股交易日（YYYY-MM-DD）。date 可选，支持 YYYY-MM-DD 或 YYYYMMDD；不传则以今天为基准。
     - `date` (位置参数, 可选): 基准日期 YYYY-MM-DD 或 YYYYMMDD；不传为今天
-- **`sdk.calendar.marketStatus(market?)`** — 同步获取市场状态。market 默认 A，可选 HK 或 US。stock-sdk 按常规时段估算，stock-node-sdk 在内置年份结合交易所公布的休市和半日市。
+- **`sdk.calendar.marketStatus(market?)`** — 同步获取市场状态。market 默认 A，可选 HK 或 US。按工作日和常规交易时段估算，不含节假日和半日市调整。
     - `market` (位置参数, 可选 取值 A | HK | US): 市场：A=A股 / HK=港股 / US=美股，默认 A
 
 ### `sdk.reference`
@@ -688,7 +686,7 @@ export interface DividendDetail {
 import type { MarketTz } from '../core/time';
 import type { ProviderName } from '../core';
 
-/** 行情数据源标识（兼容双端 ProviderName，并支持 Node 增强版海外/扩展源如 cnbc / nasdaq） */
+/** 行情数据源标识，支持自定义名称。 */
 export type QuoteSource = ProviderName | (string & {});
 
 /**

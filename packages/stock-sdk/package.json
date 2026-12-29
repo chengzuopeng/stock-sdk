@@ -119,7 +119,7 @@
   ],
   "author": "chengzuopeng",
   "license": "ISC",
-  "description": "零依赖股票行情 SDK：A股/港股/美股/基金/期货/期权，浏览器 + Node.js 双端，内置 CLI 与 MCP server。Zero-dependency stock market data SDK (CLI + MCP) for browser & Node.js.",
+  "description": "浏览器直连 A 股、港股、美股、基金、期货与期权行情。零运行时依赖，支持 TypeScript。Browser-first market data SDK with zero runtime dependencies.",
   "homepage": "https://stock-sdk.linkdiary.cn",
   "repository": {
     "type": "git",

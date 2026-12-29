@@ -5,11 +5,9 @@ on:
     # 每日 UTC 02:00（北京时间 10:00 A 股盘中）自动探活各上游数据源
     - cron: '0 2 * * *'
   pull_request:
-    branches: [main, master]
     paths:
       - 'packages/core/src/providers/tencent/kline.ts'
-      - 'packages/stock-node-sdk/src/adapters/overseas.ts'
-      - 'packages/stock-node-sdk/test/integration/node-adapters.int.test.ts'
+      - 'packages/core/test/integration/providers/tencent/kline.int.test.ts'
       - '.github/workflows/provider-health.yml'
   workflow_dispatch:
 
@@ -38,20 +36,13 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build packages
+      - name: Build stock-sdk
         run: pnpm build
 
-      - name: Run core smoke integration tests
+      - name: Run provider smoke tests
         if: github.event_name != 'pull_request'
         run: pnpm test:integration:smoke
 
-      - name: Run stock-node-sdk multi-source health tests
-        if: github.event_name != 'pull_request'
-        run: RUN_INTEGRATION=1 pnpm vitest run packages/stock-node-sdk/test/integration/node-adapters.int.test.ts
-
-      - name: Validate K-line adjustment and coverage on the PR
+      - name: Validate Tencent adjustment on the PR
         if: github.event_name == 'pull_request'
-        run: >-
-          RUN_INTEGRATION=1 pnpm exec vitest run
-          packages/stock-node-sdk/test/integration/node-adapters.int.test.ts
-          -t '腾讯 A 股前复权|Nasdaq 长区间|CNBC 的历史图表'
+        run: RUN_INTEGRATION=1 pnpm exec vitest run packages/core/test/integration/providers/tencent/kline.int.test.ts

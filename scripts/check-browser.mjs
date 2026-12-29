@@ -1,0 +1,80 @@
+// Run the built Playground in real browser engines. Serve the exact CDN URLs
+// from local artifacts, including split ESM chunks, without publishing first.
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { chromium, firefox, webkit } from 'playwright';
+
+const sdkDir = 'packages/stock-sdk';
+const site = 'website/.vitepress/dist';
+const { version } = JSON.parse(readFileSync(sdkDir + '/package.json', 'utf8'));
+const cdn = 'https://unpkg.com/stock-sdk@' + version + '/dist/';
+const base = readFileSync(site + '/index.html', 'utf8').includes('"/stock-sdk/assets/')
+  ? '/stock-sdk/' : '/';
+const engines = { chromium, firefox, webkit };
+const selected = process.argv.slice(2);
+const cors = { 'Access-Control-Allow-Origin': '*' };
+
+async function serve(route) {
+  const url = new URL(route.request().url());
+  if (url.hostname === 'docs.test' && url.pathname.startsWith(base)) {
+    const file = site + '/' + url.pathname.slice(base.length) + (url.pathname.endsWith('/') ? 'index.html' : '');
+    if (existsSync(file)) return route.fulfill({ path: file });
+    return route.fulfill({ status: 404 });
+  }
+  if (url.href.startsWith(cdn)) {
+    const file = sdkDir + '/dist/' + url.pathname.split('/').pop();
+    return route.fulfill({ path: file, contentType: 'text/javascript', headers: cors });
+  }
+  if (url.hostname === 'qt.gtimg.cn') {
+    // GBK-encoded 贵州茅台 between the first and second field separators.
+    const body = Buffer.concat([
+      Buffer.from('v_s_sh600519="1~'),
+      Buffer.from('b9f3d6ddc3a9cca8', 'hex'),
+      Buffer.from('~600519~123.45~0~0~10~20";'),
+    ]);
+    return route.fulfill({ body, headers: cors });
+  }
+  if (url.hostname === 'smartbox.gtimg.cn') {
+    const code = url.searchParams.get('q') === '600519' ? '600519' : '600036';
+    return route.fulfill({ contentType: 'text/javascript', body: `v_hint="sh~${code}~demo~demo~GP";` });
+  }
+  // No analytics, remote fonts or other external services.
+  return route.fulfill({ status: 204, headers: cors });
+}
+
+for (const name of selected.length ? selected : Object.keys(engines)) {
+  const executablePath = name === 'chromium' ? process.env.CHROMIUM_PATH : undefined;
+  const browser = await engines[name].launch({ executablePath });
+  try {
+    const page = await browser.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.route('**/*', serve);
+    for (const locale of ['', 'en/']) {
+      await page.goto('https://docs.test' + base + locale + 'playground/');
+      await page.waitForFunction(() => !!window.sdk);
+      const result = await page.evaluate(async (cdn) => {
+        const { sdk } = window;
+        const { StockSDK } = await import(cdn + 'index.js');
+        const { calcMA } = await import(cdn + 'indicators.js');
+        const [quote] = await sdk.quotes.cnSimple(['600519']);
+        const matches = await Promise.all(['600519', '600036'].map((q) => sdk.search(q)));
+        return {
+          loaded: sdk instanceof StockSDK,
+          quote: [quote.name, quote.price],
+          search: matches.map(([row]) => row.code),
+          cleaned: window.v_hint === undefined,
+          indicator: typeof calcMA,
+        };
+      }, cdn);
+      assert.deepEqual(result, {
+        loaded: true, quote: ['贵州茅台', 123.45], search: ['sh600519', 'sh600036'],
+        cleaned: true, indicator: 'function',
+      });
+    }
+    assert.deepEqual(errors, []);
+    console.log(name, 'passed both Playgrounds, ESM, GBK quotes and concurrent script searches');
+  } finally {
+    await browser.close();
+  }
+}

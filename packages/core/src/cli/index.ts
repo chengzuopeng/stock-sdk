@@ -22,34 +22,7 @@ import { formatOutput, isEmptyResult } from './format';
 import { renderCommandHelp, renderHelp, renderMcpHelp } from './help';
 import { collectBooleanFlags, findCommand, MCP_COMMAND_NAME } from './manifest';
 import { parseArgv } from './parser';
-import type { CommandSpec, GlobalOptions, InvokeContext, OutputFormat } from './types';
-
-/**
- * 传入自定义 SDK / MCP 工厂函数的上下文。
- */
-export interface CliSdkFactoryContext {
-  timeout?: number;
-  rawOptions: Record<string, unknown>;
-}
-
-/**
- * CLI 运行时自定义配置（允许 `stock-node-sdk` 复用同一套 CLI 解析/调度框架并扩展命令与 SDK）。
- */
-export interface CliRuntimeConfig {
-  binName?: string;
-  extraCommands?: readonly CommandSpec[];
-  /** 允许的额外全局参数名（不会放松默认 `stock-sdk` 的未知参数严格校验） */
-  extraGlobalFlags?: readonly string[];
-  /** 额外的全局布尔开关名（供 parseArgv 避免把下一个位置参数误吞为该 flag 的值） */
-  extraBooleanFlags?: readonly string[];
-  /** 追加在 `--help` 全局选项列表中的说明行 */
-  extraGlobalHelpLines?: readonly string[];
-  /** 追加在 `mcp --help` 用法行中的参数提示 */
-  extraMcpFlagsHint?: string;
-  createSdk?: (options: CliSdkFactoryContext) => StockSDK;
-  closeSdk?: (sdk: StockSDK) => Promise<void> | void;
-  startMcp?: (options: CliSdkFactoryContext) => Promise<number>;
-}
+import type { GlobalOptions, InvokeContext, OutputFormat } from './types';
 
 export { CliUsageError } from './errors';
 
@@ -97,10 +70,9 @@ function resolveGlobal(options: Record<string, unknown>): GlobalOptions {
 }
 
 function validateGlobalOnly(
-  options: Record<string, unknown>,
-  extraGlobalFlags?: ReadonlySet<string>
+  options: Record<string, unknown>
 ): void {
-  const unknownFlag = Object.keys(options).find((flag) => !isGlobalFlag(flag, extraGlobalFlags));
+  const unknownFlag = Object.keys(options).find((flag) => !isGlobalFlag(flag));
   if (unknownFlag !== undefined) throw new CliUsageError(`未知选项 --${unknownFlag}`);
 }
 
@@ -117,84 +89,38 @@ async function runMcp(timeout?: number): Promise<number> {
   }
 }
 
-function matchExtraCommand(
-  extraCommands: readonly CommandSpec[] | undefined,
-  positional: string[]
-): { spec: CommandSpec; rest: string[] } | undefined {
-  if (!extraCommands || extraCommands.length === 0) return undefined;
-  let best: { spec: CommandSpec; rest: string[] } | undefined;
-  for (const spec of extraCommands) {
-    if (positional.length < spec.path.length) continue;
-    const matched = spec.path.every((seg, i) => positional[i] === seg);
-    if (!matched) continue;
-    if (!best || spec.path.length > best.spec.path.length) {
-      best = { spec, rest: positional.slice(spec.path.length) };
-    }
-  }
-  return best;
-}
-
-/**
- * 以命令行参数数组执行 CLI，返回进程退出码。
- */
-export async function runCli(
-  argv: string[],
-  runtime: CliRuntimeConfig = {}
-): Promise<number> {
-  const binName = runtime.binName ?? 'stock-sdk';
-  const extraGlobalFlagSet = runtime.extraGlobalFlags?.length
-    ? new Set(runtime.extraGlobalFlags)
-    : undefined;
-  const boolFlags = new Set(BOOLEAN_FLAGS);
-  for (const flag of runtime.extraBooleanFlags ?? []) {
-    boolFlags.add(flag);
-  }
-  for (const cmd of runtime.extraCommands ?? []) {
-    for (const opt of cmd.options ?? []) {
-      if (opt.type === 'boolean') boolFlags.add(opt.flag);
-    }
-  }
-
+export async function runCli(argv: string[]): Promise<number> {
+  const binName = 'stock-sdk';
   let format: OutputFormat = 'json';
   try {
-    const parsed = parseArgv(argv, boolFlags);
+    const parsed = parseArgv(argv, BOOLEAN_FLAGS);
     format = resolveFormat(parsed.options.format ?? parsed.options.f);
     const global = resolveGlobal(parsed.options);
     const limit = parseOutputLimit(parsed.options.limit);
 
     if (global.version) {
-      if (parsed.positional.length === 0) validateGlobalOnly(parsed.options, extraGlobalFlagSet);
+      if (parsed.positional.length === 0) validateGlobalOnly(parsed.options);
       process.stdout.write(getVersion() + '\n');
       return 0;
     }
 
     if (parsed.positional.length === 0) {
-      validateGlobalOnly(parsed.options, extraGlobalFlagSet);
-      process.stdout.write(
-        renderHelp({
-          binName,
-          extraCommands: runtime.extraCommands,
-          extraGlobalHelpLines: runtime.extraGlobalHelpLines,
-        }) + '\n'
-      );
+      validateGlobalOnly(parsed.options);
+      process.stdout.write(renderHelp() + '\n');
       return 0;
     }
 
     if (parsed.positional[0] === MCP_COMMAND_NAME) {
-      validateGlobalOnly(parsed.options, extraGlobalFlagSet);
+      validateGlobalOnly(parsed.options);
       if (global.help) {
-        process.stdout.write(renderMcpHelp(binName, runtime.extraMcpFlagsHint) + '\n');
+        process.stdout.write(renderMcpHelp(binName) + '\n');
         return 0;
       }
       if (parsed.positional.length > 1) throw new CliUsageError(`${binName} mcp 无需位置参数`);
-      return runtime.startMcp
-        ? await runtime.startMcp({ timeout: global.timeout, rawOptions: parsed.options })
-        : await runMcp(global.timeout);
+      return runMcp(global.timeout);
     }
 
-    const match =
-      matchExtraCommand(runtime.extraCommands, parsed.positional) ??
-      findCommand(parsed.positional);
+    const match = findCommand(parsed.positional);
     if (!match) {
       throw new CliUsageError(
         `未知命令 "${parsed.positional.join(' ')}"`,
@@ -208,18 +134,9 @@ export async function runCli(
     }
 
     const sdkOpts = global.timeout !== undefined ? { timeout: global.timeout } : {};
-    const sdk = runtime.createSdk
-      ? runtime.createSdk({ timeout: global.timeout, rawOptions: parsed.options })
-      : new StockSDK(sdkOpts);
-    let result: unknown;
-    try {
-      const ctx: InvokeContext = { positional: match.rest, options: parsed.options };
-      result = await dispatch(sdk, match.spec, ctx, limit, extraGlobalFlagSet, binName);
-    } finally {
-      if (runtime.closeSdk) {
-        await runtime.closeSdk(sdk);
-      }
-    }
+    const sdk = new StockSDK(sdkOpts);
+    const ctx: InvokeContext = { positional: match.rest, options: parsed.options };
+    const result = await dispatch(sdk, match.spec, ctx, limit);
 
     if (isEmptyResult(result) && !global.quiet) {
       process.stderr.write(`${binName}: 无数据\n`);
@@ -237,12 +154,9 @@ export async function runCli(
 /**
  * 绑定当前 Node 进程 argv 与退出码并执行 CLI。
  */
-export function executeCliProcess(
-  argv: string[] = process.argv.slice(2),
-  runtime: CliRuntimeConfig = {}
-): void {
-  const binName = runtime.binName ?? 'stock-sdk';
-  void runCli(argv, runtime).then(
+export function executeCliProcess(argv: string[] = process.argv.slice(2)): void {
+  const binName = 'stock-sdk';
+  void runCli(argv).then(
     (code) => {
       process.exitCode = code;
     },

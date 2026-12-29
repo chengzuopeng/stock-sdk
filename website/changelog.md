@@ -6,9 +6,11 @@ pageClass: changelog-page
 
 本页记录 Stock SDK 的版本更新历史。v2.0.0 是一次**架构跃迁**——在不扩展数据源的前提下，重做了符号模型、数据契约、API 表面、请求层与错误体系，并新增 CLI / MCP 与 subpath 导出。
 
-## v2.6.0（含 `stock-node-sdk v0.1.0-beta.4`）
+## v2.6.0
 
 > 待发布。
+
+工程调整为仅维护 `stock-sdk`，保留 v2 公开接口、CLI 和 MCP。
 
 ### 新增
 

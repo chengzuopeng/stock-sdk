@@ -1,27 +1,24 @@
 # MCP 安装配置
 
-`stock-sdk`（100 工具，零依赖）与 `stock-node-sdk`（120 工具，多源容错 + 财报/快讯/公告）的 MCP server 均通过 **stdio** 与客户端通信，启动命令分别为 `stock-sdk mcp` 与 `stock-node-sdk mcp`。
-
-下面以 `npx` 启动为例（推荐 AI 客户端使用 `stock-node-sdk`，如需零依赖版将包名替换为 `stock-sdk` 即可；`-y` 跳过交互确认）：
+使用 Node.js 18+ 和 `npx` 启动 `stock-sdk` 的 MCP 服务。
 
 ```jsonc
 {
   "command": "npx",
-  "args": ["-y", "stock-node-sdk@beta", "mcp"]
+  "args": ["-y", "stock-sdk", "mcp"]
 }
 ```
 
-默认仅启用高频 `core` 工具集。若要暴露全部工具（`stock-sdk` 100 个 / `stock-node-sdk` 120 个），在客户端配置中加入环境变量；`stock-node-sdk mcp` 还支持追加 `--cache-dir` / `--proxy` / `--source` / `--overseas=false` 启动参数：
+默认启用 31 个常用工具。以下配置启用全部 100 个工具。
 
 ```jsonc
 {
   "command": "npx",
-  "args": ["-y", "stock-node-sdk@beta", "mcp", "--cache-dir", "./.stock-cache"],
+  "args": ["-y", "stock-sdk", "mcp"],
   "env": { "STOCK_SDK_MCP_TOOLS": "full" }
 }
 ```
 
-> 也可以先全局安装 `npm install -g stock-node-sdk@beta`（或 `stock-sdk`），再把 `command` 直接写成 `"stock-node-sdk"`、`args` 写成 `["mcp"]`，省去每次 `npx` 解析的开销。
 
 ## Cursor
 

@@ -69,9 +69,8 @@ const BASIC_KLINE_FIELDS: ReadonlySet<string> = new Set([
 
 /**
  * 创建 A 股历史 / 分钟 K 线的标准三源适配器（东财 / 腾讯 / 新浪）。
- * 可供 `StockSDK` 与 `StockNodeSDK` 共享注册到各自的 `SourceRouter`。
  */
-export function createUniversalCnKlineAdapters(
+function createUniversalCnKlineAdapters(
   client: RequestClient
 ): SourceAdapter<unknown, unknown>[] {
   const emHistory: SourceAdapter<HistoryKlineInput, HistoryKline[]> = {
@@ -110,7 +109,7 @@ export function createUniversalCnKlineAdapters(
     provider: 'sina',
     priority: 30,
     providedFields: BASIC_KLINE_FIELDS,
-    // 新浪日 K 仅支持不复权；在严格能力模式（stock-node-sdk 默认）下，
+    // 新浪日 K 仅支持不复权；在严格能力模式下，
     // 请求 qfq/hfq 时自动跳过新浪，防止静默拿不复权冒充复权数据。
     supports: (input) => (input.options.adjust ?? 'qfq') === '',
     fetch: (input, ctx) =>
@@ -178,9 +177,9 @@ export function createUniversalCnKlineAdapters(
 }
 
 /**
- * 创建港股 / 美股历史 K 线基础东方财富适配器（供双端 `StockSDK` 与 `StockNodeSDK` 共用底座）。
+ * 创建港股 / 美股历史 K 线基础东方财富适配器。
  */
-export function createUniversalForeignKlineAdapters(
+function createUniversalForeignKlineAdapters(
   client: RequestClient
 ): SourceAdapter<unknown, unknown>[] {
   const hkEastmoney: SourceAdapter<HKHistoryKlineInput, HKHistoryKline[]> = {
@@ -219,22 +218,16 @@ export class KlineService extends BaseService {
   /**
    * @param client - 请求客户端
    * @param source - A 股 K 线的数据源策略（由 SDK 构造参数 `klineFallback` 透传）
-   * @param router - 可选注入外部共享 `SourceRouter`（供 `StockNodeSDK` 扩展多源）
    */
   constructor(
     client: RequestClient,
-    private readonly source: eastmoney.KlineSourceOptions = {},
-    router?: SourceRouter
+    private readonly source: eastmoney.KlineSourceOptions = {}
   ) {
     super(client);
-    if (router) {
-      this.router = router;
-    } else {
-      // 双端默认场景（StockSDK）：不开启冷却沉底（cooldownMs: 0），保持东财为主源的既有语义
-      this.router = new SourceRouter({ cooldownMs: 0 });
-      this.router.registerAll(createUniversalCnKlineAdapters(client));
-      this.router.registerAll(createUniversalForeignKlineAdapters(client));
-    }
+    // 每次都先尝试主源，保持既有的降级顺序。
+    this.router = new SourceRouter({ cooldownMs: 0 });
+    this.router.registerAll(createUniversalCnKlineAdapters(client));
+    this.router.registerAll(createUniversalForeignKlineAdapters(client));
   }
 
   async getHistoryKline(

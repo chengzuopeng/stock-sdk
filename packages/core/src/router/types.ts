@@ -1,69 +1,14 @@
 import type { SdkErrorCode } from '../core/errors';
 import type { ProviderName } from '../core/providerPolicy';
 
-/**
- * 路由引擎支持的数据源标识（超集于双端 ProviderName，支持 Node 专属数据源与用户自定义源）。
- */
-export type ProviderId =
-  | ProviderName
-  | 'xueqiu'
-  | 'cninfo'
-  | 'hkexnews'
-  | 'cnbc'
-  | 'nasdaq'
-  | 'sec'
-  | 'cls'
-  | 'sse'
-  | 'szse'
-  | 'bse'
-  | 'csindex'
-  | 'jisilu'
-  | 'ths'
-  | (string & {});
+export type ProviderId = ProviderName | (string & {});
 
-/**
- * 标准化能力 ID。
- */
+/** 内置行情适配器注册的能力。 */
 export type CapabilityId =
-  | 'quotes.cn'
-  | 'quotes.cnSimple'
-  | 'quotes.hk'
-  | 'quotes.us'
-  | 'batch.cn'
-  | 'batch.hk'
-  | 'batch.us'
-  | 'batch.cnDaily'
-  | 'calendar.sessions'
-  | 'reference.dividendDetail'
-  | 'reference.securities'
-  | 'reference.indexWeights'
   | 'kline.cn.history'
   | 'kline.cn.minute'
   | 'kline.hk.history'
   | 'kline.us.history'
-  | 'kline.usBars'
-  | 'financial.income'
-  | 'financial.balance'
-  | 'financial.cashflow'
-  | 'financial.indicators'
-  | 'financial.forecast'
-  | 'financial.express'
-  | 'news.flash'
-  | 'news.stock'
-  | 'news.announcements'
-  | 'corporate.topHolders'
-  | 'corporate.holderCount'
-  | 'corporate.adjustmentFactors'
-  | 'corporate.actions.dividend'
-  | 'corporate.actions.repurchase'
-  | 'corporate.actions.rights'
-  | 'corporate.actions.shareChange'
-  | 'corporate.actions.split'
-  | 'corporate.insiderTrading'
-  | 'bond.convertibleSpot'
-  | 'macro.cnIndicator'
-  | 'macro.fx'
-  | 'macro.series'
   | (string & {});
 
 /**
@@ -190,7 +135,7 @@ export interface SourceHealthStats {
  * 全局路由策略配置。
  */
 export interface SourceRouterOptions {
-  /** 全局强制数据源或白名单优先级（当单次调用未传 RouteOptions.source 时生效，便于 CLI `--source` 全局控制） */
+  /** 全局强制数据源或白名单优先级（当单次调用未传 RouteOptions.source 时生效） */
   forcedSource?: ProviderId | readonly ProviderId[];
   /** 按能力覆盖默认数据源优先级 */
   preferredSources?: Partial<Record<CapabilityId, readonly ProviderId[]>>;

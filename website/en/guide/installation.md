@@ -1,29 +1,15 @@
 # Installation
 
-This monorepo publishes two API-aligned packages — choose the one that fits your runtime:
-
-| Package | Runtime | Dependencies | Best For |
-|---|---|---|---|
-| `stock-sdk` | Browser + Node.js 18+ | **Zero** | Browser apps, dashboards, lightweight dual-runtime or pure compute |
-| `stock-node-sdk` | Node.js 18.17+ Server | `undici` only | Backend ingestion, quant pipelines, AI Agents — multi-source automatic failover, proxy pool, disk cache, financials & news ([guide](/en/guide/node-sdk)) |
+Fetch quotes and historical prices directly in the browser. Analyze mainland Chinese, Hong Kong and US stocks, funds, futures and options in TypeScript without a backend, Python or runtime dependencies.
 
 ## Install the package
 
-::: code-group
-
-```bash [stock-sdk (Browser + Node)]
+```bash
 npm install stock-sdk
 # or pnpm add stock-sdk / yarn add stock-sdk
 ```
 
-```bash [stock-node-sdk (Node Multi-Source · Beta)]
-npm install stock-node-sdk@beta
-# or pnpm add stock-node-sdk@beta / yarn add stock-node-sdk@beta
-```
-
-:::
-
-> On Node.js, `stock-sdk` requires 18.0+ and `stock-node-sdk` requires 18.17+. `stock-sdk` has zero runtime dependencies; `stock-node-sdk` only depends on `undici` for proxy pooling. Both ship ESM and CJS builds.
+Use ESM in the browser. The CLI and MCP server require Node.js 18 or later.
 
 ## Main entry import
 
@@ -69,33 +55,27 @@ Available subpath entries:
 | `stock-sdk/screener` | Screener and backtest engine |
 | `stock-sdk/cache` | Low-level API of the injectable cache layer |
 | `stock-sdk/errors` | Unified error type `SdkError` and error codes |
-| `stock-node-sdk/router` | *(Node edition only)* `SourceRouter` / `SourceHealthTracker` multi-source router |
 
-> Each subpath is declared in `package.json` `exports` with the full import / require / types triple. `stock-node-sdk` exports every subpath above under the `stock-node-sdk/...` prefix as well.
+The subpaths include ESM, CommonJS and TypeScript declarations.
 
 ## CLI
 
-Both packages ship a built-in CLI — no extra install needed to fetch data from the terminal:
+The CLI is included in `stock-sdk`.
 
 ```bash
-# Run once (zero-dependency base)
+# Run once
 npx stock-sdk quote sh600519
 npx stock-sdk kline 600519 --period daily
-
-# Or use the Node enhanced CLI (Beta, --source / --proxy / --cache-dir + financials & news)
-npx stock-node-sdk@beta quotes cn 600519 --source sina --pretty
-npx stock-node-sdk@beta financial indicators 600519 --pageSize 4
 ```
 
 The CLI outputs JSON by default (pipe-friendly). See the [CLI overview](/en/cli/).
 
 ## MCP
 
-Start the built-in MCP server for AI tools like Cursor / Claude / Codex (`stock-node-sdk@beta mcp` is recommended on Node.js for all 120 tools and multi-source failover):
+Start the MCP server from a terminal.
 
 ```bash
-npx stock-node-sdk@beta mcp   # Node Enhanced (Beta, 120 tools + automatic failover)
-npx stock-sdk mcp             # Zero-dep Base (100 tools)
+npx stock-sdk mcp
 ```
 
 The MCP protocol is a hand-written minimal implementation (`stdio + tools`) that works out of the box. See [MCP installation](/en/mcp/installation) for per-client configuration.
@@ -105,5 +85,4 @@ The MCP protocol is a hand-written minimal implementation (`stdio + tools`) that
 ## Next steps
 
 - [Quick Start](/en/guide/getting-started): a 10-line namespaced demo.
-- [Node Enhanced Guide](/en/guide/node-sdk): multi-source failover, proxy pool, disk cache, financials & news.
 - [Symbols & Codes](/en/guide/symbols): how to write `string` and `SymbolRef`.

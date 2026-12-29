@@ -21,7 +21,7 @@ if [ "$STOCK_SDK_SKIP_DOCS_HOOK" = "1" ]; then
 fi
 
 # 只在相关文件变更时触发
-STAGED=$(git diff --cached --name-only --diff-filter=ACMR)
+STAGED=$(git diff --cached --name-only --diff-filter=ACMRD)
 if ! echo "$STAGED" | grep -qE '^(packages/|docs-meta/)'; then
   exit 0
 fi
@@ -45,7 +45,7 @@ fi
 # 注：sdk-meta.json 在 .gitignore（**/.generated/）内、不被跟踪，无需也无法 git add；
 # summary.md 与 llms.txt / llms-full.txt 是受跟踪、需随 src/spec 与 types 保持同步的产物。
 CHANGED_DOCS=""
-for f in website/summary.md website/public/llms.txt website/public/llms-full.txt website/public/llms-node.txt; do
+for f in website/summary.md website/public/llms.txt website/public/llms-full.txt; do
   if [ -f "$f" ] && ! git diff --quiet -- "$f"; then
     git add "$f"
     CHANGED_DOCS="$CHANGED_DOCS $f"

@@ -4,7 +4,6 @@ on:
   push:
     branches: [main, master]
   pull_request:
-    branches: [main, master]
   workflow_dispatch:
 
 permissions:
@@ -38,6 +37,9 @@ jobs:
       - name: Unit tests
         run: pnpm test
 
+      - name: Test packed SDK
+        run: pnpm test:pack
+
       - name: Documentation consistency
         run: pnpm docs:check
 
@@ -46,3 +48,8 @@ jobs:
       # 的 docs.yml 部署才会暴露，PR 阶段拦不住。
       - name: Build docs site
         run: pnpm build:pages
+
+      - name: Check browsers and production Playground
+        run: |
+          pnpm exec playwright install --with-deps chromium firefox webkit
+          pnpm test:browser

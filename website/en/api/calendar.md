@@ -2,7 +2,7 @@
 
 The `sdk.calendar` namespace provides high-level conveniences on top of the underlying trading calendar: check whether a date is a trading day, jump to the nearest trading day, and query the live market status.
 
-The synchronous `stock-sdk` `marketStatus` estimates local weekdays and regular hours. `stock-node-sdk` also uses bundled exchange closures and early closes for the published years. Use [`calendar.sessions`](/en/api/node-extensions#trading-sessions-and-quote-coverage) for specific dates.
+`marketStatus` uses local weekdays and regular trading hours. It does not account for holidays, half days or unscheduled closures.
 
 ## Methods at a Glance
 

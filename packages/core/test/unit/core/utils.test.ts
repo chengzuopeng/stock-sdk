@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { chunkArray, asyncPool } from '../../../src/core';
 import { getPeriodCode, getAdjustCode } from '../../../src/core';
 
@@ -66,44 +66,28 @@ describe('core utils', () => {
       expect(output).toEqual([2, 4, 6]);
     });
 
-    it('should keep completion order by default when tasks finish out of order', async () => {
-      const tasks = [
-        async () => {
-          await new Promise((resolve) => setTimeout(resolve, 30));
-          return 'first';
-        },
-        async () => {
-          await new Promise((resolve) => setTimeout(resolve, 5));
-          return 'second';
-        },
-        async () => {
-          await new Promise((resolve) => setTimeout(resolve, 15));
-          return 'third';
-        },
-      ];
+    // Simulate time so a busy CI host cannot fire multiple overdue timers together.
+    async function outOfOrder(preserveOrder?: boolean) {
+      vi.useFakeTimers();
+      try {
+        const tasks = [30, 5, 15].map((ms, i) => async () => {
+          await new Promise((resolve) => setTimeout(resolve, ms));
+          return ['first', 'second', 'third'][i];
+        });
+        const output = asyncPool(tasks, 2, preserveOrder);
+        await vi.runAllTimersAsync();
+        return await output;
+      } finally {
+        vi.useRealTimers();
+      }
+    }
 
-      const output = await asyncPool(tasks, 2);
-      expect(output).toEqual(['second', 'third', 'first']);
+    it('should keep completion order by default when tasks finish out of order', async () => {
+      expect(await outOfOrder()).toEqual(['second', 'third', 'first']);
     });
 
     it('should preserve input order when preserveOrder is enabled', async () => {
-      const tasks = [
-        async () => {
-          await new Promise((resolve) => setTimeout(resolve, 30));
-          return 'first';
-        },
-        async () => {
-          await new Promise((resolve) => setTimeout(resolve, 5));
-          return 'second';
-        },
-        async () => {
-          await new Promise((resolve) => setTimeout(resolve, 15));
-          return 'third';
-        },
-      ];
-
-      const output = await asyncPool(tasks, 2, true);
-      expect(output).toEqual(['first', 'second', 'third']);
+      expect(await outOfOrder(true)).toEqual(['first', 'second', 'third']);
     });
 
     it('should throw for invalid concurrency', async () => {

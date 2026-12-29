@@ -1,15 +1,6 @@
 # MCP Overview
 
-Both `stock-sdk` and `stock-node-sdk` ship a built-in MCP (Model Context Protocol) server that starts with a single command, exposing read-only financial market data to AI tools like Cursor / Claude Desktop / Codex / Gemini.
-
-::: tip Recommended for AI clients: `stock-node-sdk mcp`
-On Node.js 18.17+, **`npx -y stock-node-sdk@beta mcp`** (120 tools) is recommended — giving your AI agent automatic multi-source failover, CN/HK/US financial statements, 24/7 news flashes, official disclosures (Eastmoney/CNINFO, HKEXnews, SEC EDGAR), plus `--cache-dir` / `--proxy` / `--source` / `--overseas=false` flags. Use `npx -y stock-sdk mcp` (100 tools) if you prefer the zero-dependency edition.
-:::
-
-```bash
-npx -y stock-node-sdk@beta mcp   # Node Enhanced (120 tools + automatic failover)
-npx -y stock-sdk mcp        # Zero-dep Base (100 tools)
-```
+The built-in MCP server communicates over stdio. It exposes 31 frequently used tools by default and 100 in the full set.
 
 ## One-command start
 

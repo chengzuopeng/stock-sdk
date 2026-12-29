@@ -20,24 +20,22 @@ const GLOBAL_FLAGS = new Set([
 
 /** 判断参数是否由 CLI 入口或输出处理。 */
 export function isGlobalFlag(
-  key: string,
-  extraGlobalFlags?: ReadonlySet<string>
+  key: string
 ): boolean {
-  return GLOBAL_FLAGS.has(key) || (extraGlobalFlags?.has(key) ?? false);
+  return GLOBAL_FLAGS.has(key);
 }
 
 /** 把原始 flags 按 OptionSpec 转换类型 + 归一，组成 options 对象；未声明的透传。 */
 export function buildOptions(
   spec: CommandSpec,
-  rawOptions: Record<string, unknown>,
-  extraGlobalFlags?: ReadonlySet<string>
+  rawOptions: Record<string, unknown>
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   const declared = new Map<string, OptionSpec>();
   for (const opt of spec.options ?? []) declared.set(opt.flag, opt);
 
   for (const [key, raw] of Object.entries(rawOptions)) {
-    if (isGlobalFlag(key, extraGlobalFlags)) continue;
+    if (isGlobalFlag(key)) continue;
     const opt = declared.get(key);
     if (!opt) {
       if (raw === true) continue; // 未声明且无值的 flag：丢弃，避免脏 true 进 options
@@ -175,7 +173,6 @@ export function invokeMethod(sdk: StockSDK, path: string[], args: unknown[]): Pr
 function validateOptions(
   spec: CommandSpec,
   rawOptions: Record<string, unknown>,
-  extraGlobalFlags?: ReadonlySet<string>,
   binName = 'stock-sdk'
 ): void {
   const declared = new Map<string, OptionSpec>();
@@ -184,7 +181,7 @@ function validateOptions(
     ['options', 'symbol+options', 'codes+options'].includes(spec.argShape);
 
   for (const [key, raw] of Object.entries(rawOptions)) {
-    if (isGlobalFlag(key, extraGlobalFlags)) continue;
+    if (isGlobalFlag(key)) continue;
     const opt = declared.get(key);
     if (!opt) {
       if (!acceptsUndeclared) {
@@ -253,25 +250,23 @@ export function dispatch(
   spec: CommandSpec,
   ctx: InvokeContext,
   limit = parseOutputLimit(ctx.options.limit),
-  extraGlobalFlags?: ReadonlySet<string>,
   binName = 'stock-sdk'
 ): Promise<unknown> {
   // 同步校验:缺值/enum/类型/未知/必填即时抛 CliUsageError(调用方与测试可同步捕获)。
-  validateOptions(spec, ctx.options, extraGlobalFlags, binName);
+  validateOptions(spec, ctx.options, binName);
   validatePositional(spec, ctx.positional);
   const result = spec.invoke
     ? spec.invoke(sdk, ctx)
-    : runDefault(sdk, spec, ctx, extraGlobalFlags);
+    : runDefault(sdk, spec, ctx);
   return Promise.resolve(result).then((r) => limit > 0 && Array.isArray(r) ? r.slice(0, limit) : r);
 }
 
 function runDefault(
   sdk: StockSDK,
   spec: CommandSpec,
-  ctx: InvokeContext,
-  extraGlobalFlags?: ReadonlySet<string>
+  ctx: InvokeContext
 ): Promise<unknown> {
-  const options = buildOptions(spec, ctx.options, extraGlobalFlags);
+  const options = buildOptions(spec, ctx.options);
   switch (spec.argShape) {
     case 'none':
       return invokeMethod(sdk, spec.path, []);

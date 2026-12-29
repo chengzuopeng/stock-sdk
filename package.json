@@ -1,8 +1,8 @@
 {
-  "name": "stock-sdk-monorepo",
+  "name": "stock-sdk-workspace",
   "private": true,
   "type": "module",
-  "description": "Stock SDK Monorepo: stock-sdk (zero-dependency browser + Node.js) & stock-node-sdk (Node.js multi-source high-availability edition with financials, news & announcements).",
+  "description": "Browser-first stock market data SDK and documentation",
   "homepage": "https://stock-sdk.linkdiary.cn",
   "repository": {
     "type": "git",
@@ -15,9 +15,8 @@
     "test": "vitest run",
     "test:unit": "vitest run",
     "test:integration": "RUN_INTEGRATION=1 vitest run",
-    "test:integration:smoke": "RUN_INTEGRATION=1 vitest run packages/core/test/integration/providers/tencent/quote.int.test.ts packages/core/test/integration/providers/tencent/batch.int.test.ts packages/core/test/integration/providers/tencent/tradeCalendar.int.test.ts packages/core/test/integration/sdk/timeout.int.test.ts",
-    "test:integration:node": "RUN_INTEGRATION=1 vitest run packages/stock-node-sdk/test/integration",
-    "test:integration:full": "RUN_INTEGRATION=1 vitest run packages/core/test/integration packages/stock-node-sdk/test/integration",
+    "test:integration:smoke": "RUN_INTEGRATION=1 vitest run packages/core/test/integration/providers/tencent/quote.int.test.ts packages/core/test/integration/providers/tencent/batch.int.test.ts packages/core/test/integration/providers/tencent/tradeCalendar.int.test.ts packages/core/test/integration/sdk/timeout.int.test.ts packages/core/test/integration/providers/tencent/kline.int.test.ts",
+    "test:integration:full": "pnpm test:integration",
     "docs:meta": "pnpm build && node ./scripts/generate-doc-meta.js && pnpm gen:llms",
     "docs:check": "pnpm docs:meta && node ./scripts/check-doc-consistency.js",
     "dev": "vitepress dev website",
@@ -26,7 +25,9 @@
     "build:pages": "pnpm docs:meta && DOCS_BASE=/stock-sdk/ vitepress build website",
     "gen:llms": "tsx ./scripts/generate-llms.ts",
     "gen:indicator-baseline": "tsx ./scripts/gen-indicator-baseline.ts",
-    "prepare": "node ./scripts/install-git-hooks.js"
+    "prepare": "node ./scripts/install-git-hooks.js",
+    "test:pack": "node scripts/check-pack.mjs",
+    "test:browser": "node scripts/check-browser.mjs"
   },
   "engines": {
     "node": ">=18.0.0"

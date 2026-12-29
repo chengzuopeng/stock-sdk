@@ -1,13 +1,13 @@
 # Introduction
 
-`stock-sdk` is a **zero-runtime-dependency** stock market SDK that runs in **both the browser and Node.js 18+**. On top of a unified data contract, it provides quotes, K-lines, capital-flow data, dragon-tiger lists and more for A-shares, Hong Kong stocks, US stocks, funds, futures and options — plus built-in technical indicators and signals, a screener and backtester, a command-line interface (CLI), and an MCP server.
+Build stock charts and watchlists in the browser with `stock-sdk`. Read A-share, Hong Kong and US quotes, plus fund, futures and options data, without running a backend or installing Python.
 
-v2 is an **architectural upgrade**: on top of the same three data sources v1 already supported, it reworks the API surface, symbol model, data contract, and request layer, and adds higher-level capabilities. It deliberately **does not add new data sources and does not introduce real-time subscriptions**. The goal is a unified, clean, tree-shakable, program-friendly SDK.
+Try the [Playground](/en/playground/) to see which providers your network and browser can reach. You can calculate indicators, screen stocks and backtest on your own data offline.
 
 ## What v2 is
 
 - **Zero dependencies**: `package.json` has no runtime dependencies. Symbol parsing, indicators, signals, screener/backtest, caching, even the MCP protocol — all hand-written, pure logic.
-- **Dual-runtime**: the same codebase runs in the browser and Node.js 18+, shipping both ESM and CJS.
+- **Browser support**. Import ESM directly or use a bundler. CommonJS, the CLI and MCP are available on Node.js 18+.
 - **Import on demand**: beyond the main entry, subpath exports (`stock-sdk/indicators`, `/signals`, `/symbols`, etc.) let pure-computation users avoid pulling in the request layer and all providers.
 - **Fully typed**: every public API ships with TypeScript types and JSDoc.
 

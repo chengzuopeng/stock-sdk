@@ -205,7 +205,7 @@ Commands validate their declared options. Commands that declare options reject u
 
 ### A-share research and market sentiment
 
-Use `--conceptSource ths` to select Tonghuashun concepts. The Node CLI global `--source` flag only affects routed methods. Specify boolean values with `=`.
+Use `--conceptSource ths` to select Tonghuashun concepts. Specify boolean values with `=`.
 
 ```sh
 stock-sdk board byStock 600519 000001 --type industry
@@ -219,9 +219,9 @@ stock-sdk sentiment hotBoards --type industry
 
 ### Namespace method quick-reference
 
-The table below covers all **101** dual-runtime methods in `stock-sdk` plus **20** Node-exclusive methods in `stock-node-sdk` (121 total). See the [API docs](/en/api/) and [Node Extensions](/en/api/node-extensions) for full semantics.
+The CLI covers all 101 methods. See the [API reference](/en/api/) for inputs and results.
 
-| Namespace | Methods (`stock-sdk` / `stock-node-sdk <ns> <method>`) |
+| Namespace | Methods (`stock-sdk <ns> <method>`) |
 |---|---|
 | `quotes` (8) | `cn` · `cnSimple` · `hk` · `us` · `fund` · `fundFlow` · `largeOrder` · `timeline` |
 | `codes` (4) | `cn` · `us` · `hk` · `fund` |
@@ -242,11 +242,5 @@ The table below covers all **101** dual-runtime methods in `stock-sdk` plus **20
 | `reference` (4) | `shareCapital` / `listingDates` / `dividendDetail` / `tradingCalendar` |
 | `sentiment` (3) | `popularity` / `hotStocks` / `hotBoards` |
 | top-level | `search <keyword>` |
-| `financial` (6, *Node only*) | `indicators` · `income` · `balance` · `cashflow` · `forecast` · `express` |
-| `news` (2, *Node only*) | `flash` · `announcements` |
-| `corporate` (4, *Node only*) | `topHolders` · `holderCount` · `actions` · `adjustmentFactors` |
-| `bond` (1, *Node only*) | `convertibleList` |
-| `calendar`, `batch`, `reference`, `kline` (*Node additions*) | `sessions` · `cnDaily` · `securities` · `indexWeights` · `usBars` |
-| `macro` (2, *Node only*) | `fx` · `series` |
 
 > Not sure about a method's arguments? Run `stock-sdk <ns> <method> --help` to see its positionals and available options (the help text is derived from the manifest, always in sync with the implementation).

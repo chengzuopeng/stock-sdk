@@ -4,17 +4,8 @@
 import { ALIAS_COMMANDS, NAMESPACE_COMMANDS } from './manifest';
 import type { CommandSpec } from './types';
 
-/**
- * `renderHelp` 的可选扩展参数（供 `stock-node-sdk` 展示自有命令与全局选项）。
- */
-export interface RenderHelpOptions {
-  binName?: string;
-  extraCommands?: readonly CommandSpec[];
-  extraGlobalHelpLines?: readonly string[];
-}
-
-export function renderHelp(options: RenderHelpOptions = {}): string {
-  const binName = options.binName ?? 'stock-sdk';
+export function renderHelp(): string {
+  const binName = 'stock-sdk';
   const lines: string[] = [
     `${binName} —— 股票行情命令行（基于 stock-sdk v2 命名空间 API）`,
     '',
@@ -31,11 +22,7 @@ export function renderHelp(options: RenderHelpOptions = {}): string {
   lines.push('  mcp          启动 MCP server (stdio)');
   lines.push('');
   lines.push(`命名空间（${binName} <ns> <method> ...）:`);
-  const allNamespaceCommands = [
-    ...NAMESPACE_COMMANDS,
-    ...(options.extraCommands ?? []),
-  ];
-  const groups = [...new Set(allNamespaceCommands.map((c) => c.path[0]))];
+  const groups = [...new Set(NAMESPACE_COMMANDS.map((c) => c.path[0]))];
   lines.push('  ' + groups.join(' / '));
   lines.push('');
   lines.push('全局选项:');
@@ -43,9 +30,6 @@ export function renderHelp(options: RenderHelpOptions = {}): string {
   lines.push('      --pretty                  JSON 缩进美化');
   lines.push('      --timeout <ms>            请求超时');
   lines.push('      --limit <N>               数组只输出前 N 条，0 表示全量');
-  for (const extraLine of options.extraGlobalHelpLines ?? []) {
-    lines.push(extraLine);
-  }
   lines.push('  -q, --quiet                   静默(只输出数据)');
   lines.push('  -h, --help                    显示帮助');
   lines.push('  -V, --version                 显示版本');
@@ -62,10 +46,8 @@ export function renderHelp(options: RenderHelpOptions = {}): string {
 }
 
 /** 展示 stdio 服务的启动参数和环境变量。 */
-export function renderMcpHelp(binName = 'stock-sdk', extraFlagsHint?: string): string {
-  const usageFlags = extraFlagsHint
-    ? `[--timeout <ms>] ${extraFlagsHint}`
-    : '[--timeout <ms>]';
+export function renderMcpHelp(binName = 'stock-sdk'): string {
+  const usageFlags = '[--timeout <ms>]';
   return [
     `${binName} mcp —— 启动 MCP server (stdio)`,
     '',
