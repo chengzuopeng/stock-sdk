@@ -2,6 +2,9 @@
  * 东方财富数据源
  */
 
+// 证券资料
+export { fetchEastmoneyF10, fetchEastmoneyReport } from './f10';
+
 // A 股 K 线
 export {
   getHistoryKline,

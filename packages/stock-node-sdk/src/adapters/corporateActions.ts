@@ -6,7 +6,6 @@ import type { DividendDetail } from '@stock-sdk/core/types';
 import type { CorporateActionsOptions, DividendAction, RepurchaseAction, ShareChangeAction } from '../dataTypes';
 import { isoDate } from '../dateRange';
 import type { NodeHttpClient } from '../transport/nodeHttpClient';
-import { fetchEastmoneyF10 } from './eastmoneyF10';
 
 export interface ActionInput {
   symbol: string;
@@ -70,7 +69,7 @@ async function fetchBuybacks(client: NodeHttpClient, symbol: string): Promise<Re
 
 async function fetchShareChanges(client: NodeHttpClient, symbol: string): Promise<ShareChangeAction[]> {
   const { code } = normalizeSymbol(symbol, { market: 'CN' });
-  const rows = await fetchEastmoneyF10(client, {
+  const rows = await eastmoney.fetchEastmoneyF10(client, {
     reportName: 'RPT_F10_EH_EQUITY', columns: 'SECUCODE,SECURITY_CODE,END_DATE,TOTAL_SHARES,CHANGE_REASON',
     filter: `(SECUCODE="${symbol}")`, sortTypes: '-1', sortColumns: 'END_DATE', source: 'HSF10',
   });
