@@ -150,8 +150,18 @@ describe('round-trip 稳定性', () => {
   });
 
   it('特殊指数 secid:产出必可回读(emit → normalize → emit 不动点)', () => {
-    for (const bare of ['930955', '932000', '931071', 'H30533', 'HSHCI', 'GDAXI']) {
-      const secid = toEastmoneySecid(normalizeSymbol(bare));
+    for (const input of [
+      '930955',
+      '932000',
+      '931071',
+      'H30533',
+      'HSHCI',
+      'GDAXI',
+      'usDJI',
+      'usINX',
+      'usIXIC',
+    ]) {
+      const secid = toEastmoneySecid(normalizeSymbol(input));
       expect(toEastmoneySecid(normalizeSymbol(secid))).toBe(secid);
     }
   });

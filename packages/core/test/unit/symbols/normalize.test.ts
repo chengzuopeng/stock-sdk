@@ -238,6 +238,27 @@ describe('normalizeSymbol — 特殊指数(specialIndex 注册表)', () => {
       assetType: 'stock',
       code: 'DJI',
     });
+    // 东财 secid 回读:100.DJIA / 100.SPX / 100.NDX 必须还原为美股指数,
+    // 同时不影响真实 ETF secid(105.DJIA)
+    for (const [secid, code] of [
+      ['100.DJIA', 'DJI'],
+      ['100.djia', 'DJI'],
+      ['100.SPX', 'INX'],
+      ['100.NDX', 'IXIC'],
+    ] as const) {
+      expect(normalizeSymbol(secid)).toMatchObject({
+        market: 'US',
+        exchange: 'US',
+        assetType: 'index',
+        code,
+      });
+    }
+    expect(normalizeSymbol('105.DJIA')).toMatchObject({
+      market: 'US',
+      exchange: 'NASDAQ',
+      assetType: 'stock',
+      code: 'DJIA',
+    });
   });
 
   it('交易所前缀/后缀断言与特殊指数码形矛盾:与 hint 轴同口径抛错,不拼死 secid', () => {
