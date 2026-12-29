@@ -118,3 +118,46 @@ describe('sentiment.hotStocks', () => {
     await expect(sdk.sentiment.hotStocks()).resolves.toHaveLength(2);
   });
 });
+
+describe('sentiment.hotBoards', () => {
+  it('默认概念，按上游名次排列，缺 ETF 或热度标签不影响记录', async () => {
+    const { sdk, requests } = install();
+    const rows = await sdk.sentiment.hotBoards();
+    expect(requests).toHaveBeenCalledExactlyOnceWith('?type=concept');
+    expect(rows[0]).toEqual({
+      rank: 1, type: 'concept', boardCode: '885459', boardName: '网络安全',
+      changePercent: 4.8595, hotValue: 959002, hotTag: '连续22天上榜', source: 'ths',
+      relatedEtfCode: '516510', relatedEtfName: '云计算ETF', relatedEtfChangePercent: 3.1019,
+    });
+    expect(rows[1]).toMatchObject({ rank: 16, hotTag: null });
+    expect(rows[2]).toMatchObject({
+      rank: 18, relatedEtfCode: null, relatedEtfName: null, relatedEtfChangePercent: null,
+    });
+  });
+
+  it('概念、行业榜分开缓存，分页不重新编号，实例互不影响', async () => {
+    const { sdk, requests } = install();
+    const [plate] = await sdk.sentiment.hotBoards({ page: 2, pageSize: 1 });
+    expect(plate.rank).toBe(16);
+    plate.rank = 0;
+    const [bank] = await sdk.sentiment.hotBoards({ type: 'industry' });
+    expect(bank).toMatchObject({ type: 'industry', boardCode: '881155', boardName: '银行', hotValue: 2090197 });
+    expect((await sdk.sentiment.hotBoards({ type: 'concept' }))[1].rank).toBe(16);
+    expect(await sdk.sentiment.hotBoards({ page: 2 })).toEqual([]);
+    expect(requests.mock.calls).toEqual([['?type=concept'], ['?type=industry']]);
+    await new StockSDK().sentiment.hotBoards();
+    expect(requests).toHaveBeenCalledTimes(3);
+  });
+
+  it('非法类型、分页和分析开关均不发请求', async () => {
+    const { sdk, requests } = install();
+    const results = [
+      sdk.sentiment.hotBoards({ type: 'stock' as never }),
+      sdk.sentiment.hotBoards({ page: Number.NaN }),
+      sdk.sentiment.hotStocks({ pageSize: 0 }),
+      sdk.sentiment.hotStocks({ includeAnalysis: 1 as never }),
+    ];
+    await Promise.all(results.map((result) => expect(result).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' })));
+    expect(requests).not.toHaveBeenCalled();
+  });
+});

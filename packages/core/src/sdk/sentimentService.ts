@@ -1,6 +1,7 @@
 import { getClientScopedCache, getSdkErrorCode, InvalidArgumentError } from '../core';
 import { fetchPopularity, type PopularityRank } from '../providers/eastmoney/popularity';
 import { getFullQuotes } from '../providers/tencent/quote';
+import { fetchHotBoards } from '../providers/ths/hotBoards';
 import { fetchHotStocks } from '../providers/ths/hotStocks';
 import type { FullQuote } from '../types/quotes';
 import type {
@@ -77,5 +78,17 @@ export class SentimentService extends BaseService {
       conceptTags: [...item.conceptTags],
       analysis: includeAnalysis ? item.analysis : null,
     }));
+  }
+
+  /** 同花顺热门板块前 20 名，可选概念或行业。 */
+  async getHotBoards(options: HotBoardOptions = {}): Promise<HotBoardItem[]> {
+    assertPagination(options);
+    const { type = 'concept' } = options;
+    if (type !== 'concept' && type !== 'industry') {
+      throw new InvalidArgumentError('type 仅支持 concept 或 industry');
+    }
+    const cache = getClientScopedCache<HotBoardItem[]>(this.client, 'ths:hot-boards', RANKING_CACHE);
+    const rows = await cache.getOrFetch(type, () => fetchHotBoards(this.client, type));
+    return pageItems(rows, options, 20).map((item) => ({ ...item }));
   }
 }

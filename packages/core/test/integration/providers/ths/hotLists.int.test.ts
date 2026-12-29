@@ -14,4 +14,14 @@ describe('同花顺热榜真实接口', () => {
     const brief = await sdk.sentiment.hotStocks({ pageSize: 1 });
     expect(brief[0]).toEqual({ ...rows[0], analysis: null });
   });
+
+  it.each(['concept', 'industry'] as const)('%s 榜提供独立的排名和板块标识', async (type) => {
+    const rows = await sdk.sentiment.hotBoards({ type });
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.length).toBeLessThanOrEqual(20);
+    expect(rows.every((row) => row.source === 'ths' && row.type === type)).toBe(true);
+    expect(new Set(rows.map((row) => row.boardCode)).size).toBe(rows.length);
+    expect(rows.every((row, i) => i === 0 || rows[i - 1].rank < row.rank)).toBe(true);
+    expect(rows.some((row) => Number.isFinite(row.hotValue))).toBe(true);
+  });
 });

@@ -218,6 +218,7 @@ export class StockSDK {
       return {
         popularity: s.getPopularity.bind(s),
         hotStocks: s.getHotStocks.bind(s),
+        hotBoards: s.getHotBoards.bind(s),
       };
     });
   }
