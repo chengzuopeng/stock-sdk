@@ -11,6 +11,7 @@ import {
 } from '@stock-sdk/core/router';
 import {
   BoardService,
+  ReferenceService,
   ChipService,
   DataService,
   DragonTigerService,
@@ -119,6 +120,7 @@ export class StockNodeSDK {
   private readonly nodeCalendarService: NodeCalendarService;
   private readonly nodeDataService: NodeDataService;
   private readonly boardService: BoardService;
+  private readonly referenceService: ReferenceService;
   private readonly klineService: KlineService;
   private readonly futuresService: FuturesService;
   private readonly optionsService: OptionsService;
@@ -175,6 +177,7 @@ export class StockNodeSDK {
     this.nodeQuoteService = new NodeQuoteService(this.router);
     this.nodeDataService = new NodeDataService(this.router);
     this.boardService = new BoardService(this.client);
+    this.referenceService = new ReferenceService(this.client);
     // Node 版默认开启 strictCapabilities: true（杜绝新浪不复权冒充 qfq/hfq）并共享统一多源 router
     this.klineService = new KlineService(
       this.client,
@@ -531,7 +534,9 @@ export class StockNodeSDK {
   get reference() {
     return this.memoNs('reference', () => {
       const s = this.quoteService;
+      const r = this.referenceService;
       return {
+        shareCapital: r.getShareCapital.bind(r),
         dividendDetail: (
           symbol: string,
           route?: RouteOptions

@@ -9,6 +9,7 @@ import type {
 
 import {
   BoardService,
+  ReferenceService,
   ChipService,
   FuturesService,
   IndicatorService,
@@ -60,6 +61,7 @@ export class StockSDK {
   private readonly client: RequestClient;
   private readonly quoteService: QuoteService;
   private readonly boardService: BoardService;
+  private readonly referenceService: ReferenceService;
   private readonly klineService: KlineService;
   private readonly futuresService: FuturesService;
   private readonly optionsService: OptionsService;
@@ -85,6 +87,7 @@ export class StockSDK {
     this.client = new RequestClient(options);
     this.quoteService = new QuoteService(this.client);
     this.boardService = new BoardService(this.client);
+    this.referenceService = new ReferenceService(this.client);
     this.klineService = new KlineService(this.client, {
       fallback: options.klineFallback,
     });
@@ -384,7 +387,9 @@ export class StockSDK {
   get reference() {
     return this.memoNs('reference', () => {
       const s = this.quoteService;
+      const r = this.referenceService;
       return {
+        shareCapital: r.getShareCapital.bind(r),
         dividendDetail: s.getDividendDetail.bind(s),
         tradingCalendar: s.getTradingCalendar.bind(s),
       };
