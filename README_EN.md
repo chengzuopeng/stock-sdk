@@ -45,7 +45,7 @@ Includes ESM, CommonJS and TypeScript declarations. Compatible with Node.js 18+.
 
 ## A-share research and sentiment
 
-> These seven methods require `stock-sdk` 2.6.0 or later. Until 2.6.0 is published, build `master` locally with `pnpm install --frozen-lockfile` and `pnpm build`. The current npm release (2.5.1) does not include them.
+> These seven methods require `stock-sdk` 2.6.0 or later.
 
 Look up board membership and selection reasons, review share capital and listing dates, or compare popularity rankings. Eastmoney and Tonghuashun use distinct concept codes.
 

@@ -8,7 +8,7 @@ This page records the release history of Stock SDK. v2.0.0 is an **architectural
 
 ## v2.6.0
 
-> Release date pending.
+> Released: 2026-12-30 (`stock-sdk`).
 
 This repository now maintains stock-sdk alone. The v2 public API, CLI and MCP remain available.
 

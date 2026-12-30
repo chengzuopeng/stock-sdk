@@ -45,7 +45,7 @@ console.log(`共 ${all.length} 只`);
 
 ## A 股研究与市场情绪
 
-> 以下七个方法从 `stock-sdk` 2.6.0 起提供。当前 npm 正式版为 2.5.1。2.6.0 发布前，可在 `master` 分支依次运行 `pnpm install --frozen-lockfile` 和 `pnpm build` 从源码构建。
+> 以下七个方法需要 `stock-sdk` 2.6.0 或更高版本。
 
 从个股反查板块与入选理由，查询股本变动和上市日期，或对比东财人气榜与同花顺小时热榜。不同平台的概念代码不能混用。
 

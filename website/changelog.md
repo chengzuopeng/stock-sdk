@@ -8,7 +8,7 @@ pageClass: changelog-page
 
 ## v2.6.0
 
-> 待发布。
+> 发布时间：2026-12-30（`stock-sdk`）。
 
 工程调整为仅维护 `stock-sdk`，保留 v2 公开接口、CLI 和 MCP。
 
