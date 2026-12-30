@@ -13,7 +13,7 @@ import {
   type MethodSpec,
   type ParamSpec,
   type SpecPositional,
-} from '../../../../../packages/core/src/spec/methods';
+} from '../../../../../src/spec/methods';
 import type { FormField, FieldOption, MarketKey, PlaygroundMethod } from './types';
 import {
   EXCLUDED_IDS,

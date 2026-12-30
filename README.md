@@ -5,7 +5,7 @@
 [![license](https://img.shields.io/npm/l/stock-sdk)](https://github.com/chengzuopeng/stock-sdk/blob/master/LICENSE)
 [![MCP](https://img.shields.io/badge/protocol-MCP-blue)](https://stock-sdk.linkdiary.cn/mcp/)
 
-**[English](./README_EN.md)** | 中文
+**[English](https://github.com/chengzuopeng/stock-sdk/blob/master/README_EN.md)** | 中文
 
 **在浏览器中直接获取股票行情。** 无需搭建后端服务，无需 Python，零运行时依赖。用 TypeScript 获取 A 股、港股和美股行情，绘制 K 线、计算技术指标、筛选股票和回测策略。
 

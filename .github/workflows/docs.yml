@@ -5,14 +5,13 @@ on:
     branches: [main, master]
     paths:
       - 'website/**'
-      - 'packages/**'
+      - 'src/**'
       - 'scripts/**'
       - 'docs-meta/**'
       - 'package.json'
-      - 'pnpm-workspace.yaml'
       - 'pnpm-lock.yaml'
       - 'tsconfig.json'
-      - 'tsconfig.base.json'
+      - 'tsup.config.ts'
       - '.github/workflows/docs.yml'
   workflow_run:
     workflows: [Publish]
@@ -49,7 +48,7 @@ jobs:
       - name: Check stock-sdk on npm and unpkg
         id: availability
         run: |
-          sdk_version=$(node -p "require('./packages/stock-sdk/package.json').version")
+          sdk_version=$(node -p "require('./package.json').version")
           check_url() {
             local url="$1"
             local status

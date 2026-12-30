@@ -57,14 +57,6 @@ importers:
         specifier: ^3.5.26
         version: 3.5.26(typescript@5.9.3)
 
-  packages/core: {}
-
-  packages/stock-sdk:
-    devDependencies:
-      '@stock-sdk/core':
-        specifier: workspace:*
-        version: link:../core
-
 packages:
 
   '@algolia/abtesting@1.12.2':

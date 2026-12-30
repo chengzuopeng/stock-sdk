@@ -143,20 +143,20 @@ function getRequestOptionType(optionName, docsMeta) {
   }
 }
 
-function renderMethodGroup(group, sdkMethods) {
+function renderMethodGroup(group, sdkMethods, locale) {
   const methods = group.methods.filter((method) => sdkMethods.includes(method));
   if (methods.length === 0) {
     return '';
   }
 
   return [
-    `### ${group.titleZh}`,
+    `### ${locale === 'en' ? group.titleEn : group.titleZh}`,
     '',
     methods.map((method) => `- \`${method}\``).join('\n'),
   ].join('\n');
 }
 
-export function renderSummaryMarkdown(docsMeta, meta) {
+export function renderSummaryMarkdown(docsMeta, meta, locale = 'zh') {
   const requestRows = meta.request.optionNames
     .map((optionName) => {
       const type = getRequestOptionType(optionName, docsMeta);
@@ -183,9 +183,41 @@ export function renderSummaryMarkdown(docsMeta, meta) {
     .join('\n');
 
   const methodGroups = docsMeta.summary.methodGroups
-    .map((group) => renderMethodGroup(group, meta.sdk.methods))
+    .map((group) => renderMethodGroup(group, meta.sdk.methods, locale))
     .filter(Boolean)
     .join('\n\n');
+
+  if (locale === 'en') {
+    return `# Stock SDK overview
+
+> Generated from the SDK source and package metadata.
+
+${docsMeta.site.descriptionEn}
+
+## Package and entry points
+
+This page describes \`${meta.package.name}@${meta.package.version}\`. See the [installation guide](/en/guide/installation) for the latest stable package.
+
+| Entry file | Size | Gzip |
+| --- | --- | --- |
+${buildRows}
+
+## Requests and indicators
+
+- [Request options](/en/guide/request-governance) include ${meta.request.optionNames.map((key) => `\`${key}\``).join(', ')}.
+- [Indicators](/en/guide/indicators) support ${meta.indicators.optionKeys.map((key) => `\`${key}\``).join(', ')}.
+
+## SDK methods
+
+${methodGroups}
+
+## Further reading
+
+- [Quick start](/en/guide/getting-started)
+- [Browser usage](/en/guide/browser)
+- [API reference](/en/api/)
+- [Playground](/en/playground/)`;
+  }
 
   return `# Stock SDK 文档总览
 
@@ -250,14 +282,14 @@ export async function generateDocMeta(options = {}) {
     specSource,
   ] =
     await Promise.all([
-      readJson('packages/stock-sdk/package.json'),
+      readJson('package.json'),
       readJson('docs-meta/sdk.json'),
-      readText('packages/core/src/core/request.ts'),
-      readText('packages/core/src/core/providerPolicy.ts'),
-      readText('packages/core/src/indicators/types.ts'),
-      readText('packages/core/src/indicators/index.ts'),
-      readText('packages/core/src/sdk.ts'),
-      readText('packages/core/src/spec/methods.ts'),
+      readText('src/core/request.ts'),
+      readText('src/core/providerPolicy.ts'),
+      readText('src/indicators/types.ts'),
+      readText('src/indicators/index.ts'),
+      readText('src/sdk.ts'),
+      readText('src/spec/methods.ts'),
     ]);
 
   const indicatorOptionsBody = extractInterfaceBody(
@@ -272,8 +304,8 @@ export async function generateDocMeta(options = {}) {
     name.startsWith('calc')
   );
   const [indexJs, indexCjs] = await Promise.all([
-    collectBuildArtifact('packages/stock-sdk/dist/index.js'),
-    collectBuildArtifact('packages/stock-sdk/dist/index.cjs'),
+    collectBuildArtifact('dist/index.js'),
+    collectBuildArtifact('dist/index.cjs'),
   ]);
 
   const meta = {
@@ -315,14 +347,17 @@ export async function generateDocMeta(options = {}) {
   if (write) {
     const generatedDir = path.join(rootDir, docsDir, '.generated');
     const metaOutputPath = path.join(generatedDir, 'sdk-meta.json');
-    const summaryOutputPath = path.join(rootDir, docsDir, 'summary.md');
     await fs.mkdir(generatedDir, { recursive: true });
     await fs.writeFile(metaOutputPath, `${JSON.stringify(meta, null, 2)}\n`, 'utf8');
-    await fs.writeFile(
-      summaryOutputPath,
-      `${renderSummaryMarkdown(docsMeta, meta)}\n`,
-      'utf8'
-    );
+    for (const locale of ['zh', 'en']) {
+      const dir = path.join(rootDir, docsDir, locale === 'en' ? 'en' : '');
+      await fs.mkdir(dir, { recursive: true });
+      await fs.writeFile(
+        path.join(dir, 'summary.md'),
+        `${renderSummaryMarkdown(docsMeta, meta, locale)}\n`,
+        'utf8'
+      );
+    }
   }
 
   return meta;
@@ -331,5 +366,5 @@ export async function generateDocMeta(options = {}) {
 if (process.argv[1] && path.resolve(process.argv[1]) === currentFilePath) {
   await generateDocMeta();
   console.log(`Generated ${docsDir}/.generated/sdk-meta.json`);
-  console.log(`Generated ${docsDir}/summary.md`);
+  console.log(`Generated ${docsDir}/summary.md and ${docsDir}/en/summary.md`);
 }

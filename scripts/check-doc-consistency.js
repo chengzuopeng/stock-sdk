@@ -63,8 +63,6 @@ const docsMarkdownFiles = await listMarkdownFiles(docsDir);
 const docFilesToScan = [
   'README.md',
   'README_EN.md',
-  'packages/stock-sdk/README.md',
-  'packages/stock-sdk/README_EN.md',
   ...docsMarkdownFiles,
 ];
 // Historical release notes and unlisted migration pages are the only exceptions.
@@ -129,11 +127,12 @@ for (const method of generatedMeta.sdk.methods) {
   }
 }
 
-const expectedSummary = `${renderSummaryMarkdown(docsMeta, generatedMeta)}\n`;
-const summaryPath = `${docsDir}/summary.md`;
-const actualSummary = await readText(summaryPath);
-if (actualSummary !== expectedSummary) {
-  errors.push(`${summaryPath} is out of date. Run \`pnpm docs:meta\`.`);
+for (const locale of ['zh', 'en']) {
+  const expected = `${renderSummaryMarkdown(docsMeta, generatedMeta, locale)}\n`;
+  const file = locale === 'en' ? `${docsDir}/en/summary.md` : `${docsDir}/summary.md`;
+  if (await readText(file) !== expected) {
+    errors.push(`${file} is out of date. Run \`pnpm docs:meta\`.`);
+  }
 }
 
 // 注：v1 的「每文件必含-token」覆盖规格（docExpectations.requiredTokensByFile）

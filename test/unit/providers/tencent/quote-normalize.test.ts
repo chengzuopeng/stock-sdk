@@ -172,11 +172,11 @@ describe('R7-9 入口级：截断行丢弃、合法短行保留（回归钉住�
 
 describe('R7-9 一致性：7 个腾讯行情入口全部走 filterTencentRows（防新站点手写）', () => {
   const SITES = [
-    'packages/core/src/providers/tencent/quote.ts',
-    'packages/core/src/providers/tencent/hkQuote.ts',
-    'packages/core/src/providers/tencent/usQuote.ts',
-    'packages/core/src/providers/tencent/fundQuote.ts',
-    'packages/core/src/providers/tencent/fundFlow.ts',
+    'src/providers/tencent/quote.ts',
+    'src/providers/tencent/hkQuote.ts',
+    'src/providers/tencent/usQuote.ts',
+    'src/providers/tencent/fundQuote.ts',
+    'src/providers/tencent/fundFlow.ts',
   ];
 
   it.each(SITES)('%s 调用 filterTencentRows 且无裸 .fields.length 手写过滤', async (relPath) => {

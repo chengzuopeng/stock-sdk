@@ -43,7 +43,7 @@ jobs:
 
       - name: Verify tag and publish stock-sdk
         run: |
-          VERSION=$(node -p "require('./packages/stock-sdk/package.json').version")
+          VERSION=$(node -p "require('./package.json').version")
           if [[ "$GITHUB_EVENT_NAME" != "workflow_dispatch" && "$GITHUB_REF_NAME" != "v$VERSION" && "$GITHUB_REF_NAME" != "stock-sdk@$VERSION" ]]; then
             echo "::error::Tag does not match package version $VERSION"
             exit 1
@@ -57,5 +57,5 @@ jobs:
           esac
           echo "Publishing stock-sdk@${VERSION} with dist-tag: ${TAG}"
           PACK_DIR=$(mktemp -d)
-          pnpm --filter stock-sdk pack --pack-destination "$PACK_DIR"
+          pnpm pack --pack-destination "$PACK_DIR"
           npm publish "$PACK_DIR/stock-sdk-${VERSION}.tgz" --access public --tag "$TAG"

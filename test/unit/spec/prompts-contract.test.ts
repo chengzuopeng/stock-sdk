@@ -139,7 +139,7 @@ describe('prompts-contract⑥: name 唯一 + snake_case + 非空展示字段', (
 
 describe('prompts-contract⑧: 技能目录文档与 spec 一致（防 4 处手维护漂移）', () => {
   it('website/skills/catalog.md（中英）包含每个技能名', () => {
-    const root = join(__dirname, '../../../../..');
+    const root = join(__dirname, '../../..');
     for (const rel of ['website/skills/catalog.md', 'website/en/skills/catalog.md']) {
       const content = readFileSync(join(root, rel), 'utf8');
       for (const spec of PROMPT_SPECS) {

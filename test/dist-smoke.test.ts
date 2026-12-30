@@ -25,7 +25,6 @@ import { spawnSync } from 'node:child_process';
 const PKG_DIR = join(__dirname, '..');
 const DIST = join(PKG_DIR, 'dist');
 const SRC = join(PKG_DIR, 'src');
-const CORE_SRC = join(PKG_DIR, '../core/src');
 const hasDist = existsSync(join(DIST, 'index.cjs')) && existsSync(join(DIST, 'index.js'));
 
 function runCli(args: string[], input?: string) {
@@ -48,7 +47,7 @@ function maxTsMtimeMs(dir: string): number {
   return max;
 }
 
-const latestSrcMtime = Math.max(maxTsMtimeMs(SRC), maxTsMtimeMs(CORE_SRC));
+const latestSrcMtime = maxTsMtimeMs(SRC);
 const distStale =
   hasDist && statSync(join(DIST, 'index.cjs')).mtimeMs < latestSrcMtime;
 if (distStale) {
