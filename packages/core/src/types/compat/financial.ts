@@ -1,6 +1,8 @@
-import type { ProviderId } from '../router/types';
+import type { ProviderId } from '../../router/types';
 
-/** The accession and context of the SEC XBRL facts used in a record. */
+/** The accession and context of the SEC XBRL facts used in a record.
+ * @deprecated 仅为 2.x 应用保留的类型声明。
+ */
 export interface FinancialFiling {
   accessionNumber: string;
   filedAt: string;
@@ -10,7 +12,9 @@ export interface FinancialFiling {
   unit: string;
 }
 
-/** Reporting currency is distinct from the currency of the exchange counter. */
+/** Reporting currency is distinct from the currency of the exchange counter.
+ * @deprecated 仅为 2.x 应用保留的类型声明。
+ */
 export interface FinancialReportingMetadata {
   reportingCurrency?: string | null;
   tradingCurrency?: string | null;
@@ -20,6 +24,7 @@ export interface FinancialReportingMetadata {
 
 /**
  * 个股核心财务指标（单报告期）
+ * @deprecated 仅为 2.x 应用保留的类型声明。
  */
 export interface FinancialIndicator extends FinancialReportingMetadata {
   /** 股票代码（6 位纯数字） */
@@ -56,6 +61,7 @@ export interface FinancialIndicator extends FinancialReportingMetadata {
 
 /**
  * 利润表记录（单报告期）
+ * @deprecated 仅为 2.x 应用保留的类型声明。
  */
 export interface IncomeStatement extends FinancialReportingMetadata {
   code: string;
@@ -94,6 +100,7 @@ export interface IncomeStatement extends FinancialReportingMetadata {
 
 /**
  * 资产负债表记录（单报告期）
+ * @deprecated 仅为 2.x 应用保留的类型声明。
  */
 export interface BalanceSheet extends FinancialReportingMetadata {
   code: string;
@@ -128,6 +135,7 @@ export interface BalanceSheet extends FinancialReportingMetadata {
 
 /**
  * 现金流量表记录（单报告期）
+ * @deprecated 仅为 2.x 应用保留的类型声明。
  */
 export interface CashFlowStatement extends FinancialReportingMetadata {
   code: string;
@@ -152,6 +160,7 @@ export interface CashFlowStatement extends FinancialReportingMetadata {
 
 /**
  * 业绩预告记录
+ * @deprecated 仅为 2.x 应用保留的类型声明。
  */
 export interface PerformanceForecast {
   code: string;
@@ -177,6 +186,7 @@ export interface PerformanceForecast {
 
 /**
  * 业绩快报记录
+ * @deprecated 仅为 2.x 应用保留的类型声明。
  */
 export interface PerformanceExpress {
   code: string;
@@ -198,6 +208,7 @@ export interface PerformanceExpress {
 
 /**
  * 财务报表/指标通用查询参数
+ * @deprecated 仅为 2.x 应用保留的类型声明。
  */
 export interface FinancialQueryOptions {
   /** 页码（默认 1） */
@@ -206,18 +217,23 @@ export interface FinancialQueryOptions {
   pageSize?: number;
 }
 
-/** US statement query with an inclusive SEC filing-date cutoff. */
+/** US statement query with an inclusive SEC filing-date cutoff.
+ * @deprecated 仅为 2.x 应用保留的类型声明。
+ */
 export interface FinancialStatementQueryOptions extends FinancialQueryOptions {
   asOf?: string;
 }
 
-/** Income and cash-flow duration filter for SEC filings. */
+/** Income and cash-flow duration filter for SEC filings.
+ * @deprecated 仅为 2.x 应用保留的类型声明。
+ */
 export interface FinancialFlowQueryOptions extends FinancialStatementQueryOptions {
   period?: 'annual' | 'quarterly' | 'ytd';
 }
 
 /**
  * 业绩预告/快报查询参数
+ * @deprecated 仅为 2.x 应用保留的类型声明。
  */
 export interface PerformanceListOptions extends FinancialQueryOptions {
   /** 可选按股票代码过滤 */

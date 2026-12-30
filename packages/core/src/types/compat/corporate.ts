@@ -1,7 +1,8 @@
-import type { ProviderId } from '../router/types';
+import type { ProviderId } from '../../router/types';
 
 /**
  * 十大流通股东条目
+ * @deprecated 仅为 2.x 应用保留的类型声明。
  */
 export interface TopShareholder {
   code: string;
@@ -31,6 +32,7 @@ export interface TopShareholder {
 
 /**
  * 股东户数统计条目
+ * @deprecated 仅为 2.x 应用保留的类型声明。
  */
 export interface ShareholderCount {
   code: string;
@@ -56,6 +58,7 @@ export interface ShareholderCount {
 
 /**
  * 可转债基础信息与发行条款
+ * @deprecated 仅为 2.x 应用保留的类型声明。
  */
 export interface ConvertibleBondItem {
   /** 转债代码（如 113712） */
@@ -85,6 +88,7 @@ export interface ConvertibleBondItem {
 
 /**
  * 公司治理/可转债通用分页选项
+ * @deprecated 仅为 2.x 应用保留的类型声明。
  */
 export interface CorporateQueryOptions {
   /** 页码（默认 1） */

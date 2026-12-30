@@ -12,12 +12,6 @@ const sdkVersion = (
     version: string
   }
 ).version
-const nodeSdkVersion = (
-  JSON.parse(
-    readFileSync(resolve(__dirname, '../../packages/stock-node-sdk/package.json'), 'utf-8')
-  ) as { version: string }
-).version
-
 // ---- 中文侧边栏 ----
 const zhGuideSidebar = {
   '/guide/': [
@@ -46,7 +40,6 @@ const zhGuideSidebar = {
         { text: '期货与期权', link: '/guide/futures-options' },
         { text: '复权说明 (qfq/hfq)', link: '/guide/dividend-adjustment' },
         { text: '浏览器使用', link: '/guide/browser' },
-        { text: 'Node 增强版 (stock-node-sdk)', link: '/guide/node-sdk' },
       ],
     },
     { text: '更多', items: [{ text: '更新日志', link: '/changelog' }] },
@@ -106,12 +99,6 @@ const zhApiSidebar = {
         { text: 'indicators · 指标函数', link: '/api/indicators' },
         { text: 'signals · 信号', link: '/api/signals' },
         { text: 'screener · 选股 / 回测', link: '/api/screener' },
-      ],
-    },
-    {
-      text: 'Node 专属扩展 (stock-node-sdk)',
-      items: [
-        { text: 'financial / news / corporate / bond', link: '/api/node-extensions' },
       ],
     },
   ],
@@ -180,7 +167,6 @@ const enGuideSidebar = {
         { text: 'Futures & Options', link: '/en/guide/futures-options' },
         { text: 'Adjustment (qfq/hfq)', link: '/en/guide/dividend-adjustment' },
         { text: 'Browser Usage', link: '/en/guide/browser' },
-        { text: 'Node Enhanced (stock-node-sdk)', link: '/en/guide/node-sdk' },
       ],
     },
     { text: 'More', items: [{ text: 'Changelog', link: '/en/changelog' }] },
@@ -242,12 +228,6 @@ const enApiSidebar = {
         { text: 'screener', link: '/en/api/screener' },
       ],
     },
-    {
-      text: 'Node Extensions (stock-node-sdk)',
-      items: [
-        { text: 'financial / news / corporate / bond', link: '/en/api/node-extensions' },
-      ],
-    },
   ],
 }
 
@@ -289,7 +269,7 @@ const enSkillsSidebar = {
 export default defineConfig({
   title: 'Stock SDK',
   description:
-    'v2 · 面向浏览器与 Node.js 的全栈财经数据 SDK：零依赖双端 stock-sdk 与多源高可用 stock-node-sdk（财报/快讯/公告/代理/缓存/CLI/MCP）',
+    '在浏览器中直接获取股票行情。无需后端服务或 Python，零运行时依赖。使用 TypeScript 查询 A 股、港股、美股、基金、期货与期权，计算技术指标和回测策略。',
   base,
   cleanUrls: true,
   // 骨架阶段：页面陆续补全，先容忍未建页面的死链
@@ -318,11 +298,10 @@ export default defineConfig({
       lang: 'zh-CN',
       title: 'Stock SDK',
       description:
-        'v2 · 面向浏览器与 Node.js 的全栈财经数据 SDK：零依赖双端 stock-sdk 与多源高可用 stock-node-sdk（财报/快讯/公告/代理/缓存/CLI/MCP）',
+        '在浏览器中直接获取股票行情。无需后端服务或 Python，零运行时依赖。使用 TypeScript 查询 A 股、港股、美股、基金、期货与期权，计算技术指标和回测策略。',
       themeConfig: {
         nav: [
           { text: '指南', link: '/guide/getting-started' },
-          { text: 'Node 增强版', link: '/guide/node-sdk', activeMatch: '^/(guide/node-sdk|api/node-extensions)' },
           { text: 'API', link: '/api/' },
           {
             text: 'AI · Extensions',
@@ -355,14 +334,13 @@ export default defineConfig({
               },
             ],
           },
-          // 版本下拉：导航展示 latest 版本号，hover 出更新日志、Node 增强版与 v1 文档外链
+          // 当前版本、更新日志与旧版文档。
           {
             text: `v${sdkVersion}`,
             items: [
               {
                 items: [
                   { text: `stock-sdk v${sdkVersion}`, link: '/changelog' },
-                  { text: `stock-node-sdk v${nodeSdkVersion}`, link: '/guide/node-sdk' },
                 ],
               },
               {
@@ -391,11 +369,10 @@ export default defineConfig({
       link: '/en/',
       title: 'Stock SDK',
       description:
-        'v2 · Full-stack financial market SDK family for browser & Node.js: zero-dep stock-sdk and multi-source high-availability stock-node-sdk (financials, news, proxy, disk cache, CLI & MCP)',
+        'Fetch quotes and historical prices directly in the browser. Analyze mainland Chinese, Hong Kong and US stocks, funds, futures and options in TypeScript without a backend, Python or runtime dependencies.',
       themeConfig: {
         nav: [
           { text: 'Guide', link: '/en/guide/getting-started' },
-          { text: 'Node SDK', link: '/en/guide/node-sdk', activeMatch: '^/en/(guide/node-sdk|api/node-extensions)' },
           { text: 'API', link: '/en/api/' },
           {
             text: 'AI · Extensions',
@@ -433,7 +410,6 @@ export default defineConfig({
               {
                 items: [
                   { text: `stock-sdk v${sdkVersion}`, link: '/en/changelog' },
-                  { text: `stock-node-sdk v${nodeSdkVersion}`, link: '/en/guide/node-sdk' },
                 ],
               },
               {
@@ -474,7 +450,6 @@ export default defineConfig({
 
     // 自定义字段：当前 SDK 版本，HeroMeta 组件通过 useData().theme.sdkVersion 读取
     sdkVersion,
-    nodeSdkVersion,
 
     socialLinks: [
       { icon: 'github', link: 'https://github.com/chengzuopeng/stock-sdk' },

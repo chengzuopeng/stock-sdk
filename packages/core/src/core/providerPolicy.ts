@@ -9,14 +9,8 @@ import {
 import type { RateLimiterOptions } from './rateLimiter';
 import type { CircuitBreakerOptions } from './circuitBreaker';
 
-/**
- * 已知的数据源名称
- */
-export type ProviderName =
-  | 'tencent'
-  | 'eastmoney'
-  | 'sina'
-  | 'ths'
+/** @deprecated 兼容 2.x 用户保存的策略键，不参与自动识别。 */
+type LegacyProviderName =
   | 'cninfo'
   | 'hkexnews'
   | 'cnbc'
@@ -26,9 +20,17 @@ export type ProviderName =
   | 'ecb'
   | 'fred'
   | 'alpaca'
-  | 'xueqiu'
+  | 'xueqiu';
+
+/** 可用于请求治理的数据源名称。 */
+export type ProviderName =
+  | 'tencent'
+  | 'eastmoney'
+  | 'sina'
+  | 'ths'
   | 'linkdiary'
-  | 'unknown';
+  | 'unknown'
+  | LegacyProviderName;
 
 /**
  * 重试配置选项
@@ -211,16 +213,6 @@ export function inferProviderFromUrl(
     if (host.includes('sina.com.cn') || host.includes('sinajs.cn') || host.includes('sina.cn')) {
       return 'sina';
     }
-    if (host.includes('cninfo.com.cn')) return 'cninfo';
-    if (host.includes('hkexnews.hk')) return 'hkexnews';
-    if (host.includes('cnbc.com')) return 'cnbc';
-    if (host.includes('nasdaq.com')) return 'nasdaq';
-    if (host.includes('sec.gov')) return 'sec';
-    if (host === 'api.tushare.pro') return 'tushare';
-    if (host === 'data-api.ecb.europa.eu') return 'ecb';
-    if (host === 'api.stlouisfed.org') return 'fred';
-    if (host === 'data.alpaca.markets') return 'alpaca';
-    if (host.includes('xueqiu.com')) return 'xueqiu';
     if (host.includes('linkdiary.cn')) return 'linkdiary';
   } catch {
     return 'unknown';

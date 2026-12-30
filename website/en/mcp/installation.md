@@ -1,27 +1,24 @@
 # MCP Installation
 
-Both `stock-sdk` (100 tools, zero-dep) and `stock-node-sdk` (120 tools, multi-source failover + financials/news/announcements) run over **stdio** via `stock-sdk mcp` or `stock-node-sdk mcp`.
-
-The examples below launch via `npx` (`stock-node-sdk` is recommended for AI clients; swap to `stock-sdk` if you want the zero-dependency edition):
+Start the stock-sdk MCP server with Node.js 18+ and npx.
 
 ```jsonc
 {
   "command": "npx",
-  "args": ["-y", "stock-node-sdk@beta", "mcp"]
+  "args": ["-y", "stock-sdk", "mcp"]
 }
 ```
 
-By default, the high-frequency `core` tool tier is enabled. To expose all tools (100 in `stock-sdk` / 120 in `stock-node-sdk`), set `STOCK_SDK_MCP_TOOLS=full`. `stock-node-sdk mcp` also accepts `--cache-dir`, `--proxy`, `--source`, and `--overseas=false`:
+The default set has 31 tools. This configuration enables all 100 tools.
 
 ```jsonc
 {
   "command": "npx",
-  "args": ["-y", "stock-node-sdk@beta", "mcp", "--cache-dir", "./.stock-cache"],
+  "args": ["-y", "stock-sdk", "mcp"],
   "env": { "STOCK_SDK_MCP_TOOLS": "full" }
 }
 ```
 
-> You can also install globally (`npm install -g stock-node-sdk@beta` or `stock-sdk`), then set `command` to `"stock-node-sdk"` and `args` to `["mcp"]` to skip `npx` startup overhead.
 
 ## Cursor
 

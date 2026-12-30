@@ -2,7 +2,7 @@
 
 `sdk.calendar` 命名空间在底层交易日历之上提供更高层的便利方法：判断是否交易日、跳转最近交易日、查询市场实时状态。
 
-基础版 `stock-sdk` 的同步 `marketStatus` 按当地工作日与常规时段估算。`stock-node-sdk` 在内置年份还会使用交易所公布的休市和半日市安排。查询指定日期可用 [`calendar.sessions`](/api/node-extensions#交易时段与逐标的行情)。
+`marketStatus` 按市场当地的工作日和常规交易时段估算，未计入临时休市、节假日和半日市。
 
 ## 方法一览
 

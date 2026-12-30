@@ -1,91 +1,21 @@
 # Stock SDK
 
-[![npm version](https://img.shields.io/npm/v/stock-sdk.svg)](https://www.npmjs.com/package/stock-sdk)
+[![npm version](https://img.shields.io/npm/v/stock-sdk.svg?label=stock-sdk)](https://www.npmjs.com/package/stock-sdk)
 [![npm downloads](https://img.shields.io/npm/dm/stock-sdk.svg)](https://www.npmjs.com/package/stock-sdk)
 [![license](https://img.shields.io/npm/l/stock-sdk)](https://github.com/chengzuopeng/stock-sdk/blob/master/LICENSE)
 [![MCP](https://img.shields.io/badge/protocol-MCP-blue)](https://stock-sdk.linkdiary.cn/mcp/)
-[![AI Ready](https://img.shields.io/badge/AI-Ready-orange)](https://stock-sdk.linkdiary.cn/mcp/)
 
-**[English](./README_EN.md)** | 中文
+**[English](https://github.com/chengzuopeng/stock-sdk/blob/master/README_EN.md)** | 中文
 
-为 **前端和 Node.js 设计的股票行情 JavaScript SDK**。
+**在浏览器中直接获取股票行情。** 无需搭建后端服务，无需 Python，零运行时依赖。用 TypeScript 获取 A 股、港股和美股行情，绘制 K 线、计算技术指标、筛选股票和回测策略。
 
-无需 Python、无需后端服务，直接在 **浏览器或 Node.js** 中获取 **A 股 / 港股 / 美股 / 公募基金** 的实时行情与 K 线数据。还自带 **命令行工具** 与 **MCP server**，一条命令取行情或接入 AI。
+[在线 Playground](https://stock-sdk.linkdiary.cn/playground/) · [快速开始](https://stock-sdk.linkdiary.cn/guide/getting-started) · [API 文档](https://stock-sdk.linkdiary.cn/api/) · [浏览器使用](https://stock-sdk.linkdiary.cn/guide/browser)
 
-**✨ 零依赖、轻量发布包 | 🌐 Browser + Node.js | 📦 ESM + CJS + subpath | 🧠 完整 TypeScript 类型 | 🖥️ CLI | 🤖 MCP**
-
-> ✨ **v2.0.0**：v2 是一次架构跃迁（命名空间 API、统一符号模型、`Quote` 可辨识联合、统一错误体系、CLI / MCP / subpath 导出）。
-> 安装：`npm i stock-sdk`。从 v1 升级请先读 [v1 → v2 迁移指南](https://stock-sdk.linkdiary.cn/guide/migration-v1-to-v2)（**破坏性变更，无兼容别名**）。
->
-> 🚀 **仅在 Node.js 服务端使用？** 推荐使用同仓增强版 [`stock-node-sdk`](https://www.npmjs.com/package/stock-node-sdk)：100% 兼容本包命名空间 API，新增能力驱动多源自动容错（A/HK/US 行情 3 源、K 线/批量/分红/快讯/公告双源）、代理池 / `CookieJar` / 磁盘缓存（`FileCacheStore`），以及 **财务报表（`financial`）**、**7×24 快讯与巨潮公告（`news`）**、**股东（`corporate`）**、**可转债（`bond`）**。详见 [Node 增强版指南](https://stock-sdk.linkdiary.cn/guide/node-sdk)。
-
-## 📖 官网文档
-
-> ## 👉 https://stock-sdk.linkdiary.cn
->
-> 完整 API、命名空间总览、CLI / MCP 指南、在线 Playground、v1 → v2 迁移文档全部在这里。先看官网再上手最快。
->
-> （[v1 稳定版文档](https://v1.stock-sdk.linkdiary.cn) 已归档）
-
-📦 [NPM](https://www.npmjs.com/package/stock-sdk) | 📖 [GitHub](https://github.com/chengzuopeng/stock-sdk) | 🎮 [在线 Playground](https://stock-sdk.linkdiary.cn/playground/)
-
-🧭 [Stock Dashboard](https://chengzuopeng.github.io/stock-dashboard/)：基于 stock-sdk 搭建的股票数据大盘演示站点，欢迎体验。
-
-## Why stock-sdk？
-
-如果你是前端工程师，可能遇到过这些问题：
-
-* 股票行情工具大多是 **Python 生态**，前端难以直接使用
-* 想做行情看板 / Demo，不想额外维护后端服务
-* 财经接口返回格式混乱、编码复杂（GBK / 并发 / 批量）
-
-**stock-sdk 的目标很简单：**
-
-> 让前端工程师，用最熟悉的 JavaScript / TypeScript，优雅地获取股票行情数据。
-
----
-
-## 使用场景
-
-* 📊 股票行情看板（Web / Admin）
-* 📈 数据可视化（ECharts / TradingView）
-* 🎓 股票 / 金融课程 Demo
-* 🧪 量化策略原型验证（JS / Node）
-* 🕒 Node.js 定时抓取行情数据
-* 🖥️ 命令行临时查行情 / 🤖 给 AI 工具接数据源
-
----
-
-## 特性
-
-- ✅ **零依赖**，浏览器 + Node.js 18+ 双端运行；同时提供 **ESM** 和 **CommonJS**
-- ✅ **命名空间 API**：`sdk.quotes.cn()` / `sdk.kline.cn()` / `sdk.options.etf.dailyKline()`，按领域分组、IDE 自动补全友好
-- ✅ **统一符号模型**：`string` 一等公民，`sh600519` / `600519` / `600519.SH` / `00700` / `hk00700` / `AAPL` / `105.AAPL` 等写法容错解析；支持中证等特殊指数（`930955` / `H30533` / `HSHCI` / `GDAXI`，[详见符号指南](https://stock-sdk.linkdiary.cn/guide/symbols.html)）
-- ✅ **A 股 / 港股 / 美股 / 公募基金**实时行情、历史 K 线（日/周/月）、分钟 K 线（1/5/15/30/60）、当日分时
-- ✅ **技术指标**：MA / MACD / BOLL / KDJ / RSI / WR / BIAS / CCI / ATR / OBV / ROC / DMI / SAR / KC
-- ✅ **筹码分布（CYQ）**：`sdk.chips.cn/hk/us` 获利比例 / 平均成本 / 90-70 成本区间与集中度 / 筹码峰直方图（东财算法本地计算，零新增数据源）
-- ✅ **信号 / 选股 / 回测**：`calcSignals`（金叉死叉/超买超卖等事件识别）、链式选股器、本地回测
-- ✅ **期货 / 期权 / 资金流 / 龙虎榜 / 北向 / 大宗交易 / 融资融券 / 涨停板** 等全套扩展数据
-- ✅ **基金深度数据**：历史净值、同类排名走势、深度资料（重仓股 / 基金经理 / 规模等）、基金/ETF 分红送配、**主题基金**
-- ✅ **subpath 导出**：`stock-sdk/{indicators,signals,symbols,screener,cache,errors}`，纯计算不拖入网络层，tree-shake 友好
-- ✅ **统一错误体系**：对外只抛 `SdkError`，带标准 `code`，可从 `stock-sdk/errors` 导入
-- ✅ **请求治理**：provider 级重试 / 限流 / 熔断 + 可注入 `fetchImpl` / `signal` / 生命周期 `hooks`
-- ✅ **CLI**：`stock-sdk quote 600519` 终端直接取行情
-- ✅ **内置 MCP server**：`stock-sdk mcp` 一行接入 Cursor / Claude / Codex 等 AI 工具（零依赖手写，无 `@modelcontextprotocol/sdk`）
-
----
-
-## 安装
+## 安装与快速开始
 
 ```bash
-# 最新版（v2：命名空间 API / CLI / MCP）
 npm install stock-sdk
-
-# v1 旧版（已封存，仅维护 critical 修复）
-npm install stock-sdk@legacy
 ```
-
-## 快速开始
 
 ```ts
 import { StockSDK } from 'stock-sdk';
@@ -109,9 +39,9 @@ const all = await sdk.batch.cn({ concurrency: 5 });
 console.log(`共 ${all.length} 只`);
 ```
 
-> 港股 `'00700'` / `'hk00700'`，美股 `'AAPL'` / `'105.AAPL'`，由 `normalizeSymbol` 统一容错解析。
+浏览器请求受上游跨域策略和页面 CSP 限制。可在演练场直接测试当前网络下的访问情况。需要可视化行情时，用 `quotes` 和 `kline` 获取数据。已经有价格序列时，可以从 `stock-sdk/indicators` 按需导入纯计算函数，无需联网。
 
----
+支持 ESM、CommonJS 和 TypeScript，兼容 Node.js 18+。
 
 ## A 股研究与市场情绪
 
@@ -136,73 +66,9 @@ const industries = await sdk.sentiment.hotBoards({ type: 'industry' })
 
 [board](https://stock-sdk.linkdiary.cn/api/board) / [reference](https://stock-sdk.linkdiary.cn/api/reference) / [sentiment](https://stock-sdk.linkdiary.cn/api/sentiment)
 
-## 命令行（CLI）
-
-安装后即得 `stock-sdk` 命令（或用 `npx`）：
-
-```bash
-# 行情（按代码自动识别市场）
-npx stock-sdk quote 600519 00700 AAPL
-# K 线 + 输出截断
-npx stock-sdk kline 600519 --period weekly --limit 30
-# 带技术指标
-npx stock-sdk indicators 600519 --ma 5,10,20 --macd
-# 搜索
-npx stock-sdk search 茅台
-# 任意命名空间方法直达
-npx stock-sdk quotes cn sh600519 sz000001
-```
-
-默认输出 JSON，可加 `--format table|csv`、`--pretty`、`--limit N`。参数格式错误会返回退出码 `2`。用 `stock-sdk fundFlow rank --help` 查看资金流排名的分页参数。
-
----
-
-## 🤖 AI / MCP 集成
-
-v2 内置零依赖 MCP server，一条命令启动：
-
-```bash
-npx stock-sdk mcp
-```
-
-接入 Cursor / Claude Desktop / Codex / Gemini 等（配置 `mcpServers`）：
-
-```json
-{
-  "mcpServers": {
-    "stock-sdk": {
-      "command": "npx",
-      "args": ["-y", "stock-sdk", "mcp"]
-    }
-  }
-}
-```
-
-环境变量 `STOCK_SDK_MCP_TOOLS=core|full|<逗号分隔工具名>` 控制工具集范围（默认 `core`）。
-
-要通过 `npx` 暴露全量 MCP 工具，在配置中加入 `env`：
-
-```json
-{
-  "mcpServers": {
-    "stock-sdk": {
-      "command": "npx",
-      "args": ["-y", "stock-sdk", "mcp"],
-      "env": { "STOCK_SDK_MCP_TOOLS": "full" }
-    }
-  }
-}
-```
-
-MCP 在调用 SDK 前校验数组元素和嵌套指标配置。K 线和信号超限时保留最近记录。基金净值和同类排名工具支持 `startDate` / `endDate`，并在 `coverage` 中标注实际返回的区间。[MCP 工具文档](https://stock-sdk.linkdiary.cn/mcp/tools)
-
-内置 7 个场景化 AI Skills（MCP Prompts）。`STOCK_SDK_MCP_PROMPTS` 选择技能范围，客户端会发现当前工具集可以执行的技能。将工具和技能范围都设为 `full` 可使用全部 7 个。[AI Skills 文档](https://stock-sdk.linkdiary.cn/skills/)
-
-👉 [完整 MCP 文档](https://stock-sdk.linkdiary.cn/mcp/)
-
----
-
 ## 信号 / 选股 / 回测
+
+MACD 和 BIAS 仅在输出时舍入。计算 MACD 交叉时，请直接将带指标的 K 线传给 `calcSignals`，避免 JSON 序列化丢失舍入前的方向信息。
 
 ```ts
 import { calcSignals } from 'stock-sdk/signals';
@@ -272,6 +138,10 @@ import { MemoryCacheStore, cacheThrough } from 'stock-sdk/cache';
 import { SdkError, isSdkError, getSdkErrorCode } from 'stock-sdk/errors';
 ```
 
+[`calcRSI`](https://stock-sdk.linkdiary.cn/api/indicators#calcrsi) 在初始价格全平时返回中性值 `50`。缺失价格及紧随其后的第一根 K 线返回 `null`。
+
+[`calcCCI`](https://stock-sdk.linkdiary.cn/api/indicators#calccci) 在完整窗口内的典型价格仅有浮点舍入差异时返回 `0`，数据不足或窗口内缺少高、低、收任一价格时返回 `null`。
+
 ---
 
 ## 市场支持矩阵
@@ -329,12 +199,21 @@ import { SdkError, isSdkError, getSdkErrorCode } from 'stock-sdk/errors';
 | `sdk.reference` | `.shareCapital` / `.listingDates` / `.dividendDetail` / `.tradingCalendar` |
 | 顶层 | `sdk.search(keyword)` |
 
-其中 `sdk.quotes.fundFlow(codes)` 提供东方财富源的 A 股实时资金流快照，按代码返回主力与小单流入、流出、净额及占比；历史、排名和板块资金流使用 `sdk.fundFlow.*`。
+`sdk.quotes.fundFlow(codes)` 提供 A 股实时资金流快照。历史、排名和板块资金流使用 `sdk.fundFlow.*`。
 
-> 指标计算从主包改为 subpath：`import { calcMACD } from 'stock-sdk/indicators'`。
 > 从 v1 扁平 API 迁移？见 [v1 → v2 迁移指南](https://stock-sdk.linkdiary.cn/guide/migration-v1-to-v2)（含完整 `sdk.getXxx()` → `sdk.<ns>.<method>()` 映射表）。
 
----
+## 命令行和 MCP
+
+在 Node.js 18+ 环境中，命令行可调用 101 个方法。MCP 默认启用 31 个工具，可通过 `STOCK_SDK_MCP_TOOLS=full` 启用全部 100 个工具。
+
+```bash
+npx stock-sdk quote 600519 --pretty
+npx stock-sdk kline 600519 --period daily --limit 30
+npx stock-sdk mcp
+```
+
+[CLI](https://stock-sdk.linkdiary.cn/cli/) · [MCP](https://stock-sdk.linkdiary.cn/mcp/installation)
 
 ## 开发校验
 
@@ -342,8 +221,10 @@ import { SdkError, isSdkError, getSdkErrorCode } from 'stock-sdk/errors';
 pnpm typecheck
 pnpm build
 pnpm test
-pnpm test:integration:smoke   # 冒烟集成（真实网络）
-pnpm test:integration:full    # 全量集成回归
+pnpm docs:check
+pnpm test:integration:smoke   # 数据源冒烟测试（真实网络）
+pnpm test:pack
+pnpm test:integration:full
 ```
 
 ---
@@ -354,7 +235,7 @@ pnpm test:integration:full    # 全量集成回归
 
 ---
 
-🌐 [官网](https://stock-sdk.linkdiary.cn) | 📦 [NPM](https://www.npmjs.com/package/stock-sdk) | 📖 [GitHub](https://github.com/chengzuopeng/stock-sdk) | 🎮 [在线演示](https://stock-sdk.linkdiary.cn/playground/) | 🧭 [Stock Dashboard](https://chengzuopeng.github.io/stock-dashboard/) | 🐛 [Issues](https://github.com/chengzuopeng/stock-sdk/issues)
+🌐 [官网](https://stock-sdk.linkdiary.cn) | 📦 [NPM (`stock-sdk`)](https://www.npmjs.com/package/stock-sdk) | 📖 [GitHub](https://github.com/chengzuopeng/stock-sdk) | 🎮 [在线演示](https://stock-sdk.linkdiary.cn/playground/) | 🧭 [Stock Dashboard](https://chengzuopeng.github.io/stock-dashboard/) | 🐛 [Issues](https://github.com/chengzuopeng/stock-sdk/issues)
 
 ---
 

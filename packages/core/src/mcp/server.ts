@@ -255,13 +255,13 @@ export interface McpServerOptions {
    * klineFallback 等）。也可通过环境变量 STOCK_SDK_MCP_TIMEOUT 单独设置超时（毫秒）。
    */
   sdk?: StockSDKOptions;
-  /** 可选直接注入已构造的 SDK 实例（如 StockNodeSDK） */
+  /** 可选直接注入已构造的 SDK 实例 */
   sdkInstance?: StockSDK;
-  /** 可选自定义全量工具注册表（如 stock-node-sdk 的 universal + node 全量工具） */
+  /** 可选自定义全量工具注册表 */
   allTools?: readonly ToolDef[];
   /** 日志标签前缀，默认 'stock-sdk' */
   serverLabel?: string;
-  /** 可选覆盖 MCP initialize 返回的 serverInfo（如 stock-node-sdk 独立名称与版本号） */
+  /** 可选覆盖 MCP initialize 返回的 serverInfo */
   serverInfo?: { name: string; version: string };
   /** stdin 结束后等待在途请求的上限（毫秒，默认 30 秒），超时后调用 onClose。 */
   shutdownTimeoutMs?: number;

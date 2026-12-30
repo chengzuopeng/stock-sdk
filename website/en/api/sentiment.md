@@ -1,6 +1,6 @@
 # Market sentiment
 
-`sdk.sentiment` exposes three A-share rankings in both packages. Each provider defines its own ranking. A stock’s position on one list has no equivalent on another.
+`sdk.sentiment` exposes three A-share rankings. Each provider defines its own ranking. A stock’s position on one list has no equivalent on another.
 
 ## sdk.sentiment.popularity(options?)
 

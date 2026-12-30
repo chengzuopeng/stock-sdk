@@ -95,8 +95,6 @@ export interface MethodSpec {
   mcpCustom?: true;
   /** MCP 时间序列输出策略（SDK 方法仍返回原数据）。 */
   mcpOutput?: McpOutput;
-  /** 运行时适用范围：缺省为 'universal'（浏览器 + Node）；'node' 仅限 stock-node-sdk。 */
-  runtime?: 'universal' | 'node';
 }
 
 // ---------- 共享枚举（全库唯一定义处，两端引用） ----------
@@ -1622,7 +1620,7 @@ export const METHOD_SPECS: MethodSpec[] = [
     tier: 'core',
     summary: '市场状态',
     mcpDesc:
-      '同步获取市场状态。market 默认 A，可选 HK 或 US。stock-sdk 按常规时段估算，stock-node-sdk 在内置年份结合交易所公布的休市和半日市。',
+      '同步获取市场状态。market 默认 A，可选 HK 或 US。按工作日和常规交易时段估算，不含节假日和半日市调整。',
     argShape: 'positional',
     positional: [
       { name: 'market', upper: true, enum: SUPPORTED_MARKETS, default: 'A', desc: '市场：A=A股 / HK=港股 / US=美股，默认 A' },

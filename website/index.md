@@ -3,15 +3,12 @@ layout: home
 
 hero:
   name: Stock SDK
-  text: 面向浏览器与 Node.js 的全栈财经数据 SDK
-  tagline: 一仓双包：零依赖双端 stock-sdk + 多源高可用 Node 增强版 stock-node-sdk —— 行情、K 线、财报、7×24 快讯公告、指标信号、选股回测，外加 CLI 与内置 MCP。
+  text: 在浏览器中直接获取股票行情
+  tagline: 无需后端服务，无需 Python。用零依赖的 TypeScript SDK 获取 A 股、港股、美股行情和历史 K 线。
   actions:
     - theme: brand
       text: 快速开始
       link: /guide/getting-started
-    - theme: alt
-      text: Node 增强版
-      link: /guide/node-sdk
     - theme: alt
       text: 在线体验
       link: /playground/
@@ -21,17 +18,17 @@ features:
       src: /icons/boxes.svg
       wrap: true
     title: 命名空间 API
-    details: sdk.quotes.cn() / sdk.kline.cn() / sdk.financial.indicators() / sdk.options.etf.dailyKline()，按领域组织，告别扁平长方法名。
+    details: 用 sdk.quotes.cn() 读行情，用 sdk.kline.cn() 取历史价格，用 sdk.board.byStock() 查看个股板块。
   - icon:
       src: /icons/package.svg
       wrap: true
-    title: 一仓双包 · 零依赖双端 & Node 多源增强
-    details: 前端直连用零依赖 stock-sdk；Node 服务端切换 stock-node-sdk 即享多源自动容错、代理池、磁盘缓存与财报/快讯/巨潮公告，API 100% 超集兼容。
+    title: 前端直接使用
+    details: 安装一个包即可接入看板、行情图表和自选股页面，可在演练场查看每个方法的调用方式。
   - icon:
       src: /icons/file-check.svg
       wrap: true
-    title: 统一数据契约与多源容错
-    details: 统一 Quote / K-line / 财报与快讯 Schema，屏蔽多源字段与单位差异；支持能力过滤、健康度冷却与 withMeta() 并发安全溯源。
+    title: 统一的行情字段
+    details: 通过类型声明识别市场、货币、时间和缺失值。多源 K 线查询支持自动切换备源。
   - icon:
       src: /icons/activity.svg
       wrap: true
@@ -45,33 +42,20 @@ features:
   - icon:
       src: /icons/terminal.svg
       wrap: true
-    title: CLI 与 MCP
-    details: stock-sdk（101 命令 / 100 工具）与 stock-node-sdk（121 命令 / 120 工具，支持 --source / --proxy / --cache-dir）一键终端取数或接入 AI。
+    title: 按需引入
+    details: 通过独立子路径使用指标、交易信号和选股函数，纯计算无需访问网络。
 ---
 
 <div class="home-quick">
 
-<p class="home-quick-kicker">// QUICK START · 浏览器零依赖 / Node 多源增强三行接入</p>
+<p class="home-quick-kicker">// QUICK START · 浏览器直连行情</p>
 
-::: code-group
-
-```ts [stock-sdk（浏览器 + Node 零依赖）]
+```ts
 // npm i stock-sdk
 import { StockSDK } from 'stock-sdk'
 
 const sdk = new StockSDK()
 const [quote] = await sdk.quotes.cn(['600519']) // 贵州茅台实时行情
 ```
-
-```ts [stock-node-sdk（Node 多源容错 + 财报快讯 · Beta）]
-// npm i stock-node-sdk@beta
-import { StockNodeSDK, FileCacheStore } from 'stock-node-sdk'
-
-const sdk = new StockNodeSDK({ cache: { store: new FileCacheStore({ dir: './.stock-cache' }) } })
-const { data: quotes, trace } = await sdk.withMeta(() => sdk.quotes.cn(['600519'])) // 腾讯→新浪→东财自动容错
-const indicators = await sdk.financial.indicators('600519', { pageSize: 4 })
-```
-
-:::
 
 </div>

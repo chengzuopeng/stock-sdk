@@ -1,6 +1,6 @@
 # 市场情绪
 
-两个包都通过 `sdk.sentiment` 提供三种 A 股榜单。每个平台独立计算排名，不能将两个榜单的热度值或名次当作同一个指标。
+通过 `sdk.sentiment` 提供三种 A 股榜单。每个平台独立计算排名，不能将两个榜单的热度值或名次当作同一个指标。
 
 ## sdk.sentiment.popularity(options?)
 

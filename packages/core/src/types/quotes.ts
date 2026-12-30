@@ -1,7 +1,7 @@
 import type { MarketTz } from '../core/time';
 import type { ProviderName } from '../core';
 
-/** 行情数据源标识（兼容双端 ProviderName，并支持 Node 增强版海外/扩展源如 cnbc / nasdaq） */
+/** 行情数据源标识，支持自定义名称。 */
 export type QuoteSource = ProviderName | (string & {});
 
 /**

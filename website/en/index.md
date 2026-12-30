@@ -3,15 +3,12 @@ layout: home
 
 hero:
   name: Stock SDK
-  text: Full-stack financial data SDK for browser + Node.js
-  tagline: Two packages in one monorepo — zero-dep stock-sdk and multi-source high-availability stock-node-sdk for quotes, K-line, financials, 24/7 news, indicators, screener, CLI & MCP.
+  text: Market data in your browser
+  tagline: Get quotes and historical prices for Chinese, Hong Kong and US stocks in TypeScript. No backend, Python or runtime dependencies required.
   actions:
     - theme: brand
       text: Get Started
       link: /en/guide/getting-started
-    - theme: alt
-      text: Node Enhanced
-      link: /en/guide/node-sdk
     - theme: alt
       text: Playground
       link: /en/playground/
@@ -21,17 +18,17 @@ features:
       src: /icons/boxes.svg
       wrap: true
     title: Namespaced API
-    details: sdk.quotes.cn() / sdk.kline.cn() / sdk.financial.indicators() / sdk.options.etf.dailyKline() — organized by domain, no flat long names.
+    details: Call sdk.quotes.cn() for quotes, sdk.kline.cn() for historical prices and sdk.board.byStock() for board membership.
   - icon:
       src: /icons/package.svg
       wrap: true
-    title: Dual-package · Zero-dep & Node Multi-Source
-    details: Use zero-dep stock-sdk in browsers; switch to stock-node-sdk on Node.js for automatic failover, proxy pool, disk cache, financials, news & announcements.
+    title: Runs on the client
+    details: Build a watchlist, chart or dashboard with a single package. Try the calls in the Playground.
   - icon:
       src: /icons/file-check.svg
       wrap: true
-    title: Unified Schema & Failover
-    details: Consistent TypeScript schemas across Tencent, Sina, Eastmoney and CNINFO with capability filtering, adaptive cooldown and withMeta() provenance.
+    title: Consistent quote fields
+    details: Type declarations identify markets, currencies, timestamps and missing values. A-share price history supports fallback providers.
   - icon:
       src: /icons/activity.svg
       wrap: true
@@ -45,33 +42,20 @@ features:
   - icon:
       src: /icons/terminal.svg
       wrap: true
-    title: CLI & MCP
-    details: stock-sdk (101 cmds / 100 tools) and stock-node-sdk (121 cmds / 120 tools with --source / --proxy / --cache-dir) for terminals and AI agents.
+    title: Import only what you use
+    details: Use separate imports for technical indicators, signals and stock screening. Run calculations offline.
 ---
 
 <div class="home-quick">
 
-<p class="home-quick-kicker">// QUICK START · browser zero-dep or Node multi-source in three lines</p>
+<p class="home-quick-kicker">// QUICK START · Quotes in the browser</p>
 
-::: code-group
-
-```ts [stock-sdk (Browser + Node Zero-Dep)]
+```ts
 // npm i stock-sdk
 import { StockSDK } from 'stock-sdk'
 
 const sdk = new StockSDK()
 const [quote] = await sdk.quotes.cn(['600519']) // Kweichow Moutai
 ```
-
-```ts [stock-node-sdk (Node Multi-Source + Financials · Beta)]
-// npm i stock-node-sdk@beta
-import { StockNodeSDK, FileCacheStore } from 'stock-node-sdk'
-
-const sdk = new StockNodeSDK({ cache: { store: new FileCacheStore({ dir: './.stock-cache' }) } })
-const { data: quotes, trace } = await sdk.withMeta(() => sdk.quotes.cn(['600519'])) // Tencent -> Sina -> Eastmoney
-const indicators = await sdk.financial.indicators('600519', { pageSize: 4 })
-```
-
-:::
 
 </div>

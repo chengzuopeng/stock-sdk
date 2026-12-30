@@ -37,7 +37,7 @@ export interface KlineSourceOptions {
   fallback?: boolean;
   /**
    * 是否严格校验备用源能力（如阻止不支持复权的源响应 qfq/hfq 请求）。
-   * `StockNodeSDK` 默认 `true`；`StockSDK` 默认 `false` 以保持既有兼容行为。
+   * 默认关闭，保留原有复权兼容行为。
    */
   strictCapabilities?: boolean;
 }

@@ -39,18 +39,17 @@ jobs:
     runs-on: ubuntu-latest
     environment: github-pages
     outputs:
-      packages_ready: ${{ steps.availability.outputs.ready }}
+      package_ready: ${{ steps.availability.outputs.ready }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - name: Check public SDK packages
+      - name: Check stock-sdk on npm and unpkg
         id: availability
         run: |
-          browser_version=$(node -p "require('./packages/stock-sdk/package.json').version")
-          node_version=$(node -p "require('./packages/stock-node-sdk/package.json').version")
+          sdk_version=$(node -p "require('./packages/stock-sdk/package.json').version")
           check_url() {
             local url="$1"
             local status
@@ -69,9 +68,8 @@ jobs:
           attempts=1
           if [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then attempts=6; fi
           for ((attempt=1; attempt<=attempts; attempt++)); do
-            if check_url "https://registry.npmjs.org/stock-sdk/$browser_version" &&
-               check_url "https://registry.npmjs.org/stock-node-sdk/$node_version" &&
-               check_url "https://unpkg.com/stock-sdk@$browser_version/dist/index.js"; then
+            if check_url "https://registry.npmjs.org/stock-sdk/$sdk_version" &&
+               check_url "https://unpkg.com/stock-sdk@$sdk_version/dist/index.js"; then
               echo 'ready=true' >> "$GITHUB_OUTPUT"
               exit 0
             fi
@@ -111,7 +109,7 @@ jobs:
           path: website/.vitepress/dist
 
   deploy:
-    if: needs.build.outputs.packages_ready == 'true'
+    if: needs.build.outputs.package_ready == 'true'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

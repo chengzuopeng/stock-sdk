@@ -1,6 +1,6 @@
 # Browser Usage
 
-stock-sdk is a zero-dependency SDK that runs in **both the browser and Node.js 18+**—the same code works on both ends. The browser, however, has its own constraints—mainly cross-origin (CORS) and differences in how some data sources are fetched. This page lays out those differences and how to handle them.
+Use stock-sdk directly in a browser. Provider CORS rules and your site’s content security policy can affect requests.
 
 ## Basic usage
 
@@ -70,7 +70,7 @@ The SDK picks the fetch path automatically based on the runtime environment, so 
 
 ## Practical advice
 
-- **Prefer a self-hosted proxy or Node BFF in production**, consolidating upstream requests on the server—this solves CORS and makes it easy to add caching and rate limiting. If your backend is Node.js, use [`stock-node-sdk`](/en/guide/node-sdk) directly for automatic multi-source failover, proxy pooling, and disk caching with the exact same API.
+- **Cross-origin restrictions**. If the provider blocks your origin, use a browser-accessible endpoint or connect to your own proxy through `fetchImpl`.
 - **For pure-frontend demos / intranet tools**, consider `<script>`-injected sources, or a public proxy (mind stability and compliance).
 - **Import via subpath as needed**: on the browser side, when using only indicators / signals / symbol parsing, import from sub-entries like `stock-sdk/indicators` to avoid bundling the request layer.
 - **Inject `fetchImpl`** uniformly for proxy rerouting, logging, or mocking—see [Request Governance](/en/guide/request-governance).

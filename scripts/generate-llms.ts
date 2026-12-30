@@ -22,14 +22,12 @@ import {
   type ParamSpec,
 } from '../packages/core/src/spec/methods.ts';
 import { PROMPT_SPECS } from '../packages/core/src/spec/prompts.ts';
-import { NODE_METHOD_SPECS } from '../packages/core/src/spec/nodeMethods.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..');
 const r = (p: string) => resolve(root, p);
 
 const pkg = JSON.parse(readFileSync(r('packages/stock-sdk/package.json'), 'utf8')) as { version: string };
-const nodePkg = JSON.parse(readFileSync(r('packages/stock-node-sdk/package.json'), 'utf8')) as { version: string };
 const SITE = 'https://stock-sdk.linkdiary.cn';
 
 const INDICATOR_FLAGS = new Set<string>([...PERIOD_INDICATORS, ...BOOL_INDICATORS]);
@@ -363,13 +361,11 @@ const full = `# stock-sdk · 完整 API 参考（为 AI / LLM 工具生成）
 > 命名空间方法、参数与返回数据结构。**请勿手改本文件**——改 spec / types 后重新生成。
 >
 > 版本：v${pkg.version} · 文档站：${SITE} · npm: \`npm i stock-sdk\`
-> Node.js 多源高可用增强版 \`stock-node-sdk\`（v${nodePkg.version}，严格超集 + 财报/快讯/公告/股东/可转债）请另见 ${SITE}/llms-node.txt
 
 ## 这是什么
 
-\`stock-sdk\` 是同仓 Monorepo 中的**零依赖**双端股票行情 SDK（浏览器 + Node.js 18+），覆盖
+\`stock-sdk\` 可在浏览器直接运行，无需后端或 Python，零运行时依赖，覆盖
 A 股 / 港股 / 美股 / 公募基金 / 期货 / 期权，采用**命名空间**模型并自带 CLI 与内置 MCP server。
-同仓另发布 Node.js 服务端增强版 \`stock-node-sdk\`（多源自动容错、代理池、磁盘缓存与财报/快讯/公告）。
 本文件分四部分：速览、命名空间方法清单、纯计算 subpath 导出、数据结构类型定义。
 
 ## 用法
@@ -431,99 +427,31 @@ ${renderDataStructures()}
 _本文件自动生成。完整文档见 ${SITE} ；运行时工具发现可用内置 MCP（\`stock-sdk mcp\`，\`tools/list\`）。_
 `;
 
-const NODE_TYPE_FILES: string[] = [
-  'packages/core/src/router/types.ts',
-  'packages/core/src/types/financial.ts',
-  'packages/core/src/types/news.ts',
-  'packages/core/src/types/corporate.ts',
-];
-
-function renderNodeMethodCatalog(): string {
-  return NODE_METHOD_SPECS.map((s) => {
-    const sig = sdkSignature(s);
-    const params = (s.params ?? [])
-      .filter((p) => p.mcp !== false)
-      .map((p) => `${p.field ?? p.flag}${p.required ? '' : '?'}: ${p.type}`)
-      .join(', ');
-    return `- \`${sig}\`（MCP: \`${s.toolName ?? '-'}\`）— ${s.summary}${params ? ` · options: { ${params} }` : ''}`;
-  }).join('\n');
-}
-
-function renderNodeTypes(): string {
-  const blocks: string[] = [];
-  for (const f of NODE_TYPE_FILES) {
-    if (!existsSync(r(f))) continue;
-    blocks.push(
-      `// ============================================================\n// ${f}\n// ============================================================\n${read(f).trim()}`
-    );
-  }
-  return '```ts\n' + blocks.join('\n\n') + '\n```';
-}
-
-const nodeDoc = `# stock-node-sdk — Node.js 增强版 API 与多源路由（v${nodePkg.version}）
-
-> 本文件由 \`scripts/generate-llms.ts\` 自动生成。\`stock-node-sdk\` 是 \`stock-sdk\` 的严格超集（含全部 ${count} 个双端方法 + ${NODE_METHOD_SPECS.length} 个 Node 专属方法），内置能力驱动的多源自动容错（\`SourceRouter\`）、代理池（\`ProxyPool\`）、\`CookieJar\`/\`SessionManager\` 与 \`FileCacheStore\` 磁盘缓存。
-
-## 快速开始
-
-\`\`\`ts
-// npm install stock-node-sdk@beta
-import { StockNodeSDK, FileCacheStore } from 'stock-node-sdk';
-
-const sdk = new StockNodeSDK({
-  timeout: 15_000,
-  cache: { store: new FileCacheStore({ dir: './.stock-cache' }) },
-});
-
-const { data: quotes, trace } = await sdk.withMeta(() => sdk.quotes.cn(['600519']));
-const indicators = await sdk.financial.indicators('600519', { pageSize: 4 });
-const flashes = await sdk.news.flash({ pageSize: 10 });
-const notices = await sdk.news.announcements({ symbol: '600519', keyword: '分红' });
-await sdk.close();
-\`\`\`
-
-## 一、Node 专属扩展方法（共 ${NODE_METHOD_SPECS.length} 个，加上 \`stock-sdk\` 全部 ${count} 个双端方法 = ${count + NODE_METHOD_SPECS.length} 个）
-
-${renderNodeMethodCatalog()}
-
-## 二、Node 专属核心类型定义
-
-${renderNodeTypes()}
-
----
-
-_完整文档见 ${SITE}/guide/node-sdk 与 ${SITE}/api/node-extensions ；双端全量 API 见 ${SITE}/llms-full.txt 。_
-`;
-
 const index = `# stock-sdk
 
-> 零依赖股票行情 SDK（A 股 / 港股 / 美股 / 基金 / 期货 / 期权），浏览器 + Node.js 双端；
+> 零依赖股票行情 SDK（A 股 / 港股 / 美股 / 基金 / 期货 / 期权），在浏览器中直接运行。
 > 命名空间 API，自带 CLI 与内置 MCP server。版本 v${pkg.version}。
-> 同仓还提供 Node.js 多源高可用增强版 \`stock-node-sdk\`（v${nodePkg.version}）。
 
 给 AI / LLM 工具的**完整 API**（全部方法 / 参数 / 数据结构，一次性读取）：
 
-- ${SITE}/llms-full.txt（\`stock-sdk\` 双端全量 API）
-- ${SITE}/llms-node.txt（\`stock-node-sdk\` Node 专属扩展、多源路由与财报/快讯/公告）
+- ${SITE}/llms-full.txt（\`stock-sdk\` 全量 API）
 
 ## 链接
 
 - 官网文档：${SITE}
-- Node 增强版指南：${SITE}/guide/node-sdk
 - v1 → v2 迁移指南：${SITE}/guide/migration-v1-to-v2
 - CLI：${SITE}/cli/ ｜ MCP：${SITE}/mcp/ ｜ API 总览：${SITE}/api/
-- npm：https://www.npmjs.com/package/stock-sdk ｜ https://www.npmjs.com/package/stock-node-sdk
+- npm：https://www.npmjs.com/package/stock-sdk
 - GitHub：https://github.com/chengzuopeng/stock-sdk
 `;
 
 const outDir = r('website/public');
 if (!existsSync(outDir)) mkdirSync(outDir, { recursive: true });
 writeFileSync(r('website/public/llms-full.txt'), full, 'utf8');
-writeFileSync(r('website/public/llms-node.txt'), nodeDoc, 'utf8');
 writeFileSync(r('website/public/llms.txt'), index, 'utf8');
 
 console.log(
-  `Generated website/public/llms.txt + llms-full.txt + llms-node.txt — ${count} 双端方法 + ${NODE_METHOD_SPECS.length} Node 专属方法, ` +
+  `Generated website/public/llms.txt + llms-full.txt — ${count} 个方法, ` +
     `${PROMPT_SPECS.length} 技能, ` +
     `${SUBPATHS.length} subpath, ${TYPE_FILES.filter((f) => existsSync(r(f))).length} 类型文件`
 );

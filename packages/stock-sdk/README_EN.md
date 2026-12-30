@@ -1,91 +1,21 @@
 # Stock SDK
 
-[![npm version](https://img.shields.io/npm/v/stock-sdk.svg)](https://www.npmjs.com/package/stock-sdk)
+[![npm version](https://img.shields.io/npm/v/stock-sdk.svg?label=stock-sdk)](https://www.npmjs.com/package/stock-sdk)
 [![npm downloads](https://img.shields.io/npm/dm/stock-sdk.svg)](https://www.npmjs.com/package/stock-sdk)
 [![license](https://img.shields.io/npm/l/stock-sdk)](https://github.com/chengzuopeng/stock-sdk/blob/master/LICENSE)
 [![MCP](https://img.shields.io/badge/protocol-MCP-blue)](https://stock-sdk.linkdiary.cn/en/mcp/)
-[![AI Ready](https://img.shields.io/badge/AI-Ready-orange)](https://stock-sdk.linkdiary.cn/en/mcp/)
 
-English | **[中文](./README.md)**
+English | **[中文](https://github.com/chengzuopeng/stock-sdk/blob/master/README.md)**
 
-A **stock market data JavaScript SDK for frontend and Node.js**.
+**Fetch market data directly in your browser.** Use TypeScript to build watchlists and charts for mainland Chinese, Hong Kong and US stocks. Compute indicators, screen stocks and backtest strategies without a backend, Python or runtime dependencies.
 
-No Python. No backend service. Fetch real-time quotes and K-line data for **A-shares / Hong Kong stocks / US stocks / mutual funds** directly in **the browser or Node.js**. It also ships a **command-line tool** and an **MCP server** — one command to pull quotes or wire up AI tools.
+[Playground](https://stock-sdk.linkdiary.cn/en/playground/) · [Quick start](https://stock-sdk.linkdiary.cn/en/guide/getting-started) · [API reference](https://stock-sdk.linkdiary.cn/en/api/) · [Browser guide](https://stock-sdk.linkdiary.cn/en/guide/browser)
 
-**✨ Zero dependencies, Lightweight distribution | 🌐 Browser + Node.js | 📦 ESM + CJS + subpaths | 🧠 Full TypeScript typings | 🖥️ CLI | 🤖 MCP**
-
-> ✨ **v2.0.0**: v2 is an architectural leap (namespaced API, unified symbol model, `Quote` discriminated union, unified error system, CLI / MCP / subpath exports).
-> Install: `npm i stock-sdk`. Upgrading from v1? Read the [v1 → v2 migration guide](https://stock-sdk.linkdiary.cn/en/guide/migration-v1-to-v2) first (**breaking changes, no compat aliases**).
->
-> 🚀 **Running on Node.js servers, quant pipelines, or AI Agents?** Check out our sibling package [`stock-node-sdk`](https://www.npmjs.com/package/stock-node-sdk): a strict superset of `stock-sdk` adding capability-aware multi-source failover (`SourceRouter`), `ProxyPool` / `CookieJar` / `FileCacheStore`, plus **`financial`**, **`news`** (24/7 flashes & CNINFO announcements), **`corporate`**, and **`bond`** namespaces. See the [Node Enhanced Guide](https://stock-sdk.linkdiary.cn/en/guide/node-sdk).
-
-## 📖 Official docs
-
-> ## 👉 https://stock-sdk.linkdiary.cn/en/
->
-> Full API, namespace overview, CLI / MCP guides, the online Playground, and the v1 → v2 migration guide all live here. Start with the docs for the fastest onboarding.
->
-> ([v1 stable docs](https://v1.stock-sdk.linkdiary.cn/en/) are archived)
-
-📦 [NPM](https://www.npmjs.com/package/stock-sdk) | 📖 [GitHub](https://github.com/chengzuopeng/stock-sdk) | 🎮 [Live Playground](https://stock-sdk.linkdiary.cn/playground/)
-
-🧭 [Stock Dashboard](https://chengzuopeng.github.io/stock-dashboard/): A stock market dashboard demo built with stock-sdk. Feel free to try it.
-
-## Why stock-sdk?
-
-If you're a frontend engineer, you may have encountered these problems:
-
-* Most stock market tools are in the **Python ecosystem**, making them hard to use directly in frontend
-* You want to build a quote dashboard / demo without maintaining an extra backend service
-* Financial APIs return messy, complex formats (GBK encoding / concurrency / batching)
-
-**stock-sdk's goal is simple:**
-
-> Let frontend engineers fetch stock market data elegantly, using the JavaScript / TypeScript they already know.
-
----
-
-## Use cases
-
-* 📊 Stock quote dashboards (Web / Admin)
-* 📈 Data visualization (ECharts / TradingView)
-* 🎓 Stock / finance course demos
-* 🧪 Quant strategy prototyping (JS / Node)
-* 🕒 Scheduled quote scraping in Node.js
-* 🖥️ Ad-hoc quotes from the terminal / 🤖 a data source for AI tools
-
----
-
-## Features
-
-- ✅ **Zero dependencies**, runs in both the browser and Node.js 18+; ships both **ESM** and **CommonJS**
-- ✅ **Namespaced API**: `sdk.quotes.cn()` / `sdk.kline.cn()` / `sdk.options.etf.dailyKline()`, grouped by domain, great IDE autocomplete
-- ✅ **Unified symbol model**: `string` as a first-class input — `sh600519` / `600519` / `600519.SH` / `00700` / `hk00700` / `AAPL` / `105.AAPL` are all parsed tolerantly; special indices supported (`930955` / `H30533` / `HSHCI` / `GDAXI`, [see the symbols guide](https://stock-sdk.linkdiary.cn/en/guide/symbols.html))
-- ✅ **A-shares / HK / US / mutual funds**: real-time quotes, daily/weekly/monthly K-lines, minute K-lines (1/5/15/30/60), intraday time-series
-- ✅ **Technical indicators**: MA / MACD / BOLL / KDJ / RSI / WR / BIAS / CCI / ATR / OBV / ROC / DMI / SAR / KC
-- ✅ **Chip distribution (CYQ)**: `sdk.chips.cn/hk/us` — profit ratio / average cost / 90-70 cost ranges & concentration / chip-peak histogram (Eastmoney's algorithm computed locally, no new data source)
-- ✅ **Signals / screener / backtest**: `calcSignals` (golden/death cross, overbought/oversold, etc.), a chainable screener, local backtesting
-- ✅ **Futures / options / fund flow / dragon-tiger list / northbound / block trades / margin / limit-up pool** and more
-- ✅ **Mutual-fund deep data**: NAV history, peer-ranking trends, deep profiles (top holdings / managers / scale), fund/ETF dividends, **theme funds**
-- ✅ **Subpath exports**: `stock-sdk/{indicators,signals,symbols,screener,cache,errors}` — pure-compute imports don't pull in the network layer (tree-shake friendly)
-- ✅ **Unified error system**: only `SdkError` is thrown to callers, each with a stable `code`, importable from `stock-sdk/errors`
-- ✅ **Request governance**: per-provider retry / rate-limit / circuit-breaker + injectable `fetchImpl` / `signal` / lifecycle `hooks`
-- ✅ **CLI**: `stock-sdk quote 600519` to pull quotes straight from the terminal
-- ✅ **Built-in MCP server**: `stock-sdk mcp` wires up Cursor / Claude / Codex and other AI tools in one line (hand-written, zero deps, no `@modelcontextprotocol/sdk`)
-
----
-
-## Installation
+## Install and get started
 
 ```bash
-# Latest (v2: namespaced API / CLI / MCP)
 npm install stock-sdk
-
-# v1 legacy (frozen, critical fixes only)
-npm install stock-sdk@legacy
 ```
-
-## Quick start
 
 ```ts
 import { StockSDK } from 'stock-sdk';
@@ -109,9 +39,9 @@ const all = await sdk.batch.cn({ concurrency: 5 });
 console.log(`${all.length} stocks`);
 ```
 
-> HK `'00700'` / `'hk00700'`, US `'AAPL'` / `'105.AAPL'` — all normalized by `normalizeSymbol`.
+Requests are subject to provider CORS rules and your page’s content security policy. Try them from your network in the Playground. Use `quotes` and `kline` for charts or import pure functions from `stock-sdk/indicators` to work offline with your own price series.
 
----
+Includes ESM, CommonJS and TypeScript declarations. Compatible with Node.js 18+.
 
 ## A-share research and sentiment
 
@@ -136,73 +66,9 @@ const industries = await sdk.sentiment.hotBoards({ type: 'industry' })
 
 [board](https://stock-sdk.linkdiary.cn/en/api/board) / [reference](https://stock-sdk.linkdiary.cn/en/api/reference) / [sentiment](https://stock-sdk.linkdiary.cn/en/api/sentiment)
 
-## Command line (CLI)
-
-After install you get the `stock-sdk` command (or use `npx`):
-
-```bash
-# Quotes (market auto-detected from the code)
-npx stock-sdk quote 600519 00700 AAPL
-# K-line with output truncation
-npx stock-sdk kline 600519 --period weekly --limit 30
-# With technical indicators
-npx stock-sdk indicators 600519 --ma 5,10,20 --macd
-# Search
-npx stock-sdk search 茅台
-# Direct access to any namespace method
-npx stock-sdk quotes cn sh600519 sz000001
-```
-
-The CLI defaults to JSON output and accepts `--format table|csv`, `--pretty`, and `--limit N`. Invalid arguments produce exit code `2`. Run `stock-sdk fundFlow rank --help` to see the ranking pagination flags.
-
----
-
-## 🤖 AI / MCP integration
-
-v2 ships a built-in, zero-dependency MCP server — start it with one command:
-
-```bash
-npx stock-sdk mcp
-```
-
-Wire it into Cursor / Claude Desktop / Codex / Gemini, etc. (`mcpServers` config):
-
-```json
-{
-  "mcpServers": {
-    "stock-sdk": {
-      "command": "npx",
-      "args": ["-y", "stock-sdk", "mcp"]
-    }
-  }
-}
-```
-
-`STOCK_SDK_MCP_TOOLS=core|full|<comma-separated tool names>` controls the tool set (default `core`).
-
-To expose the full MCP tool set when launching through `npx`, add the `env` entry:
-
-```json
-{
-  "mcpServers": {
-    "stock-sdk": {
-      "command": "npx",
-      "args": ["-y", "stock-sdk", "mcp"],
-      "env": { "STOCK_SDK_MCP_TOOLS": "full" }
-    }
-  }
-}
-```
-
-MCP validates array entries and nested indicator settings before calling the SDK. It keeps the newest K-lines and signals when results exceed its limits. Fund NAV and peer-rank tools accept `startDate` and `endDate` and report the returned interval in `coverage`. [MCP tool docs](https://stock-sdk.linkdiary.cn/en/mcp/tools)
-
-The SDK ships seven scenario AI Skills as MCP Prompts. `STOCK_SDK_MCP_PROMPTS` selects skills, and the client discovers those that the active tool set can run. Set both the tool and prompt tiers to `full` to use all seven. [AI Skills docs](https://stock-sdk.linkdiary.cn/en/skills/)
-
-👉 [Full MCP docs](https://stock-sdk.linkdiary.cn/en/mcp/)
-
----
-
 ## Signals / screener / backtest
+
+MACD and BIAS round only their outputs. Pass enriched bars directly to `calcSignals` to preserve the MACD crossover direction through rounding. Serializing to JSON discards that extra precision.
 
 ```ts
 import { calcSignals } from 'stock-sdk/signals';
@@ -272,6 +138,10 @@ import { MemoryCacheStore, cacheThrough } from 'stock-sdk/cache';
 import { SdkError, isSdkError, getSdkErrorCode } from 'stock-sdk/errors';
 ```
 
+[`calcRSI`](https://stock-sdk.linkdiary.cn/en/api/indicators#calcrsi) returns a neutral `50` after a flat warm-up. A missing close and the next bar both yield `null`.
+
+[`calcCCI`](https://stock-sdk.linkdiary.cn/en/api/indicators#calccci) returns `0` when typical prices in a full window differ only by floating-point rounding. It returns `null` during warm-up or if any high, low or close is missing.
+
 ---
 
 ## Market coverage matrix
@@ -287,7 +157,7 @@ Coverage varies by market — this table helps you quickly check whether the SDK
 | Minute K-line (5/15/30/60) | ✅ | ✅ `kline.hkMinute` | ✅ `kline.usMinute` | ⚠️ listed ETF/LOF | ❌ | ❌ |
 | Chip distribution (CYQ) | ✅ `chips.cn` | ✅ `chips.hk` | ✅ `chips.us` | — | — | — |
 | Intraday (1-min) | ✅ `quotes.timeline` | ✅ `kline.hkMinute`(period='1') | ✅ `kline.usMinute`(period='1') | ⚠️ listed ETF/LOF | ❌ | ✅ ETF options |
-| Dividends | ✅ | ❌ | ❌ | ✅ fund + ETF | — | — |
+| Dividends | ✅ | ❌ | ❌ | ✅ Funds + ETF | — | — |
 | Fund flow | ✅ stock/market/rank/sector | ❌ | ❌ | — | — | — |
 | Sectors (industry / concept) | ✅ | ❌ | ❌ | ❌ | — | — |
 | Dragon-tiger list | ✅ | — | — | — | — | ✅ option LHB |
@@ -329,12 +199,21 @@ Coverage varies by market — this table helps you quickly check whether the SDK
 | `sdk.reference` | `.shareCapital` / `.listingDates` / `.dividendDetail` / `.tradingCalendar` |
 | top-level | `sdk.search(keyword)` |
 
-`sdk.quotes.fundFlow(codes)` provides Eastmoney-sourced real-time A-share fund-flow snapshots, including main/small-order inflow, outflow, net amount, and ratios. Use `sdk.fundFlow.*` for history, rankings, and sector flows.
+Use `sdk.quotes.fundFlow(codes)` for A-share fund flow snapshots and `sdk.fundFlow.*` for history, rankings and sectors.
 
-> Indicator math moved from the main package to a subpath: `import { calcMACD } from 'stock-sdk/indicators'`.
 > Migrating from the v1 flat API? See the [v1 → v2 migration guide](https://stock-sdk.linkdiary.cn/en/guide/migration-v1-to-v2) (with the full `sdk.getXxx()` → `sdk.<ns>.<method>()` mapping).
 
----
+## CLI and MCP
+
+On Node.js 18+, the CLI supports 101 methods. MCP exposes 31 tools by default. Set `STOCK_SDK_MCP_TOOLS=full` for all 100 tools.
+
+```bash
+npx stock-sdk quote 600519 --pretty
+npx stock-sdk kline 600519 --period daily --limit 30
+npx stock-sdk mcp
+```
+
+[CLI](https://stock-sdk.linkdiary.cn/en/cli/) · [MCP](https://stock-sdk.linkdiary.cn/en/mcp/installation)
 
 ## Dev checks
 
@@ -342,8 +221,10 @@ Coverage varies by market — this table helps you quickly check whether the SDK
 pnpm typecheck
 pnpm build
 pnpm test
-pnpm test:integration:smoke   # smoke integration (real network)
-pnpm test:integration:full    # full integration regression
+pnpm docs:check
+pnpm test:integration:smoke   # provider smoke tests (real network)
+pnpm test:pack
+pnpm test:integration:full
 ```
 
 ---
@@ -354,7 +235,7 @@ pnpm test:integration:full    # full integration regression
 
 ---
 
-🌐 [Website](https://stock-sdk.linkdiary.cn) | 📦 [NPM](https://www.npmjs.com/package/stock-sdk) | 📖 [GitHub](https://github.com/chengzuopeng/stock-sdk) | 🎮 [Live Demo](https://stock-sdk.linkdiary.cn/playground/) | 🧭 [Stock Dashboard](https://chengzuopeng.github.io/stock-dashboard/) | 🐛 [Issues](https://github.com/chengzuopeng/stock-sdk/issues)
+🌐 [Website](https://stock-sdk.linkdiary.cn) | 📦 [NPM (`stock-sdk`)](https://www.npmjs.com/package/stock-sdk) | 📖 [GitHub](https://github.com/chengzuopeng/stock-sdk) | 🎮 [Live Demo](https://stock-sdk.linkdiary.cn/playground/) | 🧭 [Stock Dashboard](https://chengzuopeng.github.io/stock-dashboard/) | 🐛 [Issues](https://github.com/chengzuopeng/stock-sdk/issues)
 
 ---
 

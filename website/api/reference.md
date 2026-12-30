@@ -192,5 +192,5 @@ const isOpen = days.includes('2026-06-01');
 ## 注意事项
 
 1. **缓存**：`tradingCalendar` 底层带约 12 小时缓存，`sdk.calendar.*` 的交易日相关方法复用同一份数据。
-2. **市场范围**：双端基础包 `stock-sdk` 的交易日历与 `dividendDetail` 均针对 A 股；若使用 Node 增强版 `stock-node-sdk`，`dividendDetail` 额外支持**港股（东财直连）与美股（东财直连 + Nasdaq 备源）**，且 A 股支持东财 / 新浪 HTML 双源容错（详见 [Node 增强版指南](../guide/node-sdk.md)）。
+2. **市场范围**。交易日历与 `dividendDetail` 均针对 A 股。
 3. **高层便利方法优先**：判断「是否交易日 / 下一交易日 / 市场状态」请优先用 [`sdk.calendar`](./calendar.md)，无需自行处理原始数组。

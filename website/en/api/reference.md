@@ -173,5 +173,5 @@ Returns `Promise<string[]>`, elements being `'YYYY-MM-DD'` strings sorted ascend
 ## Notes
 
 1. **Cache**: `tradingCalendar` is backed by a ~12-hour cache, which the trading-day methods in `sdk.calendar.*` reuse.
-2. **Market scope**: In the universal `stock-sdk` package, both the trading calendar and `dividendDetail` target A-shares. When using the Node enhanced edition `stock-node-sdk`, `dividendDetail` also supports **HK (Eastmoney direct) and US (Eastmoney direct + Nasdaq fallback)** stocks, plus Eastmoney / Sina HTML dual-source failover for A-shares (see [Node Enhanced Guide](../guide/node-sdk.md)).
+2. The trading calendar and `dividendDetail` cover mainland A-shares.
 3. **Prefer high-level conveniences**: for "is trading day / next trading day / market status", prefer [`sdk.calendar`](./calendar.md) instead of handling the raw array yourself.

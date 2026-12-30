@@ -1,8 +1,9 @@
-import type { MarketTz } from '../core/time';
-import type { ProviderId } from '../router/types';
+import type { MarketTz } from '../../core/time';
+import type { ProviderId } from '../../router/types';
 
 /**
  * 7×24 实时财经快讯条目
+ * @deprecated 仅为 2.x 应用保留的类型声明。
  */
 export interface MarketNewsFlash {
   /** 快讯唯一 ID */
@@ -29,6 +30,7 @@ export interface MarketNewsFlash {
 
 /**
  * 上市公司公告条目
+ * @deprecated 仅为 2.x 应用保留的类型声明。
  */
 export interface StockAnnouncement {
   /** 公告 ID */
@@ -55,6 +57,7 @@ export interface StockAnnouncement {
 
 /**
  * 7×24 快讯查询选项
+ * @deprecated 仅为 2.x 应用保留的类型声明。
  */
 export interface NewsFlashOptions {
   /** 页码（默认 1） */
@@ -65,6 +68,7 @@ export interface NewsFlashOptions {
 
 /**
  * 上市公司公告查询选项
+ * @deprecated 仅为 2.x 应用保留的类型声明。
  */
 export interface AnnouncementQueryOptions {
   /** 按股票代码过滤（如 '600519'，不传返回全市场最新公告） */
