@@ -59,6 +59,11 @@ for (const name of selected.length ? selected : Object.keys(engines)) {
     for (const locale of ['', 'en/']) {
       await page.goto('https://docs.test' + base + locale + 'playground/');
       await page.waitForFunction(() => !!window.sdk);
+      await page.locator('.btn-toggle-code').click();
+      const snippet = page.locator('.shiki-wrapper pre.shiki code');
+      await snippet.waitFor({ state: 'visible' });
+      assert.match(await snippet.innerText(), /sdk\.quotes\.cn\(/);
+      assert.ok(await snippet.locator('span[style]').count() > 0);
       const result = await page.evaluate(async (cdn) => {
         const { sdk } = window;
         const { StockSDK } = await import(cdn + 'index.js');
