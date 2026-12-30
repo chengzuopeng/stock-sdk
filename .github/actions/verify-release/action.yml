@@ -1,0 +1,40 @@
+name: Verify stock-sdk release
+description: Build and check the release tarball with the same toolchain in CI and Publish.
+outputs:
+  tarball:
+    description: Absolute path to the verified tarball
+    value: ${{ steps.pack.outputs.tarball }}
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v6
+
+    - uses: actions/setup-node@v6
+      with:
+        node-version: 24
+        cache: pnpm
+
+    - name: Set up npm for Trusted Publishing
+      shell: bash
+      run: |
+        npm install --global npm@12.2.3
+        npm --version
+
+    - name: Install, build and test
+      shell: bash
+      run: |
+        pnpm install --frozen-lockfile
+        pnpm typecheck
+        pnpm build
+        pnpm test
+
+    - name: Check the release tarball
+      id: pack
+      shell: bash
+      run: |
+        version=$(node -p "require('./package.json').version")
+        dir=$(mktemp -d)
+        pnpm pack --pack-destination "$dir"
+        tarball="$dir/stock-sdk-$version.tgz"
+        pnpm test:pack "$tarball"
+        echo "tarball=$tarball" >> "$GITHUB_OUTPUT"
