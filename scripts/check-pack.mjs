@@ -11,10 +11,18 @@ const run = (command, args, input) =>
   execFileSync(command, args, { cwd: temp, encoding: 'utf8', timeout: 90000, input });
 
 try {
-  const [packed] = JSON.parse(
-    execFileSync('npm', ['pack', '--ignore-scripts', '--json', '--pack-destination', temp])
+  // Publish passes the exact pnpm tarball. Local checks can still pack the working tree.
+  const target = process.argv[2] ?? '.';
+  const report = JSON.parse(
+    execFileSync('npm', ['pack', '--ignore-scripts', '--json', '--pack-destination', temp, target])
   );
+  // npm <12 returns an array. npm 12 keys the same entries by package name.
+  const packages = Object.values(report);
+  assert.equal(packages.length, 1, 'Expected npm pack to produce exactly one package');
+  const [packed] = packages;
   assert.equal(packed.name, 'stock-sdk');
+  assert.equal(packed.version, JSON.parse(readFileSync('package.json', 'utf8')).version);
+  assert.equal(packed.filename, `stock-sdk-${packed.version}.tgz`);
   for (const { path } of packed.files) {
     assert.match(path, /^(dist\/|README(?:_EN)?\.md$|LICENSE$|package\.json$)/);
   }

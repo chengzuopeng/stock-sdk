@@ -19,29 +19,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-
-      - name: Setup Node
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Upgrade npm
-        run: npm install -g npm@latest
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Typecheck, build & test
-        run: |
-          pnpm typecheck
-          pnpm build
-          pnpm test
-          pnpm test:pack
+      - name: Verify release
+        id: release
+        uses: ./.github/actions/verify-release
 
       - name: Verify tag and publish stock-sdk
+        env:
+          TARBALL: ${{ steps.release.outputs.tarball }}
         run: |
           VERSION=$(node -p "require('./package.json').version")
           if [[ "$GITHUB_EVENT_NAME" != "workflow_dispatch" && "$GITHUB_REF_NAME" != "v$VERSION" && "$GITHUB_REF_NAME" != "stock-sdk@$VERSION" ]]; then
@@ -56,6 +40,4 @@ jobs:
             *)        TAG=latest ;;
           esac
           echo "Publishing stock-sdk@${VERSION} with dist-tag: ${TAG}"
-          PACK_DIR=$(mktemp -d)
-          pnpm pack --pack-destination "$PACK_DIR"
-          npm publish "$PACK_DIR/stock-sdk-${VERSION}.tgz" --access public --tag "$TAG"
+          npm publish "$TARBALL" --access public --tag "$TAG"
