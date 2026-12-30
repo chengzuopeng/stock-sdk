@@ -79,5 +79,5 @@ import { normalizeSymbol } from 'stock-sdk/symbols'
 ## 约定
 
 - **方法表 → 调用示例 → 返回说明** 是每个 API 页的统一结构。
-- 返回值遵循 v2 统一数据契约：基础字段 `symbol` / `market` / `assetType` / `exchange` / `currency` / `timestamp` / `tz` / `source`；`raw` 字段已移除；`timestamp` 为 `number | null`（无法解析为 `null`）；百分比为百分数（如 `5.2`）。金额 / 价格 / 成交量有统一目标口径，但当前 beta 的运行值仍以各 provider 原始口径为准。详见 [统一数据契约](/guide/migration-v1-to-v2)。
-- v2 SDK 仍在实现中，命名空间与方法名稳定，**精确参数 / 返回字段以最终实现为准**。
+- [行情对象](/api/quotes)包含 `code`、`market`、`assetType` 和 `source`。提供 `timestamp` 的接口使用毫秒时间戳，时间无法解析时返回 `null`。
+- 涨跌幅 5.2% 表示为 `5.2`。跨市场比较时，请先核对各数据源的价格、成交额和成交量单位。详见[迁移指南](/guide/migration-v1-to-v2)。

@@ -10,7 +10,7 @@ stock-sdk supports three adjustment modes on its K-line endpoints.
 |---|---|---|
 | `qfq` | **Forward adjustment**: anchored to the latest price, correcting historical prices backward | Charting, technical indicators, backtesting (**most common**) |
 | `hfq` | **Backward adjustment**: anchored to the earliest price, accumulating forward | Long-term cumulative return, true gains across multiple ex-rights events |
-| `none` | **No adjustment**: raw prices, gaps preserved | Reconstructing actual historical trade prices, reconciliation |
+| `''` | **No adjustment**: raw prices, gaps preserved | Reconstructing actual historical trade prices, reconciliation |
 
 The intuitive difference:
 
@@ -32,7 +32,7 @@ const qfq = await sdk.kline.cn('600519')
 
 // Explicitly specify the adjustment mode
 const hfq = await sdk.kline.cn('600519', { adjust: 'hfq' })  // backward
-const raw = await sdk.kline.cn('600519', { adjust: 'none' }) // unadjusted
+const raw = await sdk.kline.cn('600519', { adjust: '' }) // unadjusted
 ```
 
 HK and US K-lines work the same way:
@@ -42,8 +42,8 @@ const hk = await sdk.kline.hk('00700', { adjust: 'qfq' })
 const us = await sdk.kline.us('AAPL', { adjust: 'hfq' })
 ```
 
-::: tip Parameters follow the implementation
-The exact parameter name (e.g. the value set for `adjust`) and its default follow the final implementation; this page assumes one of `qfq` / `hfq` / `none`, defaulting to `qfq`. Whether minute K-lines support adjustment likewise follows the implementation.
+::: tip SDK and CLI
+For historical bars the SDK defaults to `adjust: 'qfq'`. Use `adjust: ''` for unadjusted prices. The CLI maps `--adjust none` to that empty string. Minute bars support adjustment for 5, 15, 30 and 60 minutes. The one-minute timeline ignores it.
 :::
 
 ## Backtesting notes
@@ -52,7 +52,7 @@ The adjustment mode directly determines whether your backtest is correct, so be 
 
 1. **Backtests generally use forward adjustment (`qfq`)**. Forward-adjusted K-lines are continuous and gap-free, so technical indicators (MAs, MACD, etc.) and entry/exit logic aren't disturbed by ex-rights gaps. Since K-line endpoints default to `qfq`, you usually need no extra config.
 
-2. **Don't run trend strategies on unadjusted data**. `none` has a large gap on ex-rights dates, which crossover and breakout strategies will misread as a "crash / surge", producing false signals.
+2. **Don't run trend strategies on unadjusted data**. Unadjusted prices can show a large gap on ex-rights dates, which crossover and breakout strategies will misread as a "crash / surge", producing false signals.
 
 3. **Consider backward adjustment for long-term absolute returns**. If you care about "the true cumulative return of holding for N years", `hfq` folds dividend and bonus-share gains into the price, closer to actual holding return than forward adjustment—but `hfq` prices scale up over time and shouldn't be compared directly with the current price.
 
@@ -69,8 +69,7 @@ const sdk = new StockSDK()
 
 // Forward-adjusted by default + indicators attached, ready as backtest input
 const kline = await sdk.kline.withIndicators('600519', {
-  ma: [5, 20],
-  macd: true,
+  indicators: { ma: [5, 20], macd: true },
 })
 // Hand off to the backtest engine in stock-sdk/screener
 ```

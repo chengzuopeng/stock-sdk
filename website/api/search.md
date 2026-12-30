@@ -93,12 +93,8 @@ type SearchResultType =
 ```ts
 import { generateSearchExternalLinks } from 'stock-sdk';
 
-interface ExternalLink {
-  name: string;
-  url: string;
-}
-
-function generateSearchExternalLinks(result: SearchResult): ExternalLink[];
+type SearchResult = Parameters<typeof generateSearchExternalLinks>[0];
+type ExternalLink = ReturnType<typeof generateSearchExternalLinks>[number];
 ```
 
 ### 调用示例

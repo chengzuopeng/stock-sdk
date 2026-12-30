@@ -74,31 +74,32 @@ const timeline = await sdk.quotes.timeline('600519') // single code
 A-share / HK / US / fund quotes return a **union discriminated by `assetType`** named `Quote`. Narrow with `switch` first, then access market-specific fields:
 
 ```ts
-const [q] = await sdk.quotes.cn(['600519'])
+const [stocks, funds] = await Promise.all([
+  sdk.quotes.cn(['600519']),
+  sdk.quotes.fund(['161725']),
+])
 
-switch (q.assetType) {
-  case 'stock':
-    console.log(q.bid, q.ask, q.turnoverRate, q.pe) // A-share specific
-    break
-  case 'fund':
-    console.log(q.nav, q.accNav) // fund specific
-    break
+for (const q of [...stocks, ...funds]) {
+  switch (q.assetType) {
+    case 'stock':
+      console.log(q.bid, q.ask, q.turnoverRate, q.pe) // A-share specific
+      break
+    case 'fund':
+      console.log(q.nav, q.accNav) // fund specific
+      break
+  }
 }
 ```
 
-### Base fields (shared by all quotes)
+### Shared fields of `Quote`
 
 | Field | Type | Description |
 |---|---|---|
-| `symbol` | `string` | Normalized standard symbol |
 | `code` | `string` | Bare code (no prefix, e.g. `600519`) |
 | `name` | `string` | Name |
-| `market` | `'CN' \| 'HK' \| 'US' \| 'GLOBAL'` | Trading region |
-| `assetType` | `'stock' \| 'fund' \| ...` | Asset type (union discriminant) |
-| `exchange` | `string` | Exchange (e.g. `SSE` / `HKEX` / `NASDAQ`) |
-| `currency` | `string` | ISO quote currency (`CNY` / `HKD` / `USD`); determines the unit of amounts / prices below |
+| `market` | `'CN' \| 'HK' \| 'US'` | Trading region |
+| `assetType` | `'stock' \| 'fund' \| 'index'` | Asset type (union discriminant) |
 | `source` | `string` | Data source (`tencent` / `eastmoney` / `sina`) |
-| `time` | `string` | Raw time string (market timezone) |
 | `timestamp` | `number \| null` | UTC ms; `null` when unparseable |
 | `tz` | `MarketTz` | Market timezone |
 
@@ -106,22 +107,22 @@ switch (q.assetType) {
 
 | Field | Type | Description |
 |---|---|---|
-| `price` | `number` | Current price (current beta follows the provider's raw convention) |
+| `price` | `number` | Current price (the SDK follows the provider's raw convention) |
 | `prevClose` / `open` / `high` / `low` | `number` | Prev close / open / high / low |
 | `change` | `number` | Change amount |
 | `changePercent` | `number` | Change percent (percentage number, e.g. `5.2`) |
-| `volume` | `number` | Volume (current beta follows the provider's raw convention) |
-| `amount` | `number` | Turnover (current beta follows the provider's raw convention) |
+| `volume` | `number` | Volume (the SDK follows the provider's raw convention) |
+| `amount` | `number` | Turnover (the SDK follows the provider's raw convention) |
 
-A-share (`StockQuote`) additionally carries five-level `bid` / `ask`, `turnoverRate`, `pe`, `pb`, `limitUp`, `limitDown`, etc.; HK carries `lotSize`; US carries `pe` / `pb`. Funds (`FundQuote`) carry `nav` / `accNav` / `change` / `changePercent`.
+`FullQuote` includes five levels of `bid` and `ask`, `turnoverRate`, `pe` and `pb`. Hong Kong quotes include `lotSize` and `currency`. US quotes include `pe` and `pb`. Stocks and indices have `time`. For funds use `navDate`, `nav`, `accNav` and `change`.
 
 ::: tip Unit conventions
 - Percentages are **percentage numbers** (`5.2` means 5.2%, not `0.052`).
-- Amounts / prices target each market's **base quote currency** (CN = CNY / HK = HKD / US = USD), indicated by `currency`, with **no cross-currency conversion**.
+- Amounts / prices target each market's **base quote currency** (CN = CNY / HK = HKD / US = USD), with **no cross-currency conversion**.
 - Volume targets the **shares** unit.
-- The current beta has not completed per-source unit calibration, so runtime values still follow each provider's raw convention (for example, Tencent A-share volume is lots and turnover is in 10k CNY).
+- Runtime values still follow each provider's raw convention (for example, Tencent A-share volume is lots and turnover is in 10k CNY).
 - Invalid timestamps are `null` (no longer `NaN`).
-- The `raw` field is removed; for debugging raw payloads, use the provider-level `getXxxRaw()`.
+- Use [`batch.raw`](/en/api/batch) to inspect raw Tencent quotes.
 :::
 
-> Fields are subject to the implementation. The full field list is finalized along with `src/sdk/namespaces/quotesNs.ts` and the type definitions.
+> `quotes.cnSimple` returns `SimpleQuote[]`. These compact quotes omit timestamps and depth. For full field definitions see [the quote types](https://github.com/chengzuopeng/stock-sdk/blob/master/src/types/quotes.ts).

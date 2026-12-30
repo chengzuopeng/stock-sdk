@@ -20,6 +20,9 @@ This repository now maintains stock-sdk alone. The v2 public API, CLI and MCP re
 ### Fixed
 
 - MACD and BIAS now round only the final values, reducing errors for low-priced instruments. BIAS returns `null` for zero means. MACD crosses preserve the direction before rounding when using SDK indicator objects directly. Historical values, crossover dates and backtest results may change.
+- RSI returns 50 for an initially flat window or when average gains and losses decay to near zero. A missing current or previous price produces `null`.
+- The MCP server waits up to 30 seconds by default for pending requests after standard input closes and runs the close callback once.
+- The symbol parser now recognizes the Eastmoney identifiers `100.DJIA`, `100.SPX` and `100.NDX` when reading them back.
 
 ## v2.5.1
 

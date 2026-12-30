@@ -16,10 +16,13 @@ import { screen, backtest } from 'stock-sdk/screener'
 ## screen · 链式选股
 
 ```ts
+import { screen } from 'stock-sdk/screener'
+
+const allQuotes = await sdk.batch.cn()
 const picks = screen(allQuotes)
   .where(q => q.pe != null && q.pe < 20)
-  .where(q => q.changePercent > 3)
-  .sortBy(q => q.amount)        // 默认降序；.sortBy(sel, 'asc') 升序
+  .where(q => q.changePercent != null && q.changePercent > 3)
+  .sortBy(q => q.amount ?? 0)        // 默认降序；.sortBy(sel, 'asc') 升序
   .top(20)
 ```
 
@@ -30,6 +33,9 @@ const picks = screen(allQuotes)
 ## backtest · 回测
 
 ```ts
+import { backtest } from 'stock-sdk/screener'
+
+const klines = await sdk.kline.cn('600519')
 const report = backtest({
   klines,                              // 任意含 close 的序列（如 sdk.kline.cn 输出）
   strategy: (bar, i, series) => {      // 每根 K 线返回 'buy' | 'sell' | 'hold'

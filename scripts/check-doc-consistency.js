@@ -128,8 +128,13 @@ for (const method of generatedMeta.sdk.methods) {
 }
 
 for (const locale of ['zh', 'en']) {
+  const prefix = locale === 'en' ? `${docsDir}/en` : docsDir;
+  const changelog = await readText(`${prefix}/changelog.md`);
+  if (changelog.match(/^## v(\S+)/m)?.[1] !== generatedMeta.package.version) {
+    errors.push(`${prefix}/changelog.md should start with v${generatedMeta.package.version}`);
+  }
   const expected = `${renderSummaryMarkdown(docsMeta, generatedMeta, locale)}\n`;
-  const file = locale === 'en' ? `${docsDir}/en/summary.md` : `${docsDir}/summary.md`;
+  const file = `${prefix}/summary.md`;
   if (await readText(file) !== expected) {
     errors.push(`${file} is out of date. Run \`pnpm docs:meta\`.`);
   }

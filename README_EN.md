@@ -45,6 +45,8 @@ Includes ESM, CommonJS and TypeScript declarations. Compatible with Node.js 18+.
 
 ## A-share research and sentiment
 
+> These seven methods require `stock-sdk` 2.6.0 or later. Until 2.6.0 is published, build `master` locally with `pnpm install --frozen-lockfile` and `pnpm build`. The current npm release (2.5.1) does not include them.
+
 Look up board membership and selection reasons, review share capital and listing dates, or compare popularity rankings. Eastmoney and Tonghuashun use distinct concept codes.
 
 ```ts
@@ -71,25 +73,32 @@ const industries = await sdk.sentiment.hotBoards({ type: 'industry' })
 MACD and BIAS round only their outputs. Pass enriched bars directly to `calcSignals` to preserve the MACD crossover direction through rounding. Serializing to JSON discards that extra precision.
 
 ```ts
+import { StockSDK } from 'stock-sdk';
 import { calcSignals } from 'stock-sdk/signals';
 import { screen, backtest } from 'stock-sdk/screener';
 
+const sdk = new StockSDK();
+const kline = await sdk.kline.withIndicators('600519', {
+  indicators: { ma: [5, 20], rsi: true },
+});
+const all = await sdk.batch.cn();
+
 // Event detection (golden/death cross, overbought/oversold) on indicator-enriched K-lines
-const signals = calcSignals(klineWithIndicators, {
+const signals = calcSignals(kline, {
   ma: { fast: 5, slow: 20 },
   rsi: {},
 });
 
 // Chainable screening over any quote array — purely local, no network
-const picks = screen(allQuotes)
+const picks = screen(all)
   .where((q) => q.pe != null && q.pe < 20)
-  .where((q) => q.changePercent > 3)
-  .sortBy((q) => q.amount)
+  .where((q) => q.changePercent != null && q.changePercent > 3)
+  .sortBy((q) => q.amount ?? 0)
   .top(20);
 
 // Local backtest
 const report = backtest({
-  klines,
+  klines: kline,
   strategy: (bar, i, all) => 'hold', // return 'buy' | 'sell' | 'hold'
 });
 console.log(report.totalReturn, report.winRate, report.maxDrawdown);

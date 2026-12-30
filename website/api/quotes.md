@@ -74,31 +74,32 @@ const timeline = await sdk.quotes.timeline('600519') // 单个代码
 A 股 / 港股 / 美股 / 基金行情返回**以 `assetType` 判别的联合类型** `Quote`。先用 `switch` 收窄，再访问各市场专有字段：
 
 ```ts
-const [q] = await sdk.quotes.cn(['600519'])
+const [stocks, funds] = await Promise.all([
+  sdk.quotes.cn(['600519']),
+  sdk.quotes.fund(['161725']),
+])
 
-switch (q.assetType) {
-  case 'stock':
-    console.log(q.bid, q.ask, q.turnoverRate, q.pe) // A 股专有
-    break
-  case 'fund':
-    console.log(q.nav, q.accNav) // 基金专有
-    break
+for (const q of [...stocks, ...funds]) {
+  switch (q.assetType) {
+    case 'stock':
+      console.log(q.bid, q.ask, q.turnoverRate, q.pe) // A 股专有
+      break
+    case 'fund':
+      console.log(q.nav, q.accNav) // 基金专有
+      break
+  }
 }
 ```
 
-### 基础字段（所有行情共有）
+### `Quote` 的共有字段
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
-| `symbol` | `string` | 规范化标准符号 |
 | `code` | `string` | 纯代码（无前缀，如 `600519`） |
 | `name` | `string` | 名称 |
-| `market` | `'CN' \| 'HK' \| 'US' \| 'GLOBAL'` | 交易区域 |
-| `assetType` | `'stock' \| 'fund' \| ...` | 资产类型（联合判别字段） |
-| `exchange` | `string` | 交易所（如 `SSE` / `HKEX` / `NASDAQ`） |
-| `currency` | `string` | ISO 计价货币（`CNY` / `HKD` / `USD`），决定下方金额 / 价格单位 |
+| `market` | `'CN' \| 'HK' \| 'US'` | 交易区域 |
+| `assetType` | `'stock' \| 'fund' \| 'index'` | 资产类型（联合判别字段） |
 | `source` | `string` | 数据来源（`tencent` / `eastmoney` / `sina`） |
-| `time` | `string` | 原始时间字符串（市场时区） |
 | `timestamp` | `number \| null` | UTC 毫秒；无法解析为 `null` |
 | `tz` | `MarketTz` | 市场时区 |
 
@@ -106,22 +107,22 @@ switch (q.assetType) {
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
-| `price` | `number` | 现价（当前 beta 以数据源原始口径为准） |
+| `price` | `number` | 现价（以数据源原始口径为准） |
 | `prevClose` / `open` / `high` / `low` | `number` | 昨收 / 今开 / 最高 / 最低 |
 | `change` | `number` | 涨跌额 |
 | `changePercent` | `number` | 涨跌幅（百分数，如 `5.2`） |
-| `volume` | `number` | 成交量（当前 beta 以数据源原始口径为准） |
-| `amount` | `number` | 成交额（当前 beta 以数据源原始口径为准） |
+| `volume` | `number` | 成交量（以数据源原始口径为准） |
+| `amount` | `number` | 成交额（以数据源原始口径为准） |
 
-A 股（`StockQuote`）额外含五档 `bid` / `ask`、`turnoverRate`、`pe`、`pb`、`limitUp`、`limitDown` 等；港股含 `lotSize`；美股含 `pe` / `pb`。基金（`FundQuote`）则为 `nav` / `accNav` / `change` / `changePercent`。
+A 股 `FullQuote` 额外含五档 `bid` / `ask`、`turnoverRate`、`pe` 和 `pb`。港股含 `lotSize` 和 `currency`，美股含 `pe` 和 `pb`。股票和指数的原始时间见 `time`。基金使用 `navDate`、`nav`、`accNav` 和 `change`。
 
 ::: tip 口径约定
 - 百分比为**百分数**（`5.2` 表示 5.2%，非 `0.052`）。
-- 金额 / 价格目标口径为各市场**计价货币主单位**（A股=元 / 港股=港元 / 美股=美元），由 `currency` 标明，**不跨币种折算**。
+- 金额 / 价格目标口径为各市场**计价货币主单位**（A股=元 / 港股=港元 / 美股=美元），**不跨币种折算**。
 - 成交量目标口径为**股**。
-- 当前 beta 尚未完成逐源单位校准，运行值仍以各 provider 原始口径为准（例如腾讯 A 股成交量为手、成交额为万元）。
+- 当前尚未完成逐源单位校准，运行值仍以各 provider 原始口径为准（例如腾讯 A 股成交量为手、成交额为万元）。
 - 无效时间用 `null` 表示（不再是 `NaN`）。
-- `raw` 字段已移除；如需调试原始报文，使用 provider 层的 `getXxxRaw()`。
+- 需要查看腾讯原始行情时可用 [`batch.raw`](/api/batch)。
 :::
 
-> 具体字段以实现为准。完整字段列表随 `src/sdk/namespaces/quotesNs.ts` 与各类型定义最终确定。
+> `quotes.cnSimple` 单独返回 `SimpleQuote[]`，省略时间戳和盘口等字段。完整定义见[行情类型](https://github.com/chengzuopeng/stock-sdk/blob/master/src/types/quotes.ts)。

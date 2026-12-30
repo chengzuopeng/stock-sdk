@@ -56,7 +56,7 @@ v2 collapses the quote types into a **discriminated union** `Quote` keyed by `as
 - Base fields: `symbol` / `market` / `assetType` / `exchange` / `currency` / `timestamp` / `tz` / `source`.
 - `timestamp` is `number | null` (`null` when it cannot be parsed, replacing v1's `NaN`).
 - Percentages are unified as **percentage points** (e.g. `5.2` means 5.2%).
-- Amounts / prices target the **major unit of each market's quote currency** (A-share = CNY / HK = HKD / US = USD, with no cross-currency conversion); volume targets the "share" unit. In the current beta, runtime values still follow each provider's raw convention until per-source calibration lands.
+- Amounts / prices target the **major unit of each market's quote currency** (A-share = CNY / HK = HKD / US = USD, with no cross-currency conversion); volume targets the "share" unit. Runtime values still follow each provider's raw convention until per-source calibration lands.
 - The `raw` field has been removed from data objects entirely (the debug escape hatch moved to provider-level `getXxxRaw()`).
 
 ```ts

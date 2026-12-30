@@ -79,5 +79,5 @@ import { normalizeSymbol } from 'stock-sdk/symbols'
 ## Conventions
 
 - **Method table → call example → return notes** is the shared layout of every API page.
-- Return values follow the v2 unified data contract: base fields `symbol` / `market` / `assetType` / `exchange` / `currency` / `timestamp` / `tz` / `source`; the `raw` field is removed; `timestamp` is `number | null` (`null` when unparseable); percentages are percentage numbers (e.g. `5.2`). Amount / price / volume have unified target units, but in the current beta runtime values still follow each provider's raw convention. See [Migrate from v1](/en/guide/migration-v1-to-v2).
-- The v2 SDK is still being implemented: namespaces and method names are stable, but **exact parameters / return fields are subject to the final implementation**.
+- [Quote objects](/en/api/quotes) include `code`, `market`, `assetType` and `source`. When present, `timestamp` is expressed in milliseconds or set to `null` if the time cannot be parsed.
+- A change of 5.2% is reported as `5.2`. Check the provider’s units for prices, amounts and volumes before comparing markets. See [Migrate from v1](/en/guide/migration-v1-to-v2).

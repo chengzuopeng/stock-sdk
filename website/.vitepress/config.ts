@@ -272,8 +272,12 @@ export default defineConfig({
     '在浏览器中直接获取股票行情。无需后端服务或 Python，零运行时依赖。使用 TypeScript 查询 A 股、港股、美股、基金、期货与期权，计算技术指标和回测策略。',
   base,
   cleanUrls: true,
-  // 骨架阶段：页面陆续补全，先容忍未建页面的死链
-  ignoreDeadLinks: true,
+  sitemap: {
+    hostname: 'https://stock-sdk.linkdiary.cn',
+    // Keep the noindex migration pages reachable through historical links only.
+    transformItems: (items) =>
+      items.filter(({ url }) => !/^(?:en\/)?(?:guide\/node-sdk|api\/node-extensions)$/.test(url)),
+  },
   head: [
     ['link', { rel: 'icon', type: 'image/svg+xml', href: `${base}logo.svg` }],
     // 字体：Archivo(宽体工业 display) + Public Sans(body) + IBM Plex Mono(数据/代码/标签)

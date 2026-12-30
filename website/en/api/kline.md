@@ -11,7 +11,7 @@ const sdk = new StockSDK()
 const daily = await sdk.kline.cn('600519')
 
 // US 15-minute K-line
-const us15 = await sdk.kline.us('AAPL', { period: '15' })
+const us15 = await sdk.kline.usMinute('AAPL', { period: '15' })
 ```
 
 ## Methods
@@ -131,7 +131,7 @@ HK / US historical K-lines additionally carry `currency` (`'HKD'` / `'USD'`) and
 
 Minute K-lines (`'5'~'60'`) mirror historical fields but use a `time` field (`YYYY-MM-DD HH:mm`); the intraday series (`'1'`) carries `time` + OHLC + `volume/amount` + `avgPrice`.
 
-> Percentage fields are expressed as percentages (e.g. `5.2` means 5.2%). Amount / price / volume have unified target units, but in the current beta runtime values still follow each provider's raw convention. `timestamp` is `null` when invalid (no more `NaN`). **Exact fields follow the implementation.**
+> Percentage fields are expressed as percentages (e.g. `5.2` means 5.2%). Amount / price / volume have unified target units, but runtime values still follow each provider's raw convention. `timestamp` is `null` when invalid (no more `NaN`). **Exact fields follow the implementation.**
 
 ## K-line with indicators
 
@@ -150,7 +150,7 @@ If you already have a K-line array, you can compute indicators with the pure fun
 import { calcMACD, addIndicators } from 'stock-sdk/indicators'
 import { calcSignals } from 'stock-sdk/signals'
 
-const macd = calcMACD(klines)
+const macd = calcMACD(klines.map(bar => bar.close))
 const enriched = addIndicators(klines, { ma: [5, 20], macd: true })
 const signals = calcSignals(enriched, { ma: { fast: 5, slow: 20 }, macd: true })
 ```

@@ -16,7 +16,7 @@ const all = await sdk.batch.cn()
 | `batch.cn(opts?)` | Whole-market A-share batch quotes |
 | `batch.hk(opts?)` | Whole-market HK batch quotes |
 | `batch.us(opts?)` | Whole-market US batch quotes |
-| `batch.byCodes(codes, opts?)` | Batch quotes for given codes (cross-market inferred from symbols) |
+| `batch.byCodes(codes, opts?)` | Batch A-share quotes for the specified codes |
 | `batch.raw(params)` | Raw batch endpoint (passes low-level params through, returns unmerged raw structure) |
 
 ## Examples
@@ -36,33 +36,34 @@ const us = await sdk.batch.us()
 ### By codes
 
 ```ts
-// Cross-market codes can be mixed; normalizeSymbol infers each market
-const quotes = await sdk.batch.byCodes(['600519', '00700', 'AAPL'])
+const quotes = await sdk.batch.byCodes(['600519', 'sz000001'])
+const hk = await sdk.quotes.hk(['00700'])
+const us = await sdk.quotes.us(['AAPL'])
 ```
 
 ### Progress callback
 
-Whole-market batches run chunked and concurrent; you can observe progress via options (exact params subject to the implementation):
+The callback receives the number of completed request batches and the total number of batches.
 
 ```ts
 const all = await sdk.batch.cn({
-  onProgress: ({ loaded, total }) => {
-    console.log(`${loaded}/${total}`)
+  onProgress: (completed, total) => {
+    console.log(`${completed}/${total}`)
   },
 })
 ```
 
 ### Raw batch
 
-`batch.raw` passes low-level params through and returns the unmerged raw structure — an advanced escape hatch that bypasses the unified contract:
+`batch.raw` takes a comma-separated string of Tencent codes and returns the raw `key` and `fields` for each quote.
 
 ```ts
-const raw = await sdk.batch.raw({ /* low-level params, subject to implementation */ })
+const raw = await sdk.batch.raw('sh600519,sz000001')
 ```
 
 ## Return
 
-`batch.cn` / `batch.hk` / `batch.us` / `batch.byCodes` return an **array** of the [Quote discriminated union](/en/api/quotes#return-the-quote-discriminated-union), with the same fields as `sdk.quotes.*`: base fields `symbol` / `market` / `assetType` / `exchange` / `currency` / `timestamp` / `tz` / `source`, and quote fields `price` / `change` / `changePercent` / `volume` / `amount`, etc.
+`batch.cn` and `batch.byCodes` return `FullQuote[]`. `batch.hk` and `batch.us` return `HKQuote[]` and `USQuote[]`. See [quote fields](/en/api/quotes).
 
 ```ts
 const all = await sdk.batch.cn()
@@ -74,7 +75,7 @@ const hot = all.filter(
 ```
 
 ::: tip Units & caching
-- Return values follow the v2 unified contract: percentages as percentage numbers, `timestamp` as `number | null`, and no `raw` field. Amount / price / volume have unified target units, but in the current beta runtime values still follow each provider's raw convention.
+- Return values follow the v2 unified contract: percentages as percentage numbers, `timestamp` as `number | null`, and no `raw` field. Amount / price / volume have unified target units, but runtime values still follow each provider's raw convention.
 - Whole-market snapshots pair well with a short-TTL cache to avoid repeated full pulls in a short window.
 - `batch.raw` returns the raw structure and is **not** merged into the unified contract; its fields follow the underlying endpoint.
 :::

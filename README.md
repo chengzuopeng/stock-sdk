@@ -45,6 +45,8 @@ console.log(`共 ${all.length} 只`);
 
 ## A 股研究与市场情绪
 
+> 以下七个方法从 `stock-sdk` 2.6.0 起提供。当前 npm 正式版为 2.5.1。2.6.0 发布前，可在 `master` 分支依次运行 `pnpm install --frozen-lockfile` 和 `pnpm build` 从源码构建。
+
 从个股反查板块与入选理由，查询股本变动和上市日期，或对比东财人气榜与同花顺小时热榜。不同平台的概念代码不能混用。
 
 ```ts
@@ -71,25 +73,32 @@ const industries = await sdk.sentiment.hotBoards({ type: 'industry' })
 MACD 和 BIAS 仅在输出时舍入。计算 MACD 交叉时，请直接将带指标的 K 线传给 `calcSignals`，避免 JSON 序列化丢失舍入前的方向信息。
 
 ```ts
+import { StockSDK } from 'stock-sdk';
 import { calcSignals } from 'stock-sdk/signals';
 import { screen, backtest } from 'stock-sdk/screener';
 
+const sdk = new StockSDK();
+const kline = await sdk.kline.withIndicators('600519', {
+  indicators: { ma: [5, 20], rsi: true },
+});
+const all = await sdk.batch.cn();
+
 // 金叉/死叉/超买超卖等事件识别（基于带指标的 K 线）
-const signals = calcSignals(klineWithIndicators, {
+const signals = calcSignals(kline, {
   ma: { fast: 5, slow: 20 },
   rsi: {},
 });
 
 // 链式选股（输入任意行情数组，纯本地、无网络）
-const picks = screen(allQuotes)
+const picks = screen(all)
   .where((q) => q.pe != null && q.pe < 20)
-  .where((q) => q.changePercent > 3)
-  .sortBy((q) => q.amount)
+  .where((q) => q.changePercent != null && q.changePercent > 3)
+  .sortBy((q) => q.amount ?? 0)
   .top(20);
 
 // 本地回测
 const report = backtest({
-  klines,
+  klines: kline,
   strategy: (bar, i, all) => 'hold', // 返回 'buy' | 'sell' | 'hold'
 });
 console.log(report.totalReturn, report.winRate, report.maxDrawdown);
