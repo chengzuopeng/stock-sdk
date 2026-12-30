@@ -9,6 +9,13 @@ const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
 const cdn = 'https://unpkg.com/stock-sdk@' + version + '/dist/';
 const base = readFileSync(site + '/index.html', 'utf8').includes('"/stock-sdk/assets/')
   ? '/stock-sdk/' : '/';
+// Canonical links use the custom domain even when the asset base is /stock-sdk/.
+const sitemap = readFileSync(site + '/sitemap.xml', 'utf8');
+for (const locale of ['', 'en/']) {
+  assert.ok(sitemap.includes(`<loc>https://stock-sdk.linkdiary.cn/${locale}guide/getting-started</loc>`));
+}
+assert.doesNotMatch(sitemap, /guide\/node-sdk|api\/node-extensions/);
+
 const engines = { chromium, firefox, webkit };
 const selected = process.argv.slice(2);
 const cors = { 'Access-Control-Allow-Origin': '*' };
@@ -52,6 +59,11 @@ for (const name of selected.length ? selected : Object.keys(engines)) {
     for (const locale of ['', 'en/']) {
       await page.goto('https://docs.test' + base + locale + 'playground/');
       await page.waitForFunction(() => !!window.sdk);
+      await page.locator('.btn-toggle-code').click();
+      // WebKit can report empty innerText while Vue is expanding the panel.
+      const snippet = page.locator('.code-example-section:not(.expand-enter-active) pre.shiki code');
+      await snippet.locator('span[style]').first().waitFor({ state: 'visible' });
+      assert.match(await snippet.textContent(), /sdk\.quotes\.cn\(/);
       const result = await page.evaluate(async (cdn) => {
         const { sdk } = window;
         const { StockSDK } = await import(cdn + 'index.js');

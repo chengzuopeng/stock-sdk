@@ -2,8 +2,8 @@
 
 stock-sdk 在 `sdk.futures` 与 `sdk.options` 两个命名空间下提供期货与期权数据。本页给出整体用法概览；逐方法的参数与返回结构详见 API 章节的 [futures](/api/futures) 与 [options](/api/options)。
 
-::: tip 符号入参
-期货与期权同样遵循「`string` 一等公民 + 可选 `SymbolRef`」的约定。`normalizeSymbol` 能容错解析 `rb2510`、`RBM`（主连）、`CFFEX.IF2412` 等形态。详见[符号与代码规则](/guide/symbols)。
+::: tip 合约代码
+示例中的历史合约用于说明代码格式。查询实时行情时请换成当前在交易的合约。库存查询使用 `inventorySymbols()` 返回的品种代码。
 :::
 
 ## 期货 sdk.futures
@@ -12,16 +12,12 @@ stock-sdk 在 `sdk.futures` 与 `sdk.options` 两个命名空间下提供期货�
 
 | 方法 | 说明 |
 |---|---|
-| `futures.kline(symbol, opts)` | 国内期货历史 K 线 |
-| `futures.globalSpot(symbol)` | 全球期货实时行情（COMEX / NYMEX / CBOT / LME 等） |
-| `futures.globalKline(symbol, opts)` | 全球期货历史 K 线 |
+| `futures.kline(symbol, opts?)` | 国内期货历史 K 线 |
+| `futures.globalSpot(opts?)` | 全球期货实时行情（COMEX / NYMEX / CBOT / LME 等） |
+| `futures.globalKline(symbol, opts?)` | 全球期货历史 K 线 |
 | `futures.inventorySymbols()` | 可查库存的期货品种列表 |
-| `futures.inventory(symbol)` | 指定品种的库存数据 |
-| `futures.comexInventory(symbol)` | COMEX 黄金 / 白银等库存 |
-
-::: tip market 与 exchange
-国内期货归 `market: 'CN'`，靠 `exchange`（`SHFE` / `DCE` / `CZCE` / `INE` / `CFFEX` / `GFEX`）区分交易所；海外期货归 `market: 'GLOBAL'`，靠 `exchange`（`COMEX` / `NYMEX` / `CBOT` / `LME` 等）区分。
-:::
+| `futures.inventory(symbol, opts?)` | 指定品种的库存数据 |
+| `futures.comexInventory(metal, opts?)` | COMEX 库存，`metal` 取 `'gold'` 或 `'silver'` |
 
 ### 示例
 
@@ -34,17 +30,17 @@ const sdk = new StockSDK()
 const rbKline = await sdk.futures.kline('rb2510', { period: 'daily' })
 
 // 全球期货实时行情
-const comexGold = await sdk.futures.globalSpot('GC') // COMEX 黄金（示意）
+const quotes = await sdk.futures.globalSpot({ pageSize: 20 })
 
 // 全球期货 K 线
-const wtiKline = await sdk.futures.globalKline('CL', { period: 'daily' })
+const wtiKline = await sdk.futures.globalKline('CL00Y', { period: 'daily' })
 
 // 库存：先列可查品种，再取具体库存
 const symbols = await sdk.futures.inventorySymbols()
 const inv = await sdk.futures.inventory('rb')
 
 // COMEX 库存
-const comexInv = await sdk.futures.comexInventory('AU')
+const comexInv = await sdk.futures.comexInventory('gold')
 ```
 
 各方法的具体参数（周期、起止、复权等）与返回字段以实现为准。
@@ -65,8 +61,8 @@ const comexInv = await sdk.futures.comexInventory('AU')
 
 ```ts
 // 股指期权实时行情与 K 线
-const idxSpot = await sdk.options.index.spot('IO2412')   // 示意
-const idxKline = await sdk.options.index.kline('IO2412')
+const idxSpot = await sdk.options.index.spot('io', 'io2504')
+const idxKline = await sdk.options.index.kline('io2504C3600')
 ```
 
 ### ETF 期权
@@ -75,10 +71,13 @@ ETF 期权的典型流程是「先查月份 → 取到期日 → 再取行情 / 
 
 ```ts
 // 1. 某 ETF 期权的可交易月份
-const months = await sdk.options.etf.months('10004336')
+const { months } = await sdk.options.etf.months('50ETF')
 
 // 2. 指定月份的到期日
-const expire = await sdk.options.etf.expireDay('10004336')
+if (months.length) {
+  const expiry = await sdk.options.etf.expireDay('50ETF', months[0])
+  console.log(expiry.expireDay)
+}
 
 // 3. 行情数据
 const minute = await sdk.options.etf.minute('10004336')        // 分时
@@ -90,22 +89,18 @@ const fiveDay = await sdk.options.etf.fiveDayMinute('10004336') // 五日分时
 
 ```ts
 // 商品期权
-const cmdSpot = await sdk.options.commodity.spot('m2501')  // 示意
-const cmdKline = await sdk.options.commodity.kline('m2501')
+const cmdSpot = await sdk.options.commodity.spot('m', 'm2409')
+const cmdKline = await sdk.options.commodity.kline('m2409C3200')
 
 // 中金所期权行情
-const cffex = await sdk.options.cffex.quotes('IF')
+const cffex = await sdk.options.cffex.quotes()
 
 // 期权龙虎榜（顶层方法）
-const lhb = await sdk.options.lhb('10004336', '2025-06-06')
+const lhb = await sdk.options.lhb('510050', '2025-06-06')
 ```
 
-各方法的具体入参（合约代码 / 月份 / 日期格式）与返回字段以实现为准——细节请以 API 章节的 [options](/api/options) 与 `src/sdk/namespaces/*` 为准。
+## 如何读取结果
 
-## 数据契约要点
-
-期货与期权同样遵循 v2 的统一数据契约：
-
-- 凡含时间的记录都带 `timestamp`（`number | null`，无效值为 `null` 而非 `NaN`）与 `tz`。
-- 不再有 `raw` 字段；如需原始上游数据，用 provider 层的调试函数。
-- 金额 / 价格以报价单位表示，不做跨币种折算；**股票 / 基金 / 期权类带 `currency` 字段（CNY/HKD/USD），而期货按交易所合约报价、类型不含 `currency`**。
+- 期货和期权日 K 线使用 `date`，ETF 期权分钟数据同时包含 `date` 和 `time`。价格沿用合约的报价单位。
+- `globalSpot` 返回行情列表，可按 `code` 筛选合约。`pageSize` 控制每次上游请求的条数。
+- 股指及商品期权的 T 型报价包含 `calls` 和 `puts`。查询单个合约日 K 时，合约代码需要包含方向和行权价。详见[期权 API](/api/options)。

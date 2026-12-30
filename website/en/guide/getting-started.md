@@ -107,7 +107,7 @@ const results = await sdk.search('Kweichow Moutai')
 ```ts
 await sdk.calendar.isTradingDay('2026-06-08')
 await sdk.calendar.nextTradingDay('2026-06-08')
-await sdk.calendar.marketStatus('CN')
+await sdk.calendar.marketStatus('A')
 ```
 
 ### Boards and derivatives
@@ -125,7 +125,7 @@ await sdk.futures.kline('rb2510')            // futures K-line
 ```ts
 await sdk.fundFlow.individual('600519')    // per-stock fund flow
 await sdk.northbound.summary()             // northbound capital summary
-await sdk.dragonTiger.detail('2026-06-06') // dragon-tiger list
+await sdk.dragonTiger.detail({ startDate: '20260608', endDate: '20260608' }) // dragon-tiger list
 ```
 
 ## Research stocks on the popularity list

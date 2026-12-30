@@ -11,7 +11,7 @@ const sdk = new StockSDK()
 const daily = await sdk.kline.cn('600519')
 
 // 美股分钟 K 线（15 分钟）
-const us15 = await sdk.kline.us('AAPL', { period: '15' })
+const us15 = await sdk.kline.usMinute('AAPL', { period: '15' })
 ```
 
 ## 方法表
@@ -131,7 +131,7 @@ const withInd = await sdk.kline.withIndicators('600519', { period: 'daily' })
 
 分钟 K 线（`'5'~'60'`）字段与历史 K 线类似，时间字段为 `time`（`YYYY-MM-DD HH:mm`）；当日分时（`'1'`）则为 `time` + `open/close/high/low` + `volume/amount` + `avgPrice`。
 
-> 百分比字段为百分数（如涨跌幅 `5.2` 表示 5.2%）；金额 / 价格 / 成交量有统一目标口径，但当前 beta 的运行值仍以各 provider 原始口径为准。`timestamp` 无效时为 `null`（不再使用 `NaN`）。**具体字段以实现为准。**
+> 百分比字段为百分数（如涨跌幅 `5.2` 表示 5.2%）；金额 / 价格 / 成交量有统一目标口径，但运行值仍以各 provider 原始口径为准。`timestamp` 无效时为 `null`（不再使用 `NaN`）。**具体字段以实现为准。**
 
 ## 带指标的 K 线
 
@@ -150,7 +150,7 @@ const klines = await sdk.kline.withIndicators('600519', {
 import { calcMACD, addIndicators } from 'stock-sdk/indicators'
 import { calcSignals } from 'stock-sdk/signals'
 
-const macd = calcMACD(klines)
+const macd = calcMACD(klines.map(bar => bar.close))
 const enriched = addIndicators(klines, { ma: [5, 20], macd: true })
 const signals = calcSignals(enriched, { ma: { fast: 5, slow: 20 }, macd: true })
 ```

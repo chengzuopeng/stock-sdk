@@ -107,7 +107,7 @@ const results = await sdk.search('贵州茅台')
 ```ts
 await sdk.calendar.isTradingDay('2026-06-08')
 await sdk.calendar.nextTradingDay('2026-06-08')
-await sdk.calendar.marketStatus('CN')
+await sdk.calendar.marketStatus('A')
 ```
 
 ### 板块与衍生品
@@ -125,7 +125,7 @@ await sdk.futures.kline('rb2510')            // 期货 K 线
 ```ts
 await sdk.fundFlow.individual('600519')   // 个股资金流向
 await sdk.northbound.summary()            // 北向资金概况
-await sdk.dragonTiger.detail('2026-06-06') // 龙虎榜
+await sdk.dragonTiger.detail({ startDate: '20260608', endDate: '20260608' }) // 龙虎榜
 ```
 
 ## 从人气榜查询个股入选理由

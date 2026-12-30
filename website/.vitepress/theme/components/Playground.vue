@@ -12,7 +12,6 @@
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useData } from 'vitepress'
 import { Icon } from '@iconify/vue'
-import { codeToHtml } from 'shiki'
 
 import { categories, marketChips } from './playground/categories'
 import { playgroundMethods, methodsById } from './playground/derive'
@@ -144,10 +143,8 @@ function formatResultForRender(data: unknown): string {
 const highlightedCode = ref('')
 async function updateHighlightedCode(code: string) {
   try {
-    highlightedCode.value = await codeToHtml(code, {
-      lang: 'typescript',
-      theme: 'github-dark',
-    })
+    const { highlight } = await import('./playground/highlight')
+    highlightedCode.value = await highlight(code)
   } catch {
     highlightedCode.value = `<pre><code>${code.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</code></pre>`
   }

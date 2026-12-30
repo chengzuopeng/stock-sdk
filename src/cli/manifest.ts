@@ -2,7 +2,7 @@
  * 命令清单（cli.md §4）。
  *
  * 两部分：
- * 1. NAMESPACE_COMMANDS —— 全部 84 个命名空间方法（`sdk.<ns>.<method>`）+ 顶层 `search`，
+ * 1. NAMESPACE_COMMANDS —— 全部命名空间方法（`sdk.<ns>.<method>`）+ 顶层 `search`，
  *    自 `src/spec/methods.ts` 的共享方法 spec 派生（CLI 与 MCP 单一事实来源），
  *    个别方法在本文件挂自定义 invoke（northbound 方向参数 / withIndicators 指标组装）。
  * 2. ALIAS_COMMANDS —— 第 1 层高频快捷命令（带自定义 `invoke`，如 `quote` 的市场识别），

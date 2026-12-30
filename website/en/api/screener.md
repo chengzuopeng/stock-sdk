@@ -16,10 +16,13 @@ import { screen, backtest } from 'stock-sdk/screener'
 ## screen · chainable screening
 
 ```ts
+import { screen } from 'stock-sdk/screener'
+
+const allQuotes = await sdk.batch.cn()
 const picks = screen(allQuotes)
   .where(q => q.pe != null && q.pe < 20)
-  .where(q => q.changePercent > 3)
-  .sortBy(q => q.amount)        // desc by default; .sortBy(sel, 'asc') for asc
+  .where(q => q.changePercent != null && q.changePercent > 3)
+  .sortBy(q => q.amount ?? 0)        // desc by default; .sortBy(sel, 'asc') for asc
   .top(20)
 ```
 
@@ -30,6 +33,9 @@ const picks = screen(allQuotes)
 ## backtest
 
 ```ts
+import { backtest } from 'stock-sdk/screener'
+
+const klines = await sdk.kline.cn('600519')
 const report = backtest({
   klines,                              // any series with close (e.g. sdk.kline.cn output)
   strategy: (bar, i, series) => {      // return 'buy' | 'sell' | 'hold' per bar

@@ -16,7 +16,7 @@ const all = await sdk.batch.cn()
 | `batch.cn(opts?)` | 全市场 A 股批量行情 |
 | `batch.hk(opts?)` | 全市场港股批量行情 |
 | `batch.us(opts?)` | 全市场美股批量行情 |
-| `batch.byCodes(codes, opts?)` | 按指定代码批量取行情（跨市场可由符号推断） |
+| `batch.byCodes(codes, opts?)` | 按指定代码批量查询 A 股行情 |
 | `batch.raw(params)` | 原始批量接口（直传底层参数，返回未归并的原始结构） |
 
 ## 调用示例
@@ -36,33 +36,34 @@ const us = await sdk.batch.us()
 ### 按代码批量
 
 ```ts
-// 跨市场代码可混传，由 normalizeSymbol 推断各自市场
-const quotes = await sdk.batch.byCodes(['600519', '00700', 'AAPL'])
+const quotes = await sdk.batch.byCodes(['600519', 'sz000001'])
+const hk = await sdk.quotes.hk(['00700'])
+const us = await sdk.quotes.us(['AAPL'])
 ```
 
 ### 进度回调
 
-全市场批量内部分片并发，可通过 options 监听进度（具体参数以实现为准）：
+全市场行情按批次并发请求。进度回调依次接收已完成批次数和总批次数。
 
 ```ts
 const all = await sdk.batch.cn({
-  onProgress: ({ loaded, total }) => {
-    console.log(`${loaded}/${total}`)
+  onProgress: (completed, total) => {
+    console.log(`${completed}/${total}`)
   },
 })
 ```
 
 ### 原始批量
 
-`batch.raw` 直传底层参数、返回未归并的原始结构，作为高级逃生舱（绕过统一契约）：
+`batch.raw` 接收以逗号分隔的腾讯代码字符串，返回每条记录的原始 `key` 和 `fields`。
 
 ```ts
-const raw = await sdk.batch.raw({ /* 底层参数，以实现为准 */ })
+const raw = await sdk.batch.raw('sh600519,sz000001')
 ```
 
 ## 返回说明
 
-`batch.cn` / `batch.hk` / `batch.us` / `batch.byCodes` 返回 [Quote 可辨识联合](/api/quotes#返回说明-quote-可辨识联合) **数组**，字段与 `sdk.quotes.*` 一致：基础字段 `symbol` / `market` / `assetType` / `exchange` / `currency` / `timestamp` / `tz` / `source`，行情字段 `price` / `change` / `changePercent` / `volume` / `amount` 等。
+`batch.cn` 和 `batch.byCodes` 返回 `FullQuote[]`。`batch.hk` 和 `batch.us` 分别返回 `HKQuote[]` 和 `USQuote[]`。详见[行情字段](/api/quotes)。
 
 ```ts
 const all = await sdk.batch.cn()
@@ -74,7 +75,7 @@ const hot = all.filter(
 ```
 
 ::: tip 口径与缓存
-- 返回值遵循 v2 统一契约：百分比为百分数、`timestamp` 为 `number | null`、无 `raw` 字段。金额 / 价格 / 成交量有统一目标口径，但当前 beta 的运行值仍以各 provider 原始口径为准。
+- 返回值遵循 v2 统一契约：百分比为百分数、`timestamp` 为 `number | null`、无 `raw` 字段。金额 / 价格 / 成交量有统一目标口径，但运行值仍以各 provider 原始口径为准。
 - 全市场快照适合配合缓存做短 TTL 复用，避免短时间内重复全量拉取。
 - `batch.raw` 返回原始结构，**不**经统一契约归并，字段以底层接口为准。
 :::

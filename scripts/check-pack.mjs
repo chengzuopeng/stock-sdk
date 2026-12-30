@@ -55,9 +55,43 @@ try {
     sdk.quotes.cn(['600519']);
     sdk.reference.listingDates({ symbol: '600519' });
   `);
+  // Check the actual bilingual examples against the tarball. Short guide snippets
+  // reuse the SDK instance and daily bars introduced in their preceding sections.
+  const pages = [
+    'guide/getting-started', 'guide/dividend-adjustment', 'guide/indicators',
+    'guide/futures-options', 'api/batch', 'api/quotes', 'api/kline', 'api/search', 'api/screener',
+  ];
+  const examples = [];
+  for (const locale of ['', 'en/']) {
+    const docs = pages.map((page) => `website/${locale}${page}.md`);
+    docs.push(locale ? 'README_EN.md' : 'README.md');
+    for (const file of docs) {
+      const markdown = readFileSync(file, 'utf8');
+      const before = examples.length;
+      for (const match of markdown.matchAll(/^```ts\n([\s\S]*?)^```$/gm)) {
+        const code = match[1];
+        if (!/^import |\bsdk\./m.test(code)) continue;
+        const line = markdown.slice(0, match.index).split('\n').length + 1;
+        const name = file.replaceAll('/', '-') + '-' + line + '.ts';
+        const setup = ['export {}'];
+        if (file.startsWith('website/') && !/\bconst sdk\b/.test(code)) {
+          setup.push("declare const sdk: import('stock-sdk').StockSDK");
+        }
+        for (const bars of ['kline', 'klines']) {
+          if (code.includes(`(${bars},`) && !code.includes(`const ${bars} =`) && file.startsWith('website/')) {
+            setup.push(`declare const ${bars}: Awaited<ReturnType<typeof sdk.kline.cn>>`);
+          }
+        }
+        writeFileSync(join(temp, name), [...setup, code].join('\n'));
+        examples.push(name);
+      }
+      assert.ok(examples.length > before, 'No TypeScript examples found in ' + file);
+    }
+  }
   const tsc = createRequire(import.meta.url).resolve('typescript/bin/tsc');
   run(process.execPath, [tsc, '--noEmit', '--strict', '--module', 'ESNext',
-    '--moduleResolution', 'bundler', '--target', 'ES2020', 'consumer.ts']);
+    '--moduleResolution', 'bundler', '--target', 'ES2020', 'consumer.ts', ...examples]);
+  console.log(`Checked ${examples.length} documentation examples against the tarball`);
 
   const cli = join(root, pkg.bin['stock-sdk']);
   assert.equal(run(process.execPath, [cli, '--version']).trim(), pkg.version);
@@ -65,6 +99,9 @@ try {
   const reply = JSON.parse(run(process.execPath, [cli, 'mcp'], ping + '\n'));
   assert.deepEqual(reply, { jsonrpc: '2.0', id: 1, result: {} });
   console.log('Packed stock-sdk passed ESM, CommonJS, TypeScript, CLI and MCP checks');
+} catch (error) {
+  if (error.stdout) console.error(String(error.stdout));
+  throw error;
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }

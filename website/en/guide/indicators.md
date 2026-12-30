@@ -50,7 +50,7 @@ const kline = await sdk.kline.cn('600519') // forward-adjusted daily K by defaul
 // Closing-price series
 const closes = kline.map(k => k.close)
 
-const ma = calcMA(closes, [5, 10, 20])   // multi-period MAs
+const ma = calcMA(closes, { periods: [5, 10, 20] })   // multi-period MAs
 const macd = calcMACD(closes)            // { dif, dea, macd }
 const kdj = calcKDJ(kline)               // { k, d, j }, needs high/low/close
 ```
@@ -82,7 +82,7 @@ const enriched = addIndicators(kline, {
 
 // Each bar gains the corresponding indicator components on top of its original fields
 enriched.forEach(bar => {
-  console.log(bar.time, bar.close, bar.ma5, bar.macd?.dif, bar.kdj?.k)
+  console.log(bar.date, bar.close, bar.ma?.ma5, bar.macd?.dif, bar.kdj?.k)
 })
 ```
 
@@ -98,9 +98,7 @@ import { StockSDK } from 'stock-sdk'
 const sdk = new StockSDK()
 
 const kline = await sdk.kline.withIndicators('600519', {
-  ma: [5, 20],
-  macd: true,
-  boll: true,
+  indicators: { ma: [5, 20], macd: true, boll: true },
 })
 // kline is already KlineWithIndicators, each bar carries indicator components
 ```
@@ -117,7 +115,10 @@ The signal layer performs **event detection** on top of indicator-enriched K-lin
 import { calcSignals } from 'stock-sdk/signals'
 import { addIndicators } from 'stock-sdk/indicators'
 
-const enriched = addIndicators(kline, { ma: [5, 20], macd: true, kdj: true })
+const enriched = addIndicators(kline, {
+  ma: [5, 20], macd: true, kdj: true,
+  rsi: { period: 14 }, boll: true, sar: true,
+})
 
 const signals = calcSignals(enriched, {
   ma: { fast: 5, slow: 20 },   // MA golden / death cross

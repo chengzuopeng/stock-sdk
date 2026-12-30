@@ -2,8 +2,8 @@
 
 stock-sdk exposes futures and options data under two namespaces: `sdk.futures` and `sdk.options`. This page gives an overview; per-method parameters and return shapes live in the API chapters [futures](/en/api/futures) and [options](/en/api/options).
 
-::: tip Symbol input
-Futures and options follow the same convention: `string` is the first-class input, with an optional `SymbolRef`. `normalizeSymbol` tolerantly parses forms like `rb2510`, `RBM` (continuous main contract), and `CFFEX.IF2412`. See [Symbols & Codes](/en/guide/symbols).
+::: tip Contract codes
+The examples show the expected code formats. For live quotes, use a current contract. For inventory, use the product code from `inventorySymbols()`.
 :::
 
 ## Futures: sdk.futures
@@ -12,16 +12,12 @@ Futures and options follow the same convention: `string` is the first-class inpu
 
 | Method | Description |
 |---|---|
-| `futures.kline(symbol, opts)` | Domestic futures historical K-line |
-| `futures.globalSpot(symbol)` | Global futures real-time quote (COMEX / NYMEX / CBOT / LME, etc.) |
-| `futures.globalKline(symbol, opts)` | Global futures historical K-line |
+| `futures.kline(symbol, opts?)` | Domestic futures historical K-line |
+| `futures.globalSpot(opts?)` | Global futures real-time quote (COMEX / NYMEX / CBOT / LME, etc.) |
+| `futures.globalKline(symbol, opts?)` | Global futures historical K-line |
 | `futures.inventorySymbols()` | List of futures varieties with inventory data |
-| `futures.inventory(symbol)` | Inventory data for a given variety |
-| `futures.comexInventory(symbol)` | COMEX gold / silver inventory, etc. |
-
-::: tip market vs exchange
-Domestic futures have `market: 'CN'` and are distinguished by `exchange` (`SHFE` / `DCE` / `CZCE` / `INE` / `CFFEX` / `GFEX`); overseas futures have `market: 'GLOBAL'`, distinguished by `exchange` (`COMEX` / `NYMEX` / `CBOT` / `LME`, etc.).
-:::
+| `futures.inventory(symbol, opts?)` | Inventory data for a given variety |
+| `futures.comexInventory(metal, opts?)` | COMEX inventory for `'gold'` or `'silver'` |
 
 ### Examples
 
@@ -34,17 +30,17 @@ const sdk = new StockSDK()
 const rbKline = await sdk.futures.kline('rb2510', { period: 'daily' })
 
 // Global futures real-time quote
-const comexGold = await sdk.futures.globalSpot('GC') // COMEX gold (illustrative)
+const quotes = await sdk.futures.globalSpot({ pageSize: 20 })
 
 // Global futures K-line
-const wtiKline = await sdk.futures.globalKline('CL', { period: 'daily' })
+const wtiKline = await sdk.futures.globalKline('CL00Y', { period: 'daily' })
 
 // Inventory: list available varieties first, then fetch specific inventory
 const symbols = await sdk.futures.inventorySymbols()
 const inv = await sdk.futures.inventory('rb')
 
 // COMEX inventory
-const comexInv = await sdk.futures.comexInventory('AU')
+const comexInv = await sdk.futures.comexInventory('gold')
 ```
 
 Exact parameters (period, range, adjustment, etc.) and return fields follow the implementation.
@@ -65,8 +61,8 @@ Exact parameters (period, range, adjustment, etc.) and return fields follow the 
 
 ```ts
 // Index option real-time quote and K-line
-const idxSpot = await sdk.options.index.spot('IO2412')   // illustrative
-const idxKline = await sdk.options.index.kline('IO2412')
+const idxSpot = await sdk.options.index.spot('io', 'io2504')
+const idxKline = await sdk.options.index.kline('io2504C3600')
 ```
 
 ### ETF options
@@ -75,10 +71,13 @@ A typical ETF-options flow is "list months → get expiry → fetch quotes / K-l
 
 ```ts
 // 1. Tradable months for an ETF option
-const months = await sdk.options.etf.months('10004336')
+const { months } = await sdk.options.etf.months('50ETF')
 
 // 2. Expiry day for a given month
-const expire = await sdk.options.etf.expireDay('10004336')
+if (months.length) {
+  const expiry = await sdk.options.etf.expireDay('50ETF', months[0])
+  console.log(expiry.expireDay)
+}
 
 // 3. Market data
 const minute = await sdk.options.etf.minute('10004336')        // intraday
@@ -90,22 +89,18 @@ const fiveDay = await sdk.options.etf.fiveDayMinute('10004336') // five-day intr
 
 ```ts
 // Commodity options
-const cmdSpot = await sdk.options.commodity.spot('m2501')  // illustrative
-const cmdKline = await sdk.options.commodity.kline('m2501')
+const cmdSpot = await sdk.options.commodity.spot('m', 'm2409')
+const cmdKline = await sdk.options.commodity.kline('m2409C3200')
 
 // CFFEX option quotes
-const cffex = await sdk.options.cffex.quotes('IF')
+const cffex = await sdk.options.cffex.quotes()
 
 // Options dragon-tiger list (top-level method)
-const lhb = await sdk.options.lhb('10004336', '2025-06-06')
+const lhb = await sdk.options.lhb('510050', '2025-06-06')
 ```
 
-Exact inputs (contract code / month / date format) and return fields follow the implementation—see the [options](/en/api/options) API chapter and `src/sdk/namespaces/*`.
+## Interpreting results
 
-## Data contract notes
-
-Futures and options follow v2's unified data contract too:
-
-- Any time-bearing record carries `timestamp` (`number | null`, invalid is `null` rather than `NaN`) and `tz`.
-- No more `raw` fields; if you need raw upstream data, use the provider-layer debug functions.
-- Amounts / prices are in their quoting unit, with no cross-currency conversion; **stock / fund / option types carry a `currency` field (CNY/HKD/USD), while futures are quoted per exchange contract and have no `currency` field**.
+- Futures and option daily bars carry `date`. ETF option minute data has both `date` and `time`. Prices use the contract's quote unit.
+- `globalSpot` returns a list. Match its `code` to the desired contract. The `pageSize` option sets the number of items per upstream request.
+- Option quotes contain `calls` and `puts`. Use a contract with a direction and strike price to fetch its daily bars. See the [options API](/en/api/options).

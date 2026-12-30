@@ -56,7 +56,7 @@ v2 把行情类型收敛为按 `assetType` 区分的**可辨识联合** `Quote`�
 - 基础字段：`symbol` / `market` / `assetType` / `exchange` / `currency` / `timestamp` / `tz` / `source`。
 - `timestamp` 为 `number | null`（无法解析时为 `null`，替代 v1 的 `NaN`）。
 - 百分比统一为**百分数**（如 `5.2` 表示 5.2%）。
-- 金额 / 价格目标口径为**各市场计价货币的主单位**（A 股=人民币元 / 港股=港元 / 美股=美元，不跨币种折算），成交量目标口径为「股」；当前 beta 的运行值仍以各 provider 原始口径为准。
+- 金额 / 价格目标口径为**各市场计价货币的主单位**（A 股=人民币元 / 港股=港元 / 美股=美元，不跨币种折算），成交量目标口径为「股」；运行值仍以各 provider 原始口径为准。
 - `raw` 字段已从数据对象中彻底移除（调试逃生舱改为 provider 层 `getXxxRaw()`）。
 
 ```ts
