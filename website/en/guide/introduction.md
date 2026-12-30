@@ -11,6 +11,19 @@ Try the [Playground](/en/playground/) to see which providers your network and br
 - **Import on demand**: beyond the main entry, subpath exports (`stock-sdk/indicators`, `/signals`, `/symbols`, etc.) let pure-computation users avoid pulling in the request layer and all providers.
 - **Fully typed**: every public API ships with TypeScript types and JSDoc.
 
+## Choosing an SDK
+
+Browsers restrict cross-origin requests and certain headers. Private API keys also belong on the server. The standalone [stock-node-sdk](https://github.com/chengzuopeng/stock-node-sdk) runs on Node.js, giving you access to more providers and specialized research APIs.
+
+| Browser SDK | Node.js SDK |
+| --- | --- |
+| Runs in the browser and on Node.js 18+ | Designed for services, scheduled jobs and AI agents |
+| Watchlists, charts, indicators, screening and backtesting | Cross-market quotes, financial metrics, historical valuations and institutional holdings |
+| Automatic fallback for price history with multiple providers | Retries missing quotes by symbol and reports sources, freshness and remaining gaps |
+| Built-in CLI, MCP and analysis prompts | Task-specific MCP tool sets, field selection and pagination |
+
+Use `stock-sdk` to chart Kweichow Moutai on a web page. For a daily report comparing Moutai, Tencent and Apple, an agent can use the Node.js SDK to request all three quotes in one call and check for stale or missing prices.
+
 ## Core differences from v1
 
 ### 1. Namespaced API

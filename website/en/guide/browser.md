@@ -71,6 +71,7 @@ The SDK picks the fetch path automatically based on the runtime environment, so 
 ## Practical advice
 
 - **Cross-origin restrictions**. If the provider blocks your origin, use a browser-accessible endpoint or connect to your own proxy through `fetchImpl`.
+- **Private API keys and restricted headers**. Use [stock-node-sdk](https://github.com/chengzuopeng/stock-node-sdk) on your Node.js server to query these providers and return the results through your own API. Keep credentials out of the browser.
 - **For pure-frontend demos / intranet tools**, consider `<script>`-injected sources, or a public proxy (mind stability and compliance).
 - **Import via subpath as needed**: on the browser side, when using only indicators / signals / symbol parsing, import from sub-entries like `stock-sdk/indicators` to avoid bundling the request layer.
 - **Inject `fetchImpl`** uniformly for proxy rerouting, logging, or mocking—see [Request Governance](/en/guide/request-governance).

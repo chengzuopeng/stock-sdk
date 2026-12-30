@@ -2,6 +2,7 @@ import { defineConfig } from 'vitepress'
 import { resolve } from 'path'
 import { readFileSync } from 'fs'
 import faroUploader from '@grafana/faro-rollup-plugin'
+import { nodeSdkUrl } from './links'
 
 // v2 文档站配置（VitePress，仓库唯一官方站）
 const base = process.env.DOCS_BASE || '/'
@@ -314,6 +315,7 @@ export default defineConfig({
               { text: 'CLI', link: '/cli/' },
               { text: 'MCP', link: '/mcp/' },
               { text: 'Skills', link: '/skills/' },
+              { items: [{ text: 'stock-node-sdk', link: nodeSdkUrl, target: '_blank' }] },
             ],
           },
           // 演示下拉：站内演练场 + 分隔线 + 两个独立部署的示例站外链
@@ -385,6 +387,7 @@ export default defineConfig({
               { text: 'CLI', link: '/en/cli/' },
               { text: 'MCP', link: '/en/mcp/' },
               { text: 'Skills', link: '/en/skills/' },
+              { items: [{ text: 'stock-node-sdk', link: nodeSdkUrl, target: '_blank' }] },
             ],
           },
           {

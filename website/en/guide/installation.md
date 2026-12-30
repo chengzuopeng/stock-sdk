@@ -11,6 +11,8 @@ npm install stock-sdk
 
 Use ESM in the browser. The CLI and MCP server require Node.js 18 or later.
 
+> If your Node.js service needs additional providers or APIs for financial metrics and historical valuations, see the standalone [stock-node-sdk](https://github.com/chengzuopeng/stock-node-sdk) project.
+
 ## Main entry import
 
 Import the `StockSDK` class from the main entry to access every namespaced API:

@@ -165,3 +165,4 @@ try {
 - [技术指标与信号](/guide/indicators)：指标函数与信号层全貌。
 - [API 总览](/api/)：命名空间地图与完整方法表。
 - [从 v1 迁移](/guide/migration-v1-to-v2)：方法映射与契约变化。
+- 要一次查询 A 股、港股和美股行情并检查缺失报价，可使用 [stock-node-sdk](https://github.com/chengzuopeng/stock-node-sdk)。

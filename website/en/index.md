@@ -58,4 +58,12 @@ const sdk = new StockSDK()
 const [quote] = await sdk.quotes.cn(['600519']) // Kweichow Moutai
 ```
 
+<aside class="home-related">
+
+**More research data for servers and AI agents**
+
+[stock-node-sdk](https://github.com/chengzuopeng/stock-node-sdk) runs on Node.js and connects to providers that browsers can’t reach directly. Query financial metrics, historical valuations and institutional holdings. For cross-market quotes, it can retry missing symbols with other providers to reduce gaps during outages.
+
+</aside>
+
 </div>

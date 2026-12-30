@@ -8,10 +8,10 @@ head:
       content: noindex
 ---
 
-# Previous documentation
+# The Node.js SDK has moved
 
-The `stock-node-sdk@0.1.0-beta.3` documentation is archived with the source for that release.
+[stock-node-sdk](https://github.com/chengzuopeng/stock-node-sdk) now has its own repository. Visit it for setup instructions, the API reference and MCP configuration for AI agents.
 
-[Beta 3 guide](https://github.com/chengzuopeng/stock-sdk/blob/20970b5b5e90f2bf42986ce66c61046c5f7f691e/website/en/guide/node-sdk.md) · [Beta 3 API reference](https://github.com/chengzuopeng/stock-sdk/blob/20970b5b5e90f2bf42986ce66c61046c5f7f691e/website/en/api/node-extensions.md)
+The Beta 3 guide and API reference remain in this repository’s history at commit `20970b5`.
 
 For browser projects, see [Getting started with stock-sdk](/en/guide/getting-started).

@@ -366,6 +366,25 @@ body::after {
 }
 .dark .home-quick-kicker { border-color: rgba(248, 113, 113, 0.32); }
 
+.home-related {
+  margin-top: 32px;
+  padding: 16px 20px;
+  border-radius: 12px;
+  background: var(--vp-c-bg-soft);
+  color: var(--vp-c-text-2);
+}
+.vp-doc .home-related p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.7;
+}
+.vp-doc .home-related p:first-child {
+  text-wrap: balance;
+  margin-bottom: 4px;
+  font-size: 16px;
+  color: var(--vp-c-text-1);
+}
+
 .home-quick-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -683,7 +702,7 @@ html:not(.dark) .home-quick [class*='language-']::after {
  * 下划线用绝对定位 + scaleX 动画，完全脱离文档流，
  * 不再作为 flex 兄弟元素撑开容器导致 hover 时文字折行错乱。
  */
-.hero-links a::after {
+.hero-links a::before {
   content: '';
   position: absolute;
   left: 0;
@@ -699,7 +718,7 @@ html:not(.dark) .home-quick [class*='language-']::after {
 .hero-links a:hover {
   color: var(--vp-c-brand-1);
 }
-.hero-links a:hover::after {
+.hero-links a:hover::before {
   transform: scaleX(1);
 }
 .hero-links .sep {

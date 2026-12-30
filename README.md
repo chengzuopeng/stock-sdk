@@ -11,6 +11,10 @@
 
 [在线 Playground](https://stock-sdk.linkdiary.cn/playground/) · [快速开始](https://stock-sdk.linkdiary.cn/guide/getting-started) · [API 文档](https://stock-sdk.linkdiary.cn/api/) · [浏览器使用](https://stock-sdk.linkdiary.cn/guide/browser)
 
+> **在做服务端行情系统或 AI 投研助手？** 浏览器对跨域请求和请求头有限制，私有 API 密钥也不宜放在前端，许多金融数据接口因此无法直接调用。
+>
+> [stock-node-sdk](https://github.com/chengzuopeng/stock-node-sdk) 专为 Node.js 和 AI Agent 设计，能接入更多数据源，提供跨市场行情、财务指标、历史估值和机构持仓等专业投研数据。部分股票缺少报价时，SDK 可自动向备选数据源补查，并标明数据来源、时效和仍缺失的标的，让行情服务更稳定。
+
 ## 安装与快速开始
 
 ```bash

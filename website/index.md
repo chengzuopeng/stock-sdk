@@ -58,4 +58,12 @@ const sdk = new StockSDK()
 const [quote] = await sdk.quotes.cn(['600519']) // 贵州茅台实时行情
 ```
 
+<aside class="home-related">
+
+**服务端与 AI Agent 的投研数据**
+
+[stock-node-sdk](https://github.com/chengzuopeng/stock-node-sdk) 在 Node.js 中运行，可接入浏览器无法直连的数据源，查询财务指标、历史估值和机构持仓。跨市场行情支持自动补查缺失报价，减少单一数据源故障的影响。
+
+</aside>
+
 </div>

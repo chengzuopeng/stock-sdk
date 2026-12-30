@@ -71,6 +71,7 @@ SDK 在内部根据运行环境自动选择取数路径，**业务调用代码�
 ## 实践建议
 
 - **跨域限制**。若上游不允许当前域名访问，可选择允许浏览器直连的接口，或在自己的应用中通过 `fetchImpl` 接入受控的服务端代理。
+- **密钥和请求头限制**。如果数据源需要私有密钥或浏览器无法设置的请求头，可在自己的 Node.js 服务中用 [stock-node-sdk](https://github.com/chengzuopeng/stock-node-sdk) 取数，再通过业务接口把结果返回给前端。
 - **纯前端 Demo / 内网工具**可考虑 `<script>` 注入式源，或用公共代理（注意稳定性与合规）。
 - **按需 subpath 导入**：浏览器侧只用指标 / 信号 / 符号解析时，从 `stock-sdk/indicators` 等子入口引入，避免把请求层打进 bundle。
 - **统一注入 `fetchImpl`** 做代理改道、日志或 mock，详见[请求治理](/guide/request-governance)。

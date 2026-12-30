@@ -202,3 +202,4 @@ The CLI doesn't break the package's "zero-dependency" positioning:
 - [Command reference](/en/cli/commands): every command, every flag, the full namespace method table.
 - [MCP overview](/en/mcp/): plug read-only methods into AI tools with a single `stock-sdk mcp`.
 - [API overview](/en/api/): use the namespaced API in code.
+- For scheduled jobs that check quote freshness and missing symbols, see the [stock-node-sdk](https://github.com/chengzuopeng/stock-node-sdk) CLI.

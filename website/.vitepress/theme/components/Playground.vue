@@ -12,6 +12,7 @@
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useData } from 'vitepress'
 import { Icon } from '@iconify/vue'
+import { nodeSdkUrl } from '../../links'
 
 import { categories, marketChips } from './playground/categories'
 import { playgroundMethods, methodsById } from './playground/derive'
@@ -72,8 +73,7 @@ const t = computed(() =>
         applied: '✅ SDK config applied, instance rebuilt',
         applyFailed: '⚠️ SDK rebuild failed: ',
         mounted: '💡 window.sdk is available in DevTools console',
-        browserOnlyNotice:
-          'Requests go directly from this browser to the data provider. Its cross-origin policy applies.',
+        browserOnlyNotice: 'Browser requests are subject to CORS. For more providers, see',
         truncated: (total: number, n: number) =>
           `/* ⚠️ ${total} rows total; rendered first ${n} to keep the page responsive.\n   Full data: window.__playgroundLastResult */`,
       }
@@ -122,7 +122,7 @@ const t = computed(() =>
         applied: '✅ SDK 配置已应用并重建实例',
         applyFailed: '⚠️ SDK 重建失败: ',
         mounted: '💡 已挂载 window.sdk，可在浏览器控制台直接调试 SDK',
-        browserOnlyNotice: '请求由当前浏览器直接发出。部分数据源可能限制跨域访问。',
+        browserOnlyNotice: '浏览器直连受跨域策略限制。更多数据源请看',
         truncated: (total: number, n: number) =>
           `/* ⚠️ 共 ${total} 条数据，仅渲染前 ${n} 条以避免页面卡顿。\n   完整数据已挂载到 window.__playgroundLastResult */`,
       }
@@ -695,6 +695,7 @@ onUnmounted(() => {
             <Icon icon="lucide:info" class="runtime-notice__icon" aria-hidden="true" />
             <span class="runtime-notice__text">
               {{ t.browserOnlyNotice }}
+              <a class="vp-external-link-icon" :href="nodeSdkUrl" target="_blank" rel="noopener noreferrer">stock-node-sdk</a>
             </span>
           </div>
           <div class="main-toolbar-spacer"></div>
@@ -1669,10 +1670,12 @@ onUnmounted(() => {
   }
 }
 
-/* Toast */
+/* 避开顶部的数据源说明和右下角的 AI 按钮。 */
 .toast {
   position: fixed;
-  top: 80px;
+  bottom: 88px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
   left: 50%;
   transform: translateX(-50%);
   background: linear-gradient(135deg, rgba(185, 28, 28, 0.96) 0%, rgba(217, 119, 6, 0.96) 100%);
@@ -1686,7 +1689,7 @@ onUnmounted(() => {
   cursor: pointer;
   backdrop-filter: blur(8px);
   border: 1px solid rgba(255, 255, 255, 0.2);
-  white-space: nowrap;
+  text-align: center;
 }
 
 .toast:hover {
@@ -1704,7 +1707,7 @@ onUnmounted(() => {
 @keyframes toast-in {
   0% {
     opacity: 0;
-    transform: translateX(-50%) translateY(-20px) scale(0.9);
+    transform: translateX(-50%) translateY(20px) scale(0.9);
   }
   100% {
     opacity: 1;
@@ -1719,7 +1722,7 @@ onUnmounted(() => {
   }
   100% {
     opacity: 0;
-    transform: translateX(-50%) translateY(-20px) scale(0.9);
+    transform: translateX(-50%) translateY(20px) scale(0.9);
   }
 }
 
@@ -1758,6 +1761,12 @@ onUnmounted(() => {
   min-width: 0;
 }
 
+.runtime-notice__text a {
+  color: var(--pg-accent);
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 
 .btn-icon {
   display: inline-flex;
