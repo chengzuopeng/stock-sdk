@@ -5,6 +5,7 @@
  */
 import { computed } from 'vue'
 import { useData, withBase } from 'vitepress'
+import { nodeSdkUrl } from '../../links'
 
 const { lang } = useData()
 const isEn = computed(() => lang.value.toLowerCase().startsWith('en'))
@@ -20,14 +21,16 @@ const links = computed<HeroLink[]>(() =>
     ? [
         { text: 'API Docs', link: '/en/api/' },
         { text: 'MCP · AI', link: '/en/mcp/' },
+        { text: 'Node.js SDK', link: nodeSdkUrl, external: true },
         { text: 'Migrate from v1', link: '/en/guide/migration-v1-to-v2' },
-        { text: 'GitHub ↗', link: 'https://github.com/chengzuopeng/stock-sdk', external: true },
+        { text: 'GitHub', link: 'https://github.com/chengzuopeng/stock-sdk', external: true },
       ]
     : [
         { text: 'API 文档', link: '/api/' },
         { text: 'MCP · AI 接入', link: '/mcp/' },
+        { text: 'Node.js SDK', link: nodeSdkUrl, external: true },
         { text: '从 v1 迁移', link: '/guide/migration-v1-to-v2' },
-        { text: 'GitHub ↗', link: 'https://github.com/chengzuopeng/stock-sdk', external: true },
+        { text: 'GitHub', link: 'https://github.com/chengzuopeng/stock-sdk', external: true },
       ]
 )
 
@@ -42,6 +45,7 @@ function href(l: HeroLink): string {
       <span v-if="i" class="sep" aria-hidden="true"></span>
       <a
         :href="href(l)"
+        :class="{ 'vp-external-link-icon': l.external }"
         :target="l.external ? '_blank' : undefined"
         :rel="l.external ? 'noreferrer' : undefined"
       >{{ l.text }}</a>

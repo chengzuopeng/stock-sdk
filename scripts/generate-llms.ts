@@ -22,6 +22,7 @@ import {
   type ParamSpec,
 } from '../src/spec/methods.ts';
 import { PROMPT_SPECS } from '../src/spec/prompts.ts';
+import { nodeSdkUrl } from '../website/.vitepress/links.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..');
@@ -353,6 +354,7 @@ ${renderSkills()}
 
 // ---------- 组装 ----------
 const { text: methodCatalog, count } = renderMethodCatalog();
+const relatedProject = `需要更多数据源、跨市场报价补查或专业投研接口的 Node.js 服务和 AI Agent，可使用独立项目 [stock-node-sdk](${nodeSdkUrl})。两个项目的 API 和 MCP 工具清单各自维护。`;
 
 const full = `# stock-sdk · 完整 API 参考（为 AI / LLM 工具生成）
 
@@ -367,6 +369,8 @@ const full = `# stock-sdk · 完整 API 参考（为 AI / LLM 工具生成）
 \`stock-sdk\` 可在浏览器直接运行，无需后端或 Python，零运行时依赖，覆盖
 A 股 / 港股 / 美股 / 公募基金 / 期货 / 期权，采用**命名空间**模型并自带 CLI 与内置 MCP server。
 本文件分四部分：速览、命名空间方法清单、纯计算 subpath 导出、数据结构类型定义。
+
+${relatedProject}
 
 ## 用法
 
@@ -443,6 +447,10 @@ const index = `# stock-sdk
 - CLI：${SITE}/cli/ ｜ MCP：${SITE}/mcp/ ｜ API 总览：${SITE}/api/
 - npm：https://www.npmjs.com/package/stock-sdk
 - GitHub：https://github.com/chengzuopeng/stock-sdk
+
+## 相关项目
+
+${relatedProject}
 `;
 
 const outDir = r('website/public');

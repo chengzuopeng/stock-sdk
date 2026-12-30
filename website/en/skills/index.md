@@ -64,3 +64,4 @@ Every skill sits on **read-only** tools, and each template ends with an explicit
 - [MCP Overview](/en/mcp/): protocol and zero-dependency implementation.
 - [MCP Tool Table](/en/mcp/tools): the atomic tools skills build on (incl. the `get_kline_signals` tool).
 - [Technical Indicators](/en/guide/indicators): the indicator and signal computation layer.
+- To build your own research workflow with financial metrics and historical valuations, see [stock-node-sdk](https://github.com/chengzuopeng/stock-node-sdk).

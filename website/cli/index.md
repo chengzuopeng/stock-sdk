@@ -202,3 +202,4 @@ CLI 不破坏主包的「零依赖」定位：
 - [命令清单](/cli/commands)：逐条命令、全部参数、完整命名空间方法表。
 - [MCP 概述](/mcp/)：用一条 `stock-sdk mcp` 把只读方法接入 AI 工具。
 - [API 总览](/api/)：在代码里使用命名空间 API。
+- 定时任务需要检查行情时效和缺失标的时，可使用 [stock-node-sdk](https://github.com/chengzuopeng/stock-node-sdk) 的命令行工具。

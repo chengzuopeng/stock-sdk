@@ -165,3 +165,4 @@ See [Errors & Retry](/en/guide/retry).
 - [Indicators & Signals](/en/guide/indicators): the full picture of indicator functions and the signal layer.
 - [API overview](/en/api/): the namespace map and full method tables.
 - [Migrate from v1](/en/guide/migration-v1-to-v2): method mapping and contract changes.
+- For a single query across mainland China, Hong Kong and the US with checks for missing quotes, see [stock-node-sdk](https://github.com/chengzuopeng/stock-node-sdk).

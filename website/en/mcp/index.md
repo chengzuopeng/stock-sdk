@@ -2,6 +2,8 @@
 
 The built-in MCP server communicates over stdio. It exposes 31 frequently used tools by default and 100 in the full set.
 
+> For an agent that compares markets or analyzes financial statements, [stock-node-sdk](https://github.com/chengzuopeng/stock-node-sdk) offers task-specific MCP tool sets and reports stale or missing quotes so the agent can flag gaps in its analysis.
+
 ## One-command start
 
 The MCP server ships with the main package — no extra protocol library to install. The two common ways to launch it:

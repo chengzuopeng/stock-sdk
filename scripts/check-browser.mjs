@@ -7,6 +7,7 @@ import { chromium, firefox, webkit } from 'playwright';
 const site = 'website/.vitepress/dist';
 const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
 const cdn = 'https://unpkg.com/stock-sdk@' + version + '/dist/';
+const nodeProjectLink = 'a[href="https://github.com/chengzuopeng/stock-node-sdk"]';
 const base = readFileSync(site + '/index.html', 'utf8').includes('"/stock-sdk/assets/')
   ? '/stock-sdk/' : '/';
 // Canonical links use the custom domain even when the asset base is /stock-sdk/.
@@ -57,8 +58,16 @@ for (const name of selected.length ? selected : Object.keys(engines)) {
     page.on('pageerror', (e) => errors.push(e.message));
     await page.route('**/*', serve);
     for (const locale of ['', 'en/']) {
-      await page.goto('https://docs.test' + base + locale + 'playground/');
+      const home = 'https://docs.test' + base + locale;
+      await page.goto(home);
+      for (const section of ['.hero-links', '.home-related']) {
+        assert.ok(await page.locator(section + ' ' + nodeProjectLink).isVisible(), home + section);
+      }
+      assert.equal(await page.locator('.VPNavBarMenuGroup ' + nodeProjectLink).count(), 1);
+
+      await page.goto(home + 'playground/');
       await page.waitForFunction(() => !!window.sdk);
+      assert.ok(await page.locator('.runtime-notice ' + nodeProjectLink).isVisible(), home + 'playground/');
       await page.locator('.btn-toggle-code').click();
       // WebKit can report empty innerText while Vue is expanding the panel.
       const snippet = page.locator('.code-example-section:not(.expand-enter-active) pre.shiki code');
@@ -84,7 +93,7 @@ for (const name of selected.length ? selected : Object.keys(engines)) {
       });
     }
     assert.deepEqual(errors, []);
-    console.log(name, 'passed both Playgrounds, ESM, GBK quotes and concurrent script searches');
+    console.log(name, 'passed bilingual project links, Playgrounds, ESM, GBK quotes and concurrent script searches');
   } finally {
     await browser.close();
   }

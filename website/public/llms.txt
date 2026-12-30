@@ -14,3 +14,7 @@
 - CLI：https://stock-sdk.linkdiary.cn/cli/ ｜ MCP：https://stock-sdk.linkdiary.cn/mcp/ ｜ API 总览：https://stock-sdk.linkdiary.cn/api/
 - npm：https://www.npmjs.com/package/stock-sdk
 - GitHub：https://github.com/chengzuopeng/stock-sdk
+
+## 相关项目
+
+需要更多数据源、跨市场报价补查或专业投研接口的 Node.js 服务和 AI Agent，可使用独立项目 [stock-node-sdk](https://github.com/chengzuopeng/stock-node-sdk)。两个项目的 API 和 MCP 工具清单各自维护。

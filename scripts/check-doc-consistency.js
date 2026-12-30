@@ -65,11 +65,13 @@ const docFilesToScan = [
   'README_EN.md',
   ...docsMarkdownFiles,
 ];
-// Historical release notes and unlisted migration pages are the only exceptions.
+// Allow the standalone project link, keeping the former package and local API out of the docs.
+const nodeSdkLink = '[stock-node-sdk](https://github.com/chengzuopeng/stock-node-sdk)';
 for (const file of [...docFilesToScan, 'website/public/llms.txt', 'website/public/llms-full.txt']) {
-  if (/\/(changelog|guide\/node-sdk|api\/node-extensions)\.md$/.test(file)) continue;
-  if (/stock-node-sdk|StockNodeSDK|llms-node\.txt|\/(guide\/node-sdk|api\/node-extensions)\b/i.test(await readText(file))) {
-    errors.push(`${file} references the retired Node package or its documentation`);
+  if (file.endsWith('/changelog.md')) continue;
+  const content = (await readText(file)).replaceAll(nodeSdkLink, '');
+  if (/stock-node-sdk|StockNodeSDK|llms-node\.txt|\/(guide\/node-sdk|api\/node-extensions)\b/i.test(content)) {
+    errors.push(`${file} must refer to the standalone Node.js project only via ${nodeSdkLink}`);
   }
 }
 

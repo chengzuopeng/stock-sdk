@@ -64,3 +64,4 @@ Skills 落地为真正的 MCP Prompts（`prompts/list` + `prompts/get`），serv
 - [MCP 概述](/mcp/)：协议与零依赖实现。
 - [MCP 工具表](/mcp/tools)：技能底层用到的原子工具（含 `get_kline_signals` 信号工具）。
 - [技术指标](/guide/indicators)：指标与信号层的计算能力。
+- 如果要用财务指标和历史估值编排自己的投研流程，可查看 [stock-node-sdk](https://github.com/chengzuopeng/stock-node-sdk)。

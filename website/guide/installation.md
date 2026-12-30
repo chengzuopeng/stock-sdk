@@ -11,6 +11,8 @@ npm install stock-sdk
 
 可在浏览器使用 ESM。命令行和 MCP 需要 Node.js 18 或更高版本。
 
+> 如果你的 Node.js 服务需要更多数据源，或要查询财务指标和历史估值，请查看独立项目 [stock-node-sdk](https://github.com/chengzuopeng/stock-node-sdk)。
+
 ## 主入口导入
 
 从主入口导入 `StockSDK` 类即可使用全部命名空间 API：

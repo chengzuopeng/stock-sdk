@@ -11,6 +11,10 @@ English | **[中文](./README.md)**
 
 [Playground](https://stock-sdk.linkdiary.cn/en/playground/) · [Quick start](https://stock-sdk.linkdiary.cn/en/guide/getting-started) · [API reference](https://stock-sdk.linkdiary.cn/en/api/) · [Browser guide](https://stock-sdk.linkdiary.cn/en/guide/browser)
 
+> **Building a market data service or an AI research assistant?** Browsers restrict cross-origin requests and certain headers. Providers that require private API keys are also a poor fit for client-side code.
+>
+> [stock-node-sdk](https://github.com/chengzuopeng/stock-node-sdk) runs on Node.js and gives services and AI agents access to more providers, cross-market quotes, financial metrics, historical valuations and institutional holdings. For more reliable quotes, it can retry missing symbols with other providers and report the source, freshness and any remaining gaps.
+
 ## Install and get started
 
 ```bash

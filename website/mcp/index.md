@@ -2,6 +2,8 @@
 
 `stock-sdk` 内置 MCP 服务，通过标准输入输出向客户端提供 100 个工具，默认开启 31 个常用工具。
 
+> 为 AI Agent 做跨市场对比或财报分析时，可使用 [stock-node-sdk](https://github.com/chengzuopeng/stock-node-sdk) 按任务选择 MCP 工具。Agent 可以检查报价时效和缺失标的，在分析中说明数据缺口。
+
 ## 一键启动
 
 MCP server 随主包一起发布，无需额外安装协议库。常见的两种用法：
