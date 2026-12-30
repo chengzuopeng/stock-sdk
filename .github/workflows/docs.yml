@@ -65,15 +65,20 @@ jobs:
           }
 
           attempts=1
-          if [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then attempts=6; fi
+          # npm visibility can lag Publish, and unpkg can cache the initial 404.
+          # Allow ten minutes for both after a release. Pushes still check once.
+          if [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then attempts=31; fi
           for ((attempt=1; attempt<=attempts; attempt++)); do
             if check_url "https://registry.npmjs.org/stock-sdk/$sdk_version" &&
                check_url "https://unpkg.com/stock-sdk@$sdk_version/dist/index.js"; then
               echo 'ready=true' >> "$GITHUB_OUTPUT"
               exit 0
             fi
-            if ((attempt < attempts)); then sleep 10; fi
+            if ((attempt < attempts)); then sleep 20; fi
           done
+          if [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then
+            echo "::warning::stock-sdk@$sdk_version is still unavailable on npm or unpkg. Docs deployment skipped. Re-run Deploy Docs once both URLs are live."
+          fi
           echo 'ready=false' >> "$GITHUB_OUTPUT"
 
       - name: Setup pnpm
