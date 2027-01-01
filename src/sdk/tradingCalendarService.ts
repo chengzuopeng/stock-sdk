@@ -6,9 +6,9 @@
  * - `nextTradingDay(date?)` / `prevTradingDay(date?)`:跳转最近的交易日
  * - `getMarketStatus(market?)`:返回当前市场是开盘/午休/盘前/盘后/休市等状态
  *
- * 港股 / 美股没有官方日历数据源,`getMarketStatus('HK' | 'US')` 退化为
- * "周一-周五 + 已知交易时段"判断。法定假日不会被识别。
+ * 市场状态按交易所本地日期判断。未公布的年份回退到星期和常规交易时段。
  */
+import { sessionException } from './exchangeCalendar';
 import type { QuoteService } from './quoteService';
 import {
   MARKET_TZ,
@@ -222,23 +222,19 @@ export class TradingCalendarService {
     return calendar[prevIdx];
   }
 
-  /**
-   * 返回当前市场状态 (同步,不发请求)。
-   *
-   * - **A 股**:仅按交易时段判断,**不识别法定假日**(SDK 不会为此发请求)。
-   *   如需精确判断"今天是否真的是交易日",请用 `await isTradingDay()`。
-   *   返回 `'closed'` 时表示"周末或非交易时段",可能是节假日 / 凌晨 / 深夜。
-   * - **港股 / 美股**:同样按"周一-周五 + 已知时段"判断,不识别假日。
-   *
-   * @param market `'A'`(默认) / `'HK'` / `'US'`
-   * @param now    用于测试注入"当前时间";生产代码不需要传
-   */
+  /** 同步计算市场状态。内置年份按交易所休市和半日市安排，其他年份按常规时段估算。 */
   getMarketStatus(market: SupportedMarket = 'A', now: Date = new Date()): MarketStatus {
     const session = MARKET_SESSIONS[market];
     const { minutes, weekday } = getWallTimeAndWeekday(now, session.tz);
 
     if (!session.tradingWeekdays.includes(weekday)) {
       return 'closed';
+    }
+
+    const exception = sessionException(market, todayInTz(session.tz, now.getTime()));
+    if (exception === 'closed') return 'closed';
+    if (exception === 'half_day' && minutes >= (market === 'US' ? HM(13, 0) : HM(12, 0))) {
+      return 'after_hours';
     }
 
     // 完整市场开盘窗口的最小开始 / 最大结束

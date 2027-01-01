@@ -14,7 +14,7 @@
 | 文件 | 体积 | Gzip |
 | --- | --- | --- |
 | `dist/index.js` | 3.60 KB | 1.63 KB |
-| `dist/index.cjs` | 5.18 KB | 1.71 KB |
+| `dist/index.cjs` | 5.18 KB | 1.72 KB |
 
 ## 请求治理能力
 

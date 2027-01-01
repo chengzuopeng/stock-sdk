@@ -2,7 +2,7 @@
 
 `sdk.calendar` 命名空间在底层交易日历之上提供更高层的便利方法：判断是否交易日、跳转最近交易日、查询市场实时状态。
 
-`marketStatus` 按市场当地的工作日和常规交易时段估算，未计入临时休市、节假日和半日市。
+`calendar.marketStatus` 内置 A 股、港股 2024–2027 年及美股 2024–2028 年的交易所休市安排，也能识别港股和美股的半日市。
 
 ## 方法一览
 
@@ -100,8 +100,8 @@ const prev = await sdk.calendar.prevTradingDay();
 
 返回当前市场实时状态（**同步，不发请求**）。
 
-- **A 股**：仅按交易时段判断，**不识别法定假日**（SDK 不会为此发请求）。返回 `'closed'` 表示「周末或非交易时段」，可能是节假日 / 凌晨 / 深夜。如需精确判断「今天是否真的是交易日」，请用 `await sdk.calendar.isTradingDay()`。
-- **港股 / 美股**：按「周一-周五 + 已知交易时段」判断，同样不识别假日。
+- 全天休市返回 `closed`。半日市按交易所当地时间计算，港股从 12:00、美股从 13:00 起返回 `after_hours`。
+- 内置年份以外按工作日和常规交易时段估算。临时休市可能未计入。
 
 ### 参数
 
@@ -148,6 +148,6 @@ if (await sdk.calendar.isTradingDay() && sdk.calendar.marketStatus() === 'open')
 ## 注意事项
 
 1. **A 股交易日相关方法依赖上游日历**：`isTradingDay` / `nextTradingDay` / `prevTradingDay` 首次调用会拉取全量交易日列表（带 12 小时缓存），属异步方法。
-2. **`marketStatus` 是纯本地计算**：同步返回，不发请求、不识别假日，仅按时段与星期判断；要识别 A 股假日须配合 `isTradingDay`。
-3. **港股 / 美股无官方日历**：`nextTradingDay` / `prevTradingDay` / `isTradingDay` 仅覆盖 A 股；港股 / 美股仅 `marketStatus` 提供按时段的近似判断。
+2. `marketStatus` 使用本地内置的日历，上游交易日列表的覆盖范围可能与之不同。
+3. `isTradingDay`、`nextTradingDay` 和 `prevTradingDay` 仅支持 A 股。查询港股和美股的市场状态请用 `marketStatus`。
 4. 底层完整交易日数组可经 [`sdk.reference.tradingCalendar()`](./reference.md) 获取。

@@ -46,6 +46,8 @@ const simple = await sdk.quotes.cnSimple(['600519', '000858'])
 
 ### 港股 / 美股
 
+腾讯美股行情按请求代码返回（`AAPL.OQ` → `AAPL`、`BRK.B.N` → `BRK.B`），保留股类信息。响应行的代码与请求键不匹配时会跳过该行。
+
 ```ts
 const hk = await sdk.quotes.hk(['00700', '09988']) // 5 位数字识别为港股
 const us = await sdk.quotes.us(['AAPL', 'TSLA']) // 纯字母识别为美股

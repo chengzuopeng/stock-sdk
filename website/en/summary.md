@@ -11,7 +11,7 @@ This page describes `stock-sdk@2.6.0`. See the [installation guide](/en/guide/in
 | Entry file | Size | Gzip |
 | --- | --- | --- |
 | `dist/index.js` | 3.60 KB | 1.63 KB |
-| `dist/index.cjs` | 5.18 KB | 1.71 KB |
+| `dist/index.cjs` | 5.18 KB | 1.72 KB |
 
 ## Requests and indicators
 

@@ -208,8 +208,8 @@ describe('TradingCalendarService', () => {
     });
 
     it('returns "open" at 10:00 EST (no DST)', () => {
-      // 2024-01-15 (Mon) 10:00 EST = 15:00 UTC
-      const d = new Date('2024-01-15T15:00:00Z');
+      // 2024-01-22 (Mon) 10:00 EST = 15:00 UTC
+      const d = new Date('2024-01-22T15:00:00Z');
       expect(svc.getMarketStatus('US', d)).toBe('open');
     });
 
@@ -236,6 +236,35 @@ describe('TradingCalendarService', () => {
       const d = new Date('2024-07-13T16:00:00Z');
       expect(svc.getMarketStatus('US', d)).toBe('closed');
     });
+  });
+
+  it.each([
+    ['A', '2027-01-01T02:00:00Z', 'closed'],
+    ['A', '2027-01-04T02:00:00Z', 'open'],
+    ['A', '2027-02-12T02:00:00Z', 'closed'],
+    ['A', '2027-02-14T02:00:00Z', 'closed'],
+    ['HK', '2027-02-05T03:59:59Z', 'open'],
+    ['HK', '2027-02-05T04:00:00Z', 'after_hours'],
+    ['HK', '2027-02-08T06:00:00Z', 'closed'],
+    ['US', '2024-01-15T15:00:00Z', 'closed'],
+    ['US', '2025-01-09T15:00:00Z', 'closed'],
+    ['US', '2027-11-26T17:59:59Z', 'open'],
+    ['US', '2027-11-26T18:00:00Z', 'after_hours'],
+    ['US', '2028-07-03T17:00:00Z', 'after_hours'],
+    ['US', '2026-12-25T01:00:00Z', 'after_hours'], // Still Dec 24 in New York.
+    ['US', '2027-01-02T01:00:00Z', 'closed'], // Jan 1 in New York.
+    ['A', '2029-01-01T02:00:00Z', 'open'], // Unpublished year, Monday.
+  ] as const)('marketStatus %s at %s is %s without network access', (market, iso, expected) => {
+    const client = makeFakeQuote([]);
+    const svc = new TradingCalendarService(client);
+    expect(svc.getMarketStatus(market, new Date(iso))).toBe(expected);
+    expect(client.getTradingCalendar).not.toHaveBeenCalled();
+  });
+
+  it('matches the published 243 A-share sessions in 2027', () => {
+    const svc = new TradingCalendarService(makeFakeQuote([]));
+    const year = Array.from({ length: 365 }, (_, i) => new Date(Date.UTC(2027, 0, i + 1, 2)));
+    expect(year.filter(day => svc.getMarketStatus('A', day) === 'open')).toHaveLength(243);
   });
 
   describe('getMarketStatus - default market', () => {

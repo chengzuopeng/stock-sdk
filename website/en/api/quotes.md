@@ -46,6 +46,8 @@ const simple = await sdk.quotes.cnSimple(['600519', '000858'])
 
 ### HK / US
 
+Tencent US quotes return the requested ticker (`AAPL.OQ` → `AAPL`, `BRK.B.N` → `BRK.B`). The SDK checks each row against its request key and skips mismatches.
+
 ```ts
 const hk = await sdk.quotes.hk(['00700', '09988']) // 5-digit → HK
 const us = await sdk.quotes.us(['AAPL', 'TSLA']) // pure letters → US

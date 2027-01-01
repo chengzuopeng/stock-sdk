@@ -132,8 +132,10 @@ Some data sources have multiple usable domains. When the primary host fails, the
 
 | `klineFallback` | Eastmoney request | When Eastmoney fails |
 |---|---|---|
-| `true` (default) | Sent once, no retries | Switches to Tencent, then Sina; if both fail, throws the original Eastmoney error |
+| `true` (default) | One attempt with an eligible backup, otherwise the configured retries | Tries eligible sources in order, then throws the original Eastmoney error |
 | `false` | Disconnects, timeouts, etc. are retried per `retry` / `providerPolicies.eastmoney` | Throws the Eastmoney error directly |
+
+Eastmoney is the primary source for CN stocks. Adjusted history (`qfq` by default, or `hfq`) can fall back to matching Tencent bars. Adjusted 5/15/30/60-minute bars require Eastmoney. Set `adjust: ''` to allow raw bars from Tencent and then Sina.
 
 CN historical and 5/15/30/60-minute K-lines distinguish empty results from malformed responses. A valid `data.klines: []` returns an empty result. If `data` exists but `klines` is missing, is not an array, or contains a non-string row, the SDK treats it as `PARSE_ERROR` and tries the fallback sources if enabled.
 

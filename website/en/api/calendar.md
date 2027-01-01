@@ -2,7 +2,7 @@
 
 The `sdk.calendar` namespace provides high-level conveniences on top of the underlying trading calendar: check whether a date is a trading day, jump to the nearest trading day, and query the live market status.
 
-`marketStatus` uses local weekdays and regular trading hours. It does not account for holidays, half days or unscheduled closures.
+`calendar.marketStatus` recognizes scheduled holidays in mainland China and Hong Kong for 2024–2027 and in the US for 2024–2028, including early closes in Hong Kong and the US.
 
 ## Methods at a Glance
 
@@ -100,8 +100,8 @@ const prev = await sdk.calendar.prevTradingDay();
 
 Return the current market status (**synchronous, no network request**).
 
-- **A-shares**: judged purely by trading sessions and **does not recognize public holidays** (the SDK won't issue a request for that). A `'closed'` result means "weekend or outside trading hours" — could be a holiday, early morning, or late night. For an accurate "is today actually a trading day" check, use `await sdk.calendar.isTradingDay()`.
-- **Hong Kong / US**: judged by "Mon–Fri + known sessions"; likewise no holiday awareness.
+- A scheduled full-day closure returns `closed`. Early closes return `after_hours` from 12:00 in Hong Kong or 13:00 in New York, in exchange local time.
+- Outside these years the SDK estimates status from weekdays and regular hours. Unscheduled closures may be missing.
 
 ### Parameters
 
@@ -148,6 +148,6 @@ A `MarketStatus` string (returned synchronously, not a Promise).
 ## Notes
 
 1. **A-share trading-day methods depend on the upstream calendar**: `isTradingDay` / `nextTradingDay` / `prevTradingDay` fetch the full trading-day list on first call (12-hour cache) and are therefore async.
-2. **`marketStatus` is pure local computation**: synchronous, no request, no holiday awareness — judged only by session and weekday. To detect A-share holidays, pair it with `isTradingDay`.
-3. **No official HK / US calendar**: `nextTradingDay` / `prevTradingDay` / `isTradingDay` cover A-shares only; for HK / US only `marketStatus` offers a session-based approximation.
+2. `marketStatus` uses the bundled schedules offline. The upstream list may cover different dates.
+3. `isTradingDay`, `nextTradingDay` and `prevTradingDay` only cover A-shares. For HK and US markets use `marketStatus`.
 4. The raw underlying trading-day array is available via [`sdk.reference.tradingCalendar()`](./reference.md).

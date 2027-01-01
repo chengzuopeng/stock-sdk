@@ -242,7 +242,7 @@ export class KlineService extends BaseService {
 
     const useFallback = this.source.fallback !== false;
     const strictCapabilities =
-      routeOptions?.strictCapabilities ?? this.source.strictCapabilities ?? false;
+      routeOptions?.strictCapabilities ?? this.source.strictCapabilities ?? true;
     return this.router.execute<HistoryKlineInput, HistoryKline[]>(
       'kline.cn.history',
       { symbol, options },
@@ -291,7 +291,7 @@ export class KlineService extends BaseService {
 
     const useFallback = this.source.fallback !== false;
     const strictCapabilities =
-      routeOptions?.strictCapabilities ?? this.source.strictCapabilities ?? false;
+      routeOptions?.strictCapabilities ?? this.source.strictCapabilities ?? true;
     return this.router.execute<MinuteKlineInput, MinuteTimeline[] | MinuteKline[]>(
       'kline.cn.minute',
       { symbol, options },
