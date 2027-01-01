@@ -125,11 +125,28 @@ describe('hk/us 入口归一（R7-3）', () => {
     expect(result).toHaveLength(2);
   });
 
+  function usRow(symbol: string, code: string) {
+    const data = row('us' + symbol, 38);
+    data.fields[2] = code;
+    return data;
+  }
+
+  it('核对每个请求键，保留股类与指数，丢弃错标和未请求的行', async () => {
+    const { client } = fakeClient([
+      usRow('BRK.B', 'BRK.B.N'), usRow('DJI', '.DJI'), usRow('MSFT', 'MSFT'),
+      usRow('AMD', 'MSFT'), usRow('NVDA', 'OTHER.OQ'), usRow('QQQ', 'QQQ'),
+      usRow('BRK.A', 'BRK.B.N'),
+    ]);
+    const quotes = await getUSQuotes(client, ['BRK.B', '100.DJIA', 'MSFT', 'AMD', 'NVDA', 'BRK.A']);
+    expect(quotes.map(q => q.code)).toEqual(['BRK.B', 'DJI', 'MSFT']);
+    expect(quotes[1].assetType).toBe('index');
+  });
+
   it('getUSQuotes：usBABA 不再双拼成 ususBABA', async () => {
-    const { client, getTencentQuote } = fakeClient([row('usBABA', 55), row('usAAPL', 55)]);
+    const { client, getTencentQuote } = fakeClient([usRow('BABA', 'BABA.N'), usRow('AAPL', 'AAPL.OQ')]);
     const result = await getUSQuotes(client, ['usBABA', 'AAPL']);
     expect(getTencentQuote).toHaveBeenCalledWith('usBABA,usAAPL');
-    expect(result).toHaveLength(2);
+    expect(result.map(q => q.code)).toEqual(['BABA', 'AAPL']);
   });
 });
 

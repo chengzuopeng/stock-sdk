@@ -1592,7 +1592,7 @@ export const METHOD_SPECS: MethodSpec[] = [
     tier: 'core',
     summary: '是否交易日',
     mcpDesc:
-      '判断某天是否为 A 股交易日（基于上游官方日历，能识别法定假日）。date 可选，支持 YYYY-MM-DD 或 YYYYMMDD；不传则判断今天。返回 boolean。',
+      '判断某天是否为 A 股交易日（基于 LinkDiary 提供的交易日列表）。date 可选，支持 YYYY-MM-DD 或 YYYYMMDD；不传则判断今天。返回 boolean。',
     argShape: 'positional',
     positional: [{ name: 'date', desc: '日期 YYYY-MM-DD 或 YYYYMMDD；不传为今天' }],
   },
@@ -1620,7 +1620,7 @@ export const METHOD_SPECS: MethodSpec[] = [
     tier: 'core',
     summary: '市场状态',
     mcpDesc:
-      '同步获取市场状态。market 默认 A，可选 HK 或 US。按工作日和常规交易时段估算，不含节假日和半日市调整。',
+      '同步获取市场状态。market 默认 A，可选 HK 或 US。内置年份按交易所休市和半日市安排判断，其他年份按工作日和常规交易时段估算。',
     argShape: 'positional',
     positional: [
       { name: 'market', upper: true, enum: SUPPORTED_MARKETS, default: 'A', desc: '市场：A=A股 / HK=港股 / US=美股，默认 A' },
@@ -1663,7 +1663,7 @@ export const METHOD_SPECS: MethodSpec[] = [
     toolName: 'get_trading_calendar',
     summary: '交易日历(原始数组)',
     mcpDesc:
-      "获取 A 股交易日历原始数组（升序 'YYYY-MM-DD' 字符串列表，来自腾讯接口，带 12 小时缓存）。⚠️ 体积大：返回数千个交易日。只需判断某日是否交易日 / 取上一或下一交易日时，优先用 calendar 命名空间下的工具，无需拉全量。",
+      "获取 A 股交易日历原始数组（升序 'YYYY-MM-DD' 字符串列表，来自 LinkDiary，带 12 小时缓存）。⚠️ 体积大：返回数千个交易日。只需判断某日是否交易日 / 取上一或下一交易日时，优先用 calendar 命名空间下的工具，无需拉全量。",
     argShape: 'none',
   },
   // ===== 顶层 search（不在命名空间下，cli.md §2/§3） =====

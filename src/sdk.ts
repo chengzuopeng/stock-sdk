@@ -46,8 +46,8 @@ export interface StockSDKOptions extends RequestClientOptions {
   /**
    * A 股 K 线在东方财富失败时是否切换备用源 @default true
    *
-   * 开启时东方财富只请求一次，失败（断连 / 超时 / `data:null` 软限流等）即按腾讯、
-   * 新浪顺序切换；影响 `kline.cn` / `kline.cnMinute`（5/15/30/60 分钟）以及基于日 K 的
+   * 存在可用备源时东方财富只请求一次，失败后按腾讯、新浪顺序尝试支持指定复权口径的源。
+   * 新浪历史 K 线及腾讯、新浪分钟 K 线仅用于显式不复权请求。影响 `kline.cn` / `kline.cnMinute`（5/15/30/60 分钟）以及基于日 K 的
    * `kline.withIndicators` / `kline.signals`。`chips.cn` 需要备用源没有的换手率，
    * 始终只请求东方财富。
    *

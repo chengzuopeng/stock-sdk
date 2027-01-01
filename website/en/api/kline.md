@@ -27,7 +27,7 @@ const us15 = await sdk.kline.usMinute('AAPL', { period: '15' })
 | `kline.withIndicators(symbol, opts?)` | Historical K-line + built-in indicators (MA / MACD / KDJ, etc.) |
 | `kline.signals(symbol, opts?)` | Indicator signals over historical K-lines (golden/death crosses, overbought/oversold, breakouts, reversals — 14 types) |
 
-> Eastmoney is the primary source. Regular CN historical and 5/15/30/60-minute K-lines fall back to Tencent and then Sina when `push2his` disconnects, times out, or returns `data:null`; the 1-minute timeline keeps its existing endpoint. HK / US K-lines cover regular trading hours only (no pre-/post-market).
+> Eastmoney is the primary source for CN stocks. Adjusted history (`qfq` by default, or `hfq`) can fall back to matching Tencent bars. Adjusted 5/15/30/60-minute bars require Eastmoney. Set `adjust: ''` to allow raw bars from Tencent and then Sina. The 1-minute timeline keeps its existing endpoint. HK / US K-lines cover regular trading hours only.
 >
 > To stop switching sources (for example, so a bulk download does not also trip Tencent's and Sina's rate limits), pass `new StockSDK({ klineFallback: false })`. See [Request governance · CN K-line fallback](/en/guide/request-governance#kline-fallback).
 >

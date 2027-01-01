@@ -111,7 +111,7 @@ describe('TencentStockSDK - Quotes', () => {
       const res = await sdk.quotes.us(['AAPL']);
       expect(res.length).toBeGreaterThan(0);
       const q = res[0];
-      expect(q.code).toContain('AAPL');
+      expect(q.code).toBe('AAPL');
       expect(typeof q.price).toBe('number');
       expect(q).toHaveProperty('prevClose');
       expect(q).toHaveProperty('open');

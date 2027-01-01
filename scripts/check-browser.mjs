@@ -81,6 +81,8 @@ for (const name of selected.length ? selected : Object.keys(engines)) {
         const matches = await Promise.all(['600519', '600036'].map((q) => sdk.search(q)));
         return {
           loaded: sdk instanceof StockSDK,
+          holiday: sdk.calendar.marketStatus('A', new Date('2027-01-01T02:00:00Z')),
+          earlyClose: sdk.calendar.marketStatus('US', new Date('2027-11-26T18:00:00Z')),
           quote: [quote.name, quote.price],
           search: matches.map(([row]) => row.code),
           cleaned: window.v_hint === undefined,
@@ -88,7 +90,7 @@ for (const name of selected.length ? selected : Object.keys(engines)) {
         };
       }, cdn);
       assert.deepEqual(result, {
-        loaded: true, quote: ['贵州茅台', 123.45], search: ['sh600519', 'sh600036'],
+        loaded: true, holiday: 'closed', earlyClose: 'after_hours', quote: ['贵州茅台', 123.45], search: ['sh600519', 'sh600036'],
         cleaned: true, indicator: 'function',
       });
     }

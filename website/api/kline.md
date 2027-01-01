@@ -27,7 +27,7 @@ const us15 = await sdk.kline.usMinute('AAPL', { period: '15' })
 | `kline.withIndicators(symbol, opts?)` | 历史 K 线 + 内置技术指标（MA / MACD / KDJ 等） |
 | `kline.signals(symbol, opts?)` | 历史 K 线上的指标信号（金叉死叉 / 超买超卖 / 突破 / 反转，共 14 类） |
 
-> 数据主源为东方财富。普通 A 股历史 K 线及 5/15/30/60 分钟 K 线在 `push2his` 连接断开、超时或返回 `data:null` 时按腾讯、新浪顺序切换备用源；1 分钟分时保持原接口。港股 / 美股 K 线仅含常规交易时段，不含盘前 / 盘后。
+> 普通 A 股 K 线优先请求东方财富。历史线默认前复权（`qfq`），也可选后复权（`hfq`）。两者都只接受腾讯同口径的备用数据。复权的 5/15/30/60 分钟线只请求东方财富。显式传入 `adjust: ''` 时，历史线和上述分钟线才会按腾讯、新浪的顺序尝试不复权数据。 1 分钟分时保持原接口。港股、美股 K 线仅含常规交易时段。
 >
 > 不需要切换备用源时（例如批量拉取时不想连带触发腾讯、新浪的频控），用 `new StockSDK({ klineFallback: false })` 关闭，见 [请求治理 · A 股 K 线备用源](/guide/request-governance#kline-fallback)。
 >

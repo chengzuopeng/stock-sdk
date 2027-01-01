@@ -280,6 +280,7 @@ describe('A-share K-line provider fallback', () => {
     );
 
     const result = await new StockSDK().kline.cnMinute('600519', {
+      adjust: '',
       period: '5',
       startDate: '2024-05-14 09:30',
       endDate: '2024-05-14 15:00',
@@ -320,10 +321,37 @@ describe('A-share K-line provider fallback', () => {
       );
 
       const result = await new StockSDK().kline.cnMinute('600519', {
+        adjust: '',
         period: '15',
       });
       expect(result).toHaveLength(1);
       expect(result[0].time).toBe('2024-05-14 10:00');
+    }
+  );
+
+  it.each([undefined, 'qfq', 'hfq'] as const)(
+    'rejects unadjusted daily and minute fallbacks for adjust=%s',
+    async (adjust) => {
+      const backups: string[] = [];
+      server.use(
+        http.get(EASTMONEY_KLINE_URL, () => HttpResponse.json({ data: null })),
+        http.get(TENCENT_KLINE_URL, () => {
+          backups.push('tencent-history');
+          return HttpResponse.json({ data: { sh600519: { day: [['2024-05-10', '10', '11', '12', '9', '100']] } } });
+        }),
+        http.get(TENCENT_MINUTE_KLINE_URL, () => {
+          backups.push('tencent-minute');
+          return HttpResponse.json({});
+        }),
+        http.get(SINA_KLINE_URL, () => {
+          backups.push('sina');
+          return HttpResponse.json([]);
+        })
+      );
+      const sdk = new StockSDK({ retry: { maxRetries: 0 } });
+      await expect(sdk.kline.cn('600519', { adjust })).rejects.toThrow();
+      await expect(sdk.kline.cnMinute('600519', { period: '5', adjust })).rejects.toThrow();
+      expect(backups).toEqual(['tencent-history']);
     }
   );
 
@@ -345,6 +373,7 @@ describe('A-share K-line provider fallback', () => {
     );
 
     const result = await new StockSDK().kline.cn('600519', {
+      adjust: '',
       startDate: '20240513',
       endDate: '20240513',
     });
@@ -381,6 +410,7 @@ describe('A-share K-line provider fallback', () => {
     );
 
     const result = await new StockSDK().kline.cnMinute('600519', {
+      adjust: '',
       period: '5',
       startDate: '2024-05-14 09:30',
       endDate: '2024-05-14 15:00',

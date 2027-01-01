@@ -183,7 +183,9 @@ Coverage varies by market — this table helps you quickly check whether the SDK
 
 > **Data latency**: real-time quotes come from public endpoints (Tencent Finance / Eastmoney, etc.), **not exchange matching feeds** — typically delayed by seconds to minutes. Not suitable for high-frequency trading decisions.
 >
-> **K-line fallback**: Regular CN historical and 5/15/30/60-minute K-lines use Eastmoney primarily and fall back to Tencent, then Sina OHLCV when `push2his` is disconnected or soft-limited. To request Eastmoney only, turn this off with `new StockSDK({ klineFallback: false })`.
+> Eastmoney is the primary source for CN stocks. Adjusted history (`qfq` by default, or `hfq`) can fall back to matching Tencent bars. Adjusted 5/15/30/60-minute bars require Eastmoney. Set `adjust: ''` to allow raw bars from Tencent and then Sina. Use `new StockSDK({ klineFallback: false })` to disable fallback.
+>
+> `calendar.marketStatus` recognizes scheduled holidays in mainland China and Hong Kong for 2024–2027 and in the US for 2024–2028, including early closes in Hong Kong and the US. Tencent US quotes return the requested ticker (`AAPL.OQ` → `AAPL`, `BRK.B.N` → `BRK.B`). The SDK checks each row against its request key and skips mismatches.
 
 ---
 
