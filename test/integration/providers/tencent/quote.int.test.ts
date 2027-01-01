@@ -85,7 +85,7 @@ describe('TencentStockSDK - Quotes', () => {
       if (sdk.calendar.marketStatus('HK') !== 'open') return;
       const [q] = await sdk.quotes.hk(['00700']);
       expect(q.timestamp).not.toBeNull();
-      // HK 无官方日历,marketStatus 不识别法定假日:报价日期不是今天(当天无成交)时跳过
+      // 临时休市或个股未成交时，上一交易日的报价不能用于判断盘中延迟。
       const todayHK = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Hong_Kong' }).format(
         new Date()
       );
@@ -128,7 +128,7 @@ describe('TencentStockSDK - Quotes', () => {
 
     it('should handle multiple US quotes', async () => {
       const res = await sdk.quotes.us(['BABA', 'AAPL']);
-      expect(res.length).toBe(2);
+      expect(res.map(q => q.code).sort()).toEqual(['AAPL', 'BABA']);
     });
 
     it('should return empty for empty codes', async () => {
